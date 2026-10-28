@@ -66,9 +66,9 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
 
         private async Task LoadDropdownsAsync(
-            BatchVM vm,
-            bool loadCenters = true,
-            bool loadTrainers = true)
+    BatchVM vm,
+    bool loadCenters = true,
+    bool loadTrainers = true)
         {
             // Scheme dropdown
             vm.Schemes = await _context.Scheme
@@ -78,7 +78,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 .Select(x => new SelectListItem
                 {
                     Value = x.SchemeId.ToString(),
-                    Text = x.SchemeName
+                    Text = x.SchemeName,
+                    Selected = x.SchemeId == vm.SchemeId
                 })
                 .ToListAsync();
 
@@ -90,7 +91,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 .Select(x => new SelectListItem
                 {
                     Value = x.Id.ToString(),
-                    Text = x.ProjectName
+                    Text = x.ProjectName,
+                    Selected = x.Id == vm.ProjectId
                 })
                 .ToListAsync();
 
@@ -102,19 +104,16 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 .Select(x => new SelectListItem
                 {
                     Value = x.Id.ToString(),
-                    Text = x.JobRoleTitle
+                    Text = x.JobRoleTitle,
+                    Selected = x.Id == vm.JobRoleId
                 })
                 .ToListAsync();
 
-            // Always initialize the lists
+            // Initialize dependent dropdowns
             vm.Centers = new List<SelectListItem>();
             vm.Trainers = new List<SelectListItem>();
 
-            // Always initialize the list
-            vm.Centers = new List<SelectListItem>();
-
-            // Load centers only when all three parent dropdowns are selected
-
+            // Training Center dropdown
             if (loadCenters &&
                 vm.SchemeId > 0 &&
                 vm.ProjectId > 0 &&
@@ -127,7 +126,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     {
                         Value = x.Id.ToString(),
                         Text = x.TrainingCenterName +
-                               " (" + x.TrainingCenterCode + ")",
+                               " (" + Convert.ToString(x.TrainingCenterCode) + ")",
                         Selected = x.Id == vm.TrainingCenterId
                     })
                     .ToListAsync();
@@ -156,19 +155,22 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
 
         [HttpGet]
-        public async Task<IActionResult> Create()
+        public async Task<IActionResult> Create(string templateType = "Paid")
         {
-            var tpId = GetCurrentTPId();
+            if (templateType != "Paid" && templateType != "CSR")
+                return RedirectToAction(nameof(SelectTemplate));
 
-            if (!tpId.HasValue)
-                return Forbid();
+            var model = new BatchVM
+            {
+                TemplateType = templateType,
+                StartDate = DateTime.Today,
+                EndDate = DateTime.Today
+            };
 
-            var vm = new BatchVM();
-
-            await LoadDropdownsAsync(vm);
-
-            return View(vm);
+            await LoadDropdownsAsync(model);
+            return View(model);
         }
+
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -179,7 +181,24 @@ namespace TSSC.Unified.Areas.TP.Controllers
             if (!tpId.HasValue)
                 return Forbid();
 
-            // 1. Validate Batch ID
+            // 1. Validate template type
+            var templateType = vm.TemplateType?.Trim();
+
+            if (string.IsNullOrWhiteSpace(templateType) ||
+                !(templateType.Equals("Paid", StringComparison.OrdinalIgnoreCase) ||
+                  templateType.Equals("CSR", StringComparison.OrdinalIgnoreCase)))
+            {
+                ModelState.AddModelError(
+                    nameof(vm.TemplateType),
+                    "Select either the Paid or CSR template.");
+            }
+            else
+            {
+                templateType = templateType.Equals(
+                    "CSR", StringComparison.OrdinalIgnoreCase) ? "CSR" : "Paid";
+            }
+
+            // 2. Validate Batch ID
             var batchId = vm.BatchId?.Trim();
 
             if (string.IsNullOrWhiteSpace(batchId))
@@ -188,15 +207,14 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     nameof(vm.BatchId),
                     "Batch ID is required.");
             }
-            else if (await _context.Batches.AnyAsync(
-                x => x.BatchId == batchId))
+            else if (await _context.Batches.AnyAsync(x => x.BatchId == batchId))
             {
                 ModelState.AddModelError(
                     nameof(vm.BatchId),
                     "This Batch ID already exists.");
             }
 
-            // 2. Validate dates
+            // 3. Validate dates
             if (vm.EndDate.Date < vm.StartDate.Date)
             {
                 ModelState.AddModelError(
@@ -204,7 +222,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     "End Date cannot be earlier than Start Date.");
             }
 
-            // 3. Validate Excel file
+            // 4. Validate Excel file
             var validExcelFile = false;
 
             if (vm.CandidateFile == null || vm.CandidateFile.Length == 0)
@@ -213,33 +231,29 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     nameof(vm.CandidateFile),
                     "Please upload an Excel file containing candidates.");
             }
+            else if (!string.Equals(
+                         Path.GetExtension(vm.CandidateFile.FileName),
+                         ".xlsx",
+                         StringComparison.OrdinalIgnoreCase))
+            {
+                ModelState.AddModelError(
+                    nameof(vm.CandidateFile),
+                    "Only .xlsx Excel files are supported.");
+            }
+            else if (vm.CandidateFile.Length > 5 * 1024 * 1024)
+            {
+                ModelState.AddModelError(
+                    nameof(vm.CandidateFile),
+                    "The Excel file cannot exceed 5 MB.");
+            }
             else
             {
-                var extension = Path.GetExtension(vm.CandidateFile.FileName);
-
-                if (!string.Equals(
-                    extension, ".xlsx", StringComparison.OrdinalIgnoreCase))
-                {
-                    ModelState.AddModelError(
-                        nameof(vm.CandidateFile),
-                        "Only .xlsx Excel files are supported.");
-                }
-                else if (vm.CandidateFile.Length > 5 * 1024 * 1024)
-                {
-                    ModelState.AddModelError(
-                        nameof(vm.CandidateFile),
-                        "The Excel file cannot exceed 5 MB.");
-                }
-                else
-                {
-                    validExcelFile = true;
-                }
+                validExcelFile = true;
             }
 
-            // 4. Validate active Scheme
+            // 5. Validate active Scheme
             var schemeExists = await _context.Scheme.AnyAsync(x =>
-                x.SchemeId == vm.SchemeId &&
-                x.IsActive);
+                x.SchemeId == vm.SchemeId && x.IsActive);
 
             if (!schemeExists)
             {
@@ -248,7 +262,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     "Select a valid active scheme.");
             }
 
-            // 5. Validate Project
+            // 6. Validate Project
             var projectExists = ProjectOptions.Any(x =>
                 x.Value == vm.ProjectId.ToString());
 
@@ -259,10 +273,9 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     "Select a valid project.");
             }
 
-            // 6. Validate active Job Role
+            // 7. Validate active Job Role
             var jobRoleExists = await _context.JobRoles.AnyAsync(x =>
-                x.Id == vm.JobRoleId &&
-                x.IsActive);
+                x.Id == vm.JobRoleId && x.IsActive);
 
             if (!jobRoleExists)
             {
@@ -271,7 +284,18 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     "Select a valid active job role.");
             }
 
-            // 7. Validate Trainer belongs to the current TP
+            // 8. Validate Training Center
+            var centerExists = await _context.TrainingCenter.AnyAsync(x =>
+                x.Id == vm.TrainingCenterId);
+
+            if (!centerExists)
+            {
+                ModelState.AddModelError(
+                    nameof(vm.TrainingCenterId),
+                    "Select a valid training center.");
+            }
+
+            // 9. Validate Trainer belongs to current TP
             var trainerExists = await _context.TrainerRegistration.AnyAsync(x =>
                 x.Id == vm.TrainerRegistrationId &&
                 x.TPId == tpId.Value &&
@@ -284,7 +308,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     "Select an active trainer registered under your TP account.");
             }
 
-            // 8. Read candidates from Excel
+            // 10. Read and validate candidates
             List<CandidateExcelRow> importedCandidates = new();
 
             if (validExcelFile && vm.CandidateFile != null)
@@ -301,43 +325,31 @@ namespace TSSC.Unified.Areas.TP.Controllers
                             "No valid candidates were found in the Excel file.");
                     }
 
-                    for (int i = 0; i < importedCandidates.Count; i++)
+                    // Additional defensive validation.
+                    foreach (var candidate in importedCandidates)
                     {
-                        var candidate = importedCandidates[i];
-                        if (string.IsNullOrWhiteSpace(candidate.FatherName))
+                        if (string.IsNullOrWhiteSpace(candidate.CandidateName))
                         {
                             ModelState.AddModelError(
                                 nameof(vm.CandidateFile),
-                                $"Father name is missing in Excel row {i + 2}.");
-                        }
-
-                        if (string.IsNullOrWhiteSpace(candidate.AadharNo) ||
-                            !System.Text.RegularExpressions.Regex.IsMatch(
-                                candidate.AadharNo.Trim(), @"^\d{12}$"))
-                        {
-                            ModelState.AddModelError(
-                                nameof(vm.CandidateFile),
-                                $"A valid 12-digit Aadhaar number is required in Excel row {i + 2}.");
+                                "A candidate name is missing in the uploaded Excel file.");
+                            break;
                         }
 
                         if (string.IsNullOrWhiteSpace(candidate.DOB))
                         {
                             ModelState.AddModelError(
                                 nameof(vm.CandidateFile),
-                                $"Date of birth is missing in Excel row {i + 2}.");
-                        }
-                        if (string.IsNullOrWhiteSpace(candidate.CandidateName))
-                        {
-                            ModelState.AddModelError(
-                                nameof(vm.CandidateFile),
-                                $"Candidate name is missing in Excel row {i + 2}.");
+                                $"Date of birth is missing for candidate '{candidate.CandidateName}'.");
+                            break;
                         }
 
                         if (string.IsNullOrWhiteSpace(candidate.MobileNumber))
                         {
                             ModelState.AddModelError(
                                 nameof(vm.CandidateFile),
-                                $"Mobile number is missing in Excel row {i + 2}.");
+                                $"Mobile number is missing for candidate '{candidate.CandidateName}'.");
+                            break;
                         }
 
                         if (string.IsNullOrWhiteSpace(candidate.Email) ||
@@ -346,28 +358,15 @@ namespace TSSC.Unified.Areas.TP.Controllers
                         {
                             ModelState.AddModelError(
                                 nameof(vm.CandidateFile),
-                                $"A valid email address is required in Excel row {i + 2}.");
+                                $"A valid email address is required for candidate '{candidate.CandidateName}'.");
+                            break;
                         }
-                    }
-
-                    // Prevent duplicate candidates in the same upload.
-                    var duplicateAadhars = importedCandidates
-                    .Where(c => !string.IsNullOrWhiteSpace(c.AadharNo))
-                    .GroupBy(c => c.AadharNo.Trim())
-                    .Any(g => g.Count() > 1);
-
-                    if (duplicateAadhars)
-                    {
-                        ModelState.AddModelError(
-                            nameof(vm.CandidateFile),
-                            "The Excel file contains duplicate Aadhaar numbers.");
                     }
                 }
                 catch (InvalidDataException ex)
                 {
                     ModelState.AddModelError(
-                        nameof(vm.CandidateFile),
-                        ex.Message);
+                        nameof(vm.CandidateFile), ex.Message);
                 }
                 catch (Exception)
                 {
@@ -377,61 +376,21 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 }
             }
 
+            // Reload dropdowns when validation fails
             if (!ModelState.IsValid)
             {
                 await LoadDropdownsAsync(vm);
                 return View(vm);
             }
 
-            // Prepare email template path
-            var templatePath = Path.Combine(
-                _environment.WebRootPath,
-                "EmailTemplates",
-                "CandidateBatchEnroll.html");
-
-            if (!System.IO.File.Exists(templatePath))
-            {
-                ModelState.AddModelError(
-                    string.Empty,
-                    "The candidate email template could not be found.");
-
-                await LoadDropdownsAsync(vm);
-                return View(vm);
-            }
-
-            // Ensure the Candidate role exists.
-            if (!await _roleManager.RoleExistsAsync("Candidate"))
-            {
-                var roleResult = await _roleManager.CreateAsync(
-                    new IdentityRole("Candidate"));
-
-                if (!roleResult.Succeeded)
-                {
-                    ModelState.AddModelError(
-                        string.Empty,
-                        "The Candidate role could not be created.");
-
-                    await LoadDropdownsAsync(vm);
-                    return View(vm);
-                }
-            }
-
-            var pendingEmails = new List<(
-                string Email,
-                Dictionary<string, string> Replacements)>();
-
-            // Used to compensate for newly created Identity users
-            // if the batch database transaction fails.
-            var newlyCreatedUsers = new List<AppUser>();
-
+            // 11. Create batch and enroll candidates transactionally
             await using var transaction =
                 await _context.Database.BeginTransactionAsync();
 
-            //try
+            try
             {
                 var now = DateTime.UtcNow;
 
-                // TABLE 1: Create batch
                 var batch = new Batch
                 {
                     BatchId = batchId!,
@@ -448,47 +407,84 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 };
 
                 _context.Batches.Add(batch);
-
-                // Generate Batch primary key
                 await _context.SaveChangesAsync();
 
-                // TABLE 2: Find or create candidates
-                // Identity: Create or reuse candidate login
-                // TABLE 3: Create batch enrollments
+                int newCandidates = 0;
+                int reusedCandidates = 0;
+                int enrollments = 0;
+
                 foreach (var imported in importedCandidates)
                 {
-                    var email = imported.Email?.Trim().ToLowerInvariant();
-                    var mobile = imported.MobileNumber.Trim();
-                    var aadharNo = imported.AadharNo.Trim();
+                    var email = imported.Email!.Trim().ToLowerInvariant();
+                    var mobile = imported.MobileNumber!.Trim();
 
-                    // Find candidate using Aadhaar number.
-                    var candidate = await _context.Candidates
-                        .FirstOrDefaultAsync(c => c.AadharNo == aadharNo);
+                    // Find a candidate using Email and Mobile Number.
+                    var emailMatch = await _context.Candidates
+                        .FirstOrDefaultAsync(c =>
+                            c.Email != null &&
+                            c.Email.ToLower() == email);
 
-                    if (candidate == null)
+                    var mobileMatch = await _context.Candidates
+                        .FirstOrDefaultAsync(c =>
+                            c.MobileNumber == mobile);
+
+                    Candidate candidate;
+
+                    // Email and mobile point to different candidate records.
+                    if (emailMatch != null &&
+                        mobileMatch != null &&
+                        emailMatch.Id != mobileMatch.Id)
                     {
-                        // Aadhaar does not exist: create a new candidate.
+                        throw new InvalidDataException(
+                            $"Candidate '{imported.CandidateName}' has an email and mobile number " +
+                            "that belong to different existing candidate records. Please correct the Excel data.");
+                    }
+
+                    if (emailMatch != null || mobileMatch != null)
+                    {
+                        candidate = emailMatch ?? mobileMatch!;
+
+                        // Do not silently reuse a candidate if only one identifier matches.
+                        var existingEmail = candidate.Email?.Trim();
+                        var existingMobile = candidate.MobileNumber?.Trim();
+
+                        if (!string.Equals(
+                                existingEmail,
+                                email,
+                                StringComparison.OrdinalIgnoreCase) ||
+                            !string.Equals(
+                                existingMobile,
+                                mobile,
+                                StringComparison.Ordinal))
+                        {
+                            throw new InvalidDataException(
+                                $"Candidate '{imported.CandidateName}' has an email or mobile number " +
+                                "that conflicts with an existing candidate record. Please verify the Excel data.");
+                        }
+
+                        // Reuse the existing candidate without overwriting their details.
+                        reusedCandidates++;
+                    }
+                    else
+                    {
+                        // Create a candidate without Aadhaar or Father Name.
+                        // Confirm your Candidate entity and database constraints permit
+                        // Aadhaar to be omitted before using this insert.
                         candidate = new Candidate
                         {
                             CandidateName = imported.CandidateName.Trim(),
-                            FatherName = imported.FatherName.Trim(),
-                            AadharNo = aadharNo,
-                            DOB = imported.DOB?.Trim(),
+                            DOB = imported.DOB!.Trim(),
                             MobileNumber = mobile,
                             Email = email,
                             CreatedOn = now
                         };
 
                         _context.Candidates.Add(candidate);
-
-                        // Generate the candidate ID before creating enrollment.
                         await _context.SaveChangesAsync();
+
+                        newCandidates++;
                     }
 
-                    // Aadhaar already exists: reuse the existing candidate.
-                    // Existing personal details and linked Identity account remain unchanged.
-
-                    // Avoid duplicate enrollment in the same batch.
                     var alreadyEnrolled = await _context.BatchCandidates.AnyAsync(
                         x => x.BatchRecordId == batch.Id &&
                              x.CandidateId == candidate.Id);
@@ -503,56 +499,49 @@ namespace TSSC.Unified.Areas.TP.Controllers
                             CreatedOn = now,
                             Status = "Enrolled"
                         });
+
+                        enrollments++;
                     }
                 }
-                // Save all enrollments.
-                await _context.SaveChangesAsync();
 
+                await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
-
                 TempData["SuccessMessage"] =
-                    $"Batch {batch.BatchId} created successfully. " +
-                    $"Candidates processed: {importedCandidates.Count}. ";
+                    $"{templateType} batch {batch.BatchId} created successfully. " +
+                    $"Candidates processed: {importedCandidates.Count}; " +
+                    $"new candidates: {newCandidates}; " +
+                    $"existing candidates reused: {reusedCandidates}; " +
+                    $"enrollments created: {enrollments}.";
 
                 return RedirectToAction(nameof(Index));
             }
-            //catch (Exception ex)
-            //{
-            //    try
-            //    {
-            //        await transaction.RollbackAsync();
-            //    }
-            //    catch
-            //    {
-            //        // Preserve the original failure.
-            //    }
+            catch (InvalidDataException ex)
+            {
+                await transaction.RollbackAsync();
+                _context.ChangeTracker.Clear();
 
-            //    _context.ChangeTracker.Clear();
+                ModelState.AddModelError(
+                    nameof(vm.CandidateFile), ex.Message);
 
-            //    // Compensate for Identity accounts created during this operation.
-            //    // Existing accounts are never deleted here.
-            //    foreach (var newUser in newlyCreatedUsers)
-            //    {
-            //        try
-            //        {
-            //            await _userManager.DeleteAsync(newUser);
-            //        }
-            //        catch
-            //        {
-            //            // Log cleanup failures and reconcile manually if necessary.
-            //        }
-            //    }
+                await LoadDropdownsAsync(vm);
+                return View(vm);
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                _context.ChangeTracker.Clear();
 
-            //    // Log ex using ILogger; avoid showing database details to users.
-            //    ModelState.AddModelError(
-            //        string.Empty,
-            //        ex.Message);
+                ModelState.AddModelError(
+                    string.Empty,
+                    "The batch could not be created due to a processing error. " +
+                    "Please check the uploaded data and try again.");
 
-            //    await LoadDropdownsAsync(vm);
-            //    return View(vm);
-            //}
+                await LoadDropdownsAsync(vm);
+                return View(vm);
+            }
         }
+
         private static string GenerateTemporaryPassword()
         {
             const string lowercase = "abcdefghijkmnopqrstuvwxyz";
@@ -711,9 +700,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
             return View(batch);
         }
 
-
-private static Task<List<CandidateExcelRow>> ReadCandidatesAsync(
-    IFormFile file)
+        private static Task<List<CandidateExcelRow>> ReadCandidatesAsync(IFormFile file)
         {
             var candidates = new List<CandidateExcelRow>();
 
@@ -726,97 +713,172 @@ private static Task<List<CandidateExcelRow>> ReadCandidatesAsync(
                 throw new InvalidDataException("The Excel worksheet is empty.");
 
             var headerRow = worksheet.FirstRowUsed().RowNumber();
-            var lastColumn = worksheet.Row(headerRow)
-                .LastCellUsed()?.Address.ColumnNumber ?? 0;
+            var lastColumn = worksheet.Row(headerRow).LastCellUsed()?.Address.ColumnNumber ?? 0;
+            var lastRow = worksheet.LastRowUsed()?.RowNumber() ?? headerRow;
 
-            int nameColumn = 0;
-            int fatherNameColumn = 0;
-            int aadharColumn = 0;
-            int dobColumn = 0;
-            int mobileColumn = 0;
-            int emailColumn = 0;
+            // Normalize headers so "Candidate Name*" and "Candidate Name"
+            // are treated as the same header.
+            static string NormalizeHeader(string? header)
+            {
+                return (header ?? string.Empty)
+                    .Trim()
+                    .TrimEnd('*')
+                    .Trim()
+                    .ToLowerInvariant()
+                    .Replace(" ", "")
+                    .Replace("-", "")
+                    .Replace("/", "")
+                    .Replace(".", "");
+            }
+
+            var columns = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
             for (int column = 1; column <= lastColumn; column++)
             {
-                var header = worksheet.Cell(headerRow, column)
-                    .GetString()
-                    .Trim();
+                var header = NormalizeHeader(worksheet.Cell(headerRow, column).GetString());
 
-                if (header.Equals("CandidateName", StringComparison.OrdinalIgnoreCase) ||
-                    header.Equals("Candidate Name", StringComparison.OrdinalIgnoreCase))
-                {
-                    nameColumn = column;
-                }
-                else if (header.Equals("FatherName", StringComparison.OrdinalIgnoreCase) ||
-                         header.Equals("Father Name", StringComparison.OrdinalIgnoreCase))
-                {
-                    fatherNameColumn = column;
-                }
-                else if (header.Equals("AadharNo", StringComparison.OrdinalIgnoreCase) ||
-                         header.Equals("AadhaarNo", StringComparison.OrdinalIgnoreCase) ||
-                         header.Equals("Aadhaar Number", StringComparison.OrdinalIgnoreCase) ||
-                         header.Equals("Aadhar Number", StringComparison.OrdinalIgnoreCase))
-                {
-                    aadharColumn = column;
-                }
-                else if (header.Equals("DOB", StringComparison.OrdinalIgnoreCase) ||
-                         header.Equals("Date of Birth", StringComparison.OrdinalIgnoreCase))
-                {
-                    dobColumn = column;
-                }
-                else if (header.Equals("MobileNumber", StringComparison.OrdinalIgnoreCase) ||
-                         header.Equals("Mobile Number", StringComparison.OrdinalIgnoreCase) ||
-                         header.Equals("Mobile", StringComparison.OrdinalIgnoreCase))
-                {
-                    mobileColumn = column;
-                }
-                else if (header.Equals("Email", StringComparison.OrdinalIgnoreCase) ||
-                         header.Equals("EmailAddress", StringComparison.OrdinalIgnoreCase) ||
-                         header.Equals("Email Address", StringComparison.OrdinalIgnoreCase))
-                {
-                    emailColumn = column;
-                }
+                if (string.IsNullOrWhiteSpace(header))
+                    continue;
+
+                if (columns.ContainsKey(header))
+                    throw new InvalidDataException(
+                        $"Duplicate Excel column header '{worksheet.Cell(headerRow, column).GetString()}'.");
+
+                columns[header] = column;
             }
 
+            // Resolve supported header aliases.
+            int FindColumn(params string[] aliases)
+            {
+                foreach (var alias in aliases)
+                {
+                    if (columns.TryGetValue(NormalizeHeader(alias), out var column))
+                        return column;
+                }
+
+                return 0;
+            }
+
+            // Required fields shared by both templates.
+            int nameColumn = FindColumn("Candidate Name", "CandidateName");
+            int dobColumn = FindColumn("Date of Birth", "DOB");
+            int mobileColumn = FindColumn("Mobile Number", "MobileNumber", "Mobile");
+            int emailColumn = FindColumn("Email", "Email Address", "EmailAddress");
+
             if (nameColumn == 0)
-                throw new InvalidDataException(
-                    "Excel must contain a CandidateName or Candidate Name column.");
-
-            if (fatherNameColumn == 0)
-                throw new InvalidDataException(
-                    "Excel must contain a FatherName or Father Name column.");
-
-            if (aadharColumn == 0)
-                throw new InvalidDataException(
-                    "Excel must contain an Aadhaar Number or AadharNo column.");
+                throw new InvalidDataException("Excel must contain a Candidate Name column.");
 
             if (dobColumn == 0)
-                throw new InvalidDataException(
-                    "Excel must contain a DOB or Date of Birth column.");
+                throw new InvalidDataException("Excel must contain a Date of Birth column.");
 
             if (mobileColumn == 0)
-                throw new InvalidDataException(
-                    "Excel must contain a MobileNumber, Mobile Number, or Mobile column.");
+                throw new InvalidDataException("Excel must contain a Mobile Number column.");
 
             if (emailColumn == 0)
-                throw new InvalidDataException(
-                    "Excel must contain an Email or EmailAddress column.");
+                throw new InvalidDataException("Excel must contain an Email column.");
 
-            var lastRow = worksheet.LastRowUsed()?.RowNumber() ?? headerRow;
+            // Optional columns.
+            int candidateIdColumn = FindColumn("Candidate ID", "CandidateId");
+            int programIdColumn = FindColumn("Program ID", "ProgramId");
+            int batchIdColumn = FindColumn("Batch ID", "BatchId");
+            int genderColumn = FindColumn("Gender");
+            int qualificationColumn = FindColumn("Qualification");
+            int stateColumn = FindColumn("State");
+            int districtColumn = FindColumn("District");
+            int courseColumn = FindColumn("Course or Job Role", "CourseOrJobRole", "Job Role");
+            int enrollmentDateColumn = FindColumn("Enrollment Date");
+            int trainingStartDateColumn = FindColumn("Training Start Date");
+            int trainingEndDateColumn = FindColumn("Training End Date");
+            int assessmentStatusColumn = FindColumn("Assessment Status");
+            int assessmentScoreColumn = FindColumn("Assessment Score");
+            int certificationStatusColumn = FindColumn("Certification Status");
+            int certificateNumberColumn = FindColumn("Certificate Number");
+            int placementStatusColumn = FindColumn("Placement Status");
+            int employerNameColumn = FindColumn("Employer Name");
+            int placementDateColumn = FindColumn("Placement Date");
+            int consentColumn = FindColumn("Consent or Record Reference");
+            int remarksColumn = FindColumn("Remarks");
+
+            string ReadCell(int row, int column)
+            {
+                if (column == 0)
+                    return string.Empty;
+
+                var cell = worksheet.Cell(row, column);
+
+                if (cell.IsEmpty())
+                    return string.Empty;
+
+                // Preserve Excel date values and numeric values.
+                if (cell.DataType == XLDataType.DateTime)
+                    return cell.GetDateTime().ToString("yyyy-MM-dd");
+
+                return cell.GetFormattedString().Trim();
+            }
+
+            string? ReadOptional(int row, int column)
+            {
+                var value = ReadCell(row, column);
+                return string.IsNullOrWhiteSpace(value) ? null : value;
+            }
+
+            string? ReadDate(int row, int column, string fieldName)
+            {
+                var value = ReadOptional(row, column);
+
+                if (value == null)
+                    return null;
+
+                var cell = worksheet.Cell(row, column);
+
+                if (cell.DataType == XLDataType.DateTime)
+                    return cell.GetDateTime().ToString("yyyy-MM-dd");
+
+                if (DateTime.TryParse(value, out var date))
+                    return date.ToString("yyyy-MM-dd");
+
+                throw new InvalidDataException(
+                    $"Invalid {fieldName} at Excel row {row}. Use a valid Excel date.");
+            }
+
+            decimal? ReadScore(int row, int column)
+            {
+                var value = ReadOptional(row, column);
+
+                if (value == null)
+                    return null;
+
+                if (decimal.TryParse(
+                    value,
+                    System.Globalization.NumberStyles.Number,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    out var score))
+                {
+                    return score;
+                }
+
+                if (decimal.TryParse(value, out score))
+                    return score;
+
+                throw new InvalidDataException(
+                    $"Invalid Assessment Score at Excel row {row}.");
+            }
+
+            var emailValidator =
+                new System.ComponentModel.DataAnnotations.EmailAddressAttribute();
+
+            var seenEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var seenMobiles = new HashSet<string>(StringComparer.Ordinal);
 
             for (int row = headerRow + 1; row <= lastRow; row++)
             {
-                var name = worksheet.Cell(row, nameColumn).GetString().Trim();
-                var fatherName = worksheet.Cell(row, fatherNameColumn).GetString().Trim();
-                var aadharNo = worksheet.Cell(row, aadharColumn).GetString().Trim();
-                var dob = worksheet.Cell(row, dobColumn).GetString().Trim();
-                var mobile = worksheet.Cell(row, mobileColumn).GetString().Trim();
-                var email = worksheet.Cell(row, emailColumn).GetString().Trim();
+                var name = ReadCell(row, nameColumn);
+                var dob = ReadCell(row, dobColumn);
+                var mobile = ReadCell(row, mobileColumn);
+                var email = ReadCell(row, emailColumn);
 
                 // Skip completely empty rows.
                 if (string.IsNullOrWhiteSpace(name) &&
-                    string.IsNullOrWhiteSpace(fatherName) &&
-                    string.IsNullOrWhiteSpace(aadharNo) &&
                     string.IsNullOrWhiteSpace(dob) &&
                     string.IsNullOrWhiteSpace(mobile) &&
                     string.IsNullOrWhiteSpace(email))
@@ -826,52 +888,83 @@ private static Task<List<CandidateExcelRow>> ReadCandidatesAsync(
 
                 if (string.IsNullOrWhiteSpace(name))
                     throw new InvalidDataException(
-                        $"Candidate name is missing at Excel row {row}.");
-
-                if (string.IsNullOrWhiteSpace(fatherName))
-                    throw new InvalidDataException(
-                        $"Father name is missing at Excel row {row}.");
-
-                if (!System.Text.RegularExpressions.Regex.IsMatch(
-                        aadharNo, @"^\d{12}$"))
-                {
-                    throw new InvalidDataException(
-                        $"A valid 12-digit Aadhaar number is required at Excel row {row}.");
-                }
+                        $"Candidate Name is missing at Excel row {row}.");
 
                 if (string.IsNullOrWhiteSpace(dob))
                     throw new InvalidDataException(
-                        $"Date of birth is missing at Excel row {row}.");
+                        $"Date of Birth is missing at Excel row {row}.");
+
+                if (!DateTime.TryParse(dob, out var parsedDob))
+                    throw new InvalidDataException(
+                        $"Invalid Date of Birth at Excel row {row}.");
+
+                if (parsedDob.Date > DateTime.Today)
+                    throw new InvalidDataException(
+                        $"Date of Birth cannot be in the future at Excel row {row}.");
 
                 if (string.IsNullOrWhiteSpace(mobile))
                     throw new InvalidDataException(
-                        $"Mobile number is missing at Excel row {row}.");
+                        $"Mobile Number is missing at Excel row {row}.");
 
                 if (mobile.Length > 20)
                     throw new InvalidDataException(
-                        $"Mobile number is too long at Excel row {row}.");
+                        $"Mobile Number is too long at Excel row {row}.");
 
-                if (string.IsNullOrWhiteSpace(email) ||
-                    !new System.ComponentModel.DataAnnotations.EmailAddressAttribute()
-                        .IsValid(email))
-                {
+                if (string.IsNullOrWhiteSpace(email) || !emailValidator.IsValid(email))
                     throw new InvalidDataException(
-                        $"A valid email address is required at Excel row {row}.");
-                }
+                        $"A valid Email is required at Excel row {row}.");
+
+                if (!seenEmails.Add(email.Trim()))
+                    throw new InvalidDataException(
+                        $"Duplicate Email '{email}' at Excel row {row}.");
+
+                if (!seenMobiles.Add(mobile.Trim()))
+                    throw new InvalidDataException(
+                        $"Duplicate Mobile Number '{mobile}' at Excel row {row}.");
 
                 candidates.Add(new CandidateExcelRow
                 {
+                    CandidateId = ReadOptional(row, candidateIdColumn),
+                    ProgramId = ReadOptional(row, programIdColumn),
+                    BatchId = ReadOptional(row, batchIdColumn),
+
                     CandidateName = name,
-                    FatherName = fatherName,
-                    AadharNo = aadharNo,
-                    DOB = dob,
-                    MobileNumber = mobile,
-                    Email = email
+                    DOB = parsedDob.ToString("yyyy-MM-dd"),
+                    MobileNumber = mobile.Trim(),
+                    Email = email.Trim(),
+
+                    Gender = ReadOptional(row, genderColumn),
+                    Qualification = ReadOptional(row, qualificationColumn),
+                    State = ReadOptional(row, stateColumn),
+                    District = ReadOptional(row, districtColumn),
+
+                    CourseOrJobRole = ReadOptional(row, courseColumn),
+
+                    EnrollmentDate = ReadDate(row, enrollmentDateColumn, "Enrollment Date"),
+                    TrainingStartDate = ReadDate(row, trainingStartDateColumn, "Training Start Date"),
+                    TrainingEndDate = ReadDate(row, trainingEndDateColumn, "Training End Date"),
+
+                    AssessmentStatus = ReadOptional(row, assessmentStatusColumn),
+                    AssessmentScore = ReadScore(row, assessmentScoreColumn),
+
+                    CertificationStatus = ReadOptional(row, certificationStatusColumn),
+                    CertificateNumber = ReadOptional(row, certificateNumberColumn),
+
+                    PlacementStatus = ReadOptional(row, placementStatusColumn),
+                    EmployerName = ReadOptional(row, employerNameColumn),
+                    PlacementDate = ReadDate(row, placementDateColumn, "Placement Date"),
+
+                    ConsentOrRecordReference = ReadOptional(row, consentColumn),
+                    Remarks = ReadOptional(row, remarksColumn)
                 });
             }
 
+            if (candidates.Count == 0)
+                throw new InvalidDataException("The Excel file contains no candidate records.");
+
             return Task.FromResult(candidates);
         }
+
 
         [HttpGet]
         public async Task<IActionResult> GetCenters(
@@ -912,11 +1005,11 @@ private static Task<List<CandidateExcelRow>> ReadCandidatesAsync(
             {
                 Id = batch.Id,
                 BatchId = batch.BatchId,
-                SchemeId = batch.SchemeId,
-                ProjectId = batch.ProjectId,
-                TrainingCenterId = batch.TrainingCenterId,
-                JobRoleId = batch.JobRoleId,
-                TrainerRegistrationId = batch.TrainerRegistrationId,
+                SchemeId = batch.SchemeId.Value,
+                ProjectId = batch.ProjectId.Value,
+                TrainingCenterId = batch.TrainingCenterId.Value,
+                JobRoleId = batch.JobRoleId.Value,
+                TrainerRegistrationId = batch.TrainerRegistrationId.Value,
                 StartDate = batch.StartDate,
                 EndDate = batch.EndDate,
 
@@ -1344,51 +1437,186 @@ private static Task<List<CandidateExcelRow>> ReadCandidatesAsync(
                 .ToListAsync();
         }
 
+
+        // Download Paid or CSR candidate Excel sample
+
         [HttpGet]
-        public IActionResult DownloadCandidateSample()
+        public IActionResult DownloadCandidateSample(string templateType = "Paid")
         {
-            using var workbook = new ClosedXML.Excel.XLWorkbook();
+            if (string.IsNullOrWhiteSpace(templateType))
+                templateType = "Paid";
 
-            var worksheet = workbook.Worksheets.Add("Candidates");
+            templateType = templateType.Trim();
 
-            // Column headers
-            worksheet.Cell(1, 1).Value = "Candidate Name";
-            worksheet.Cell(1, 2).Value = "Father Name";
-            worksheet.Cell(1, 3).Value = "Aadhaar Number";
-            worksheet.Cell(1, 4).Value = "DOB";
-            worksheet.Cell(1, 5).Value = "Mobile Number";
-            worksheet.Cell(1, 6).Value = "Email";
+            string[] headers;
+            object[][] sampleData;
 
-            // Sample candidate
-            worksheet.Cell(2, 1).Value = "Rahul Sharma";
-            worksheet.Cell(2, 2).Value = "Rajesh Sharma";
-            worksheet.Cell(2, 3).Value = "123456789012";
-            worksheet.Cell(2, 4).Value = "15-08-2000";
-            worksheet.Cell(2, 5).Value = "9876543210";
-            worksheet.Cell(2, 6).Value = "rahul@example.com";
+            if (templateType.Equals("Paid", StringComparison.OrdinalIgnoreCase))
+            {
+                templateType = "Paid";
 
-            // Format Aadhaar and mobile as text to preserve digits.
-            worksheet.Column(3).Style.NumberFormat.Format = "@";
-            worksheet.Column(5).Style.NumberFormat.Format = "@";
+                headers = new[]
+                {
+            "Candidate ID", "Program ID", "Batch ID", "Candidate Name",
+            "Mobile Number", "Email", "Gender", "Date of Birth",
+            "Qualification", "State", "District", "Course or Job Role",
+            "Enrollment Date", "Training Start Date", "Training End Date",
+            "Assessment Status", "Assessment Score", "Certification Status",
+            "Certificate Number", "Placement Status", "Employer Name",
+            "Placement Date", "Remarks"
+        };
 
-            // Format header
-            worksheet.Row(1).Style.Font.Bold = true;
-            worksheet.Row(1).Style.Fill.BackgroundColor =
-                ClosedXML.Excel.XLColor.LightGray;
+                sampleData = new object[][]
+                {
+            new object[]
+            {
+                "CAND001", "PROG001", "BATCH001", "Amit Sharma",
+                "9000000001", "amit.example@example.com", "Male",
+                "15-05-2000", "Graduate", "Delhi", "New Delhi",
+                "Data Entry Operator", "01-09-2026", "01-09-2026",
+                "30-11-2026", "Completed", 85, "Certified",
+                "CERT001", "Placed", "ABC Technologies",
+                "15-12-2026", "Sample record"
+            },
+            new object[]
+            {
+                "CAND002", "PROG001", "BATCH001", "Priya Verma",
+                "9000000002", "priya.example@example.com", "Female",
+                "20-08-2001", "12th Pass", "Uttar Pradesh", "Noida",
+                "Office Assistant", "01-09-2026", "01-09-2026",
+                "30-11-2026", "Pending", 0, "Pending",
+                "", "Pending", "", "", "Sample record"
+            },
+            new object[]
+            {
+                "CAND003", "PROG001", "BATCH001", "Rahul Kumar",
+                "9000000003", "rahul.example@example.com", "Male",
+                "10-01-1999", "Diploma", "Haryana", "Gurugram",
+                "Computer Operator", "01-09-2026", "01-09-2026",
+                "30-11-2026", "Completed", 78, "Certified",
+                "CERT003", "Not Placed", "", "", "Sample record"
+            }
+                };
+            }
+            else if (templateType.Equals("CSR", StringComparison.OrdinalIgnoreCase))
+            {
+                templateType = "CSR";
 
-            worksheet.Columns().AdjustToContents();
+                headers = new[]
+                {
+            "Candidate ID*", "Program ID*", "Batch ID*", "Candidate Name*",
+            "Mobile Number*", "Email*", "Gender*", "Date of Birth*",
+            "Qualification*", "State*", "District*", "Job role*",
+            "Training Start Date*", "Training End Date*",
+            "Assessment Status*", "Certification Status*", "Placement Status*",
+            "Employer Name*", "Placement Date*",
+            "Consent or Record Reference*", "Remarks*"
+        };
 
-            // Freeze header row
+                sampleData = new object[][]
+                {
+            new object[]
+            {
+                "CAND001", "PROG001", "BATCH001", "Amit Sharma",
+                "9000000001", "amit.example@example.com", "Male",
+                "15-05-2000", "Graduate", "Delhi", "New Delhi",
+                "Data Entry Operator", "01-09-2026", "30-11-2026",
+                "Completed", "Certified", "Placed",
+                "ABC Technologies", "15-12-2026",
+                "CONSENT-001", "Sample record"
+            },
+            new object[]
+            {
+                "CAND002", "PROG001", "BATCH001", "Priya Verma",
+                "9000000002", "priya.example@example.com", "Female",
+                "20-08-2001", "12th Pass", "Uttar Pradesh", "Noida",
+                "Office Assistant", "01-09-2026", "30-11-2026",
+                "Pending", "Pending", "Pending",
+                "N/A", "N/A", "CONSENT-002", "Sample record"
+            },
+            new object[]
+            {
+                "CAND003", "PROG001", "BATCH001", "Rahul Kumar",
+                "9000000003", "rahul.example@example.com", "Male",
+                "10-01-1999", "Diploma", "Haryana", "Gurugram",
+                "Computer Operator", "01-09-2026", "30-11-2026",
+                "Completed", "Certified", "Not Placed",
+                "N/A", "N/A", "CONSENT-003", "Sample record"
+            }
+                };
+            }
+            else
+            {
+                return BadRequest("Invalid template type. Select Paid or CSR.");
+            }
+
+            using var workbook = new XLWorkbook();
+            var worksheet = workbook.Worksheets.Add($"{templateType} Candidates");
+
+            // Add headers
+            for (int col = 0; col < headers.Length; col++)
+            {
+                worksheet.Cell(1, col + 1).Value = headers[col];
+            }
+
+            // Add sample records
+            for (int row = 0; row < sampleData.Length; row++)
+            {
+                for (int col = 0; col < sampleData[row].Length; col++)
+                {
+                    worksheet.Cell(row + 2, col + 1).Value =
+                        XLCellValue.FromObject(sampleData[row][col]);
+                }
+            }
+
+            // Format header row
+            var headerRange = worksheet.Range(1, 1, 1, headers.Length);
+
+            headerRange.Style.Font.Bold = true;
+            headerRange.Style.Font.FontColor = XLColor.White;
+            headerRange.Style.Fill.BackgroundColor = XLColor.FromHtml("#1B2A4A");
+            headerRange.Style.Alignment.Horizontal =
+                XLAlignmentHorizontalValues.Center;
+            headerRange.Style.Alignment.Vertical =
+                XLAlignmentVerticalValues.Center;
+            headerRange.Style.Alignment.WrapText = true;
+
+            worksheet.Row(1).Height = 32;
+
+            // Mark sample rows visually
+            var sampleRange = worksheet.Range(
+                2, 1, sampleData.Length + 1, headers.Length);
+
+            sampleRange.Style.Alignment.Vertical =
+                XLAlignmentVerticalValues.Center;
+
+            // Freeze headers and enable filtering
             worksheet.SheetView.FreezeRows(1);
+            worksheet.Range(
+                1, 1, sampleData.Length + 1, headers.Length).SetAutoFilter();
+
+            // Adjust column widths
+            worksheet.Columns(1, headers.Length).AdjustToContents();
+
+            for (int i = 1; i <= headers.Length; i++)
+            {
+                if (worksheet.Column(i).Width > 28)
+                    worksheet.Column(i).Width = 28;
+            }
 
             using var stream = new MemoryStream();
             workbook.SaveAs(stream);
+            stream.Position = 0;
 
             return File(
                 stream.ToArray(),
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                "Candidate_Sample_Format.xlsx");
+                $"{templateType}_Candidate_Sample.xlsx"
+            );
         }
+
+
+        
 
         [HttpGet]
         public async Task<IActionResult> Monitoring(int id)
@@ -1467,6 +1695,11 @@ private static Task<List<CandidateExcelRow>> ReadCandidatesAsync(
             TempData["SuccessMessage"] = "Monitoring scheduled successfully.";
 
             return RedirectToAction(nameof(Details), new { id = batch.Id });
+        }
+        [HttpGet]
+        public IActionResult SelectTemplate()
+        {
+            return View();
         }
     }
 }

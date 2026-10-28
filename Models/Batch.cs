@@ -11,20 +11,40 @@ namespace TSSC.Unified.Models
         [Required, StringLength(50)]
         public string BatchId { get; set; } = string.Empty;
 
-        [Required]
-        public int SchemeId { get; set; }
+        // Paid, CSR, Government
+        [Required, StringLength(20)]
+        public string TemplateType { get; set; } = "Paid";
 
-        [Required]
-        public int ProjectId { get; set; }
+        // Registered database relationships.
+        // Nullable to support Government tracker-only batches.
 
-        [Required]
-        public int TrainingCenterId { get; set; }
+        public int? SchemeId { get; set; }
 
-        [Required]
-        public int JobRoleId { get; set; }
+        public int? ProjectId { get; set; }
 
-        [Required]
-        public int TrainerRegistrationId { get; set; }
+        public int? TrainingCenterId { get; set; }
+
+        public int? JobRoleId { get; set; }
+
+        public int? TrainerRegistrationId { get; set; }
+
+        public int? TPId { get; set; }
+
+        // Guest values used by Government batches.
+
+        [StringLength(200)]
+        public string? GuestSchemeName { get; set; }
+
+        [StringLength(200)]
+        public string? GuestJobRoleName { get; set; }
+
+        [StringLength(200)]
+        public string? GuestTPName { get; set; }
+
+        [StringLength(200)]
+        public string? GuestTCName { get; set; }
+
+        // Common batch dates.
 
         [Required, DataType(DataType.Date)]
         public DateTime StartDate { get; set; }
@@ -32,26 +52,93 @@ namespace TSSC.Unified.Models
         [Required, DataType(DataType.Date)]
         public DateTime EndDate { get; set; }
 
-        [Required]
-        public int TPId { get; set; }
+        // Workflow and approval.
 
         [Required, StringLength(30)]
         public string Status { get; set; } = "Draft";
+
         public string? ApprovedByUserId { get; set; }
 
         public DateTime? ApprovedOn { get; set; }
 
         [StringLength(1000)]
         public string? ApprovalRemarks { get; set; }
+
         public DateTime CreatedOn { get; set; } = DateTime.UtcNow;
 
         public DateTime? UpdatedOn { get; set; }
 
+        // Government tracker fields.
+
+        [StringLength(100)]
+        public string? TrackerSource { get; set; }
+
+        // PMKVY / NON-PMKVY
+        [StringLength(100)]
+        public string? GovernmentSchemeType { get; set; }
+
+        [StringLength(200)]
+        public string? SchemeProgramModel { get; set; }
+
+        [StringLength(200)]
+        public string? SubScheme { get; set; }
+
+        [StringLength(100)]
+        public string? GovernmentBatchType { get; set; }
+
+        public int? BatchSize { get; set; }
+
+        [StringLength(200)]
+        public string? State { get; set; }
+
+        public int? EnrolledCandidates { get; set; }
+
+        [StringLength(200)]
+        public string? AssessmentAgencyName { get; set; }
+
+        [StringLength(100)]
+        public string? AssessmentAgencyId { get; set; }
+
+        [StringLength(200)]
+        public string? TPSpocName { get; set; }
+
+        [EmailAddress, StringLength(200)]
+        public string? TPSpocEmail { get; set; }
+
+        [StringLength(20)]
+        public string? TPSpocMobile { get; set; }
+
+        public bool? IsAligned { get; set; }
+
+        [DataType(DataType.Date)]
+        public DateTime? BatchReceivedDate { get; set; }
+
+        [DataType(DataType.Date)]
+        public DateTime? AssignedDate { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? Rate { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? Amount { get; set; }
+
+        [StringLength(200)]
+        public string? Manager { get; set; }
+
+        [StringLength(200)]
+        public string? CurrentStatus { get; set; }
+
+        public bool? IsAssessmentCompleted { get; set; }
+
+        [DataType(DataType.Date)]
+        public DateTime? ActualAssessmentDate { get; set; }
+
+        // Candidate enrollments: used for Paid/CSR.
+        // Government tracker imports should not create these records.
+
         public ICollection<BatchCandidate> Candidates { get; set; }
             = new List<BatchCandidate>();
     }
-
-
 
     [Table("Candidates")]
     public class Candidate
@@ -66,8 +153,11 @@ namespace TSSC.Unified.Models
         [Required, StringLength(200)]
         public string FatherName { get; set; } = string.Empty;
 
-        [Required, StringLength(12, MinimumLength = 12)]
-        [RegularExpression(@"^\d{12}$", ErrorMessage = "Aadhaar number must contain exactly 12 digits.")]
+        [Required]
+        [StringLength(12, MinimumLength = 12)]
+        [RegularExpression(
+            @"^\d{12}$",
+            ErrorMessage = "Aadhaar number must contain exactly 12 digits.")]
         public string AadharNo { get; set; } = string.Empty;
 
         [StringLength(10)]
@@ -78,6 +168,18 @@ namespace TSSC.Unified.Models
 
         [EmailAddress, StringLength(200)]
         public string? Email { get; set; }
+
+        [StringLength(20)]
+        public string? Gender { get; set; }
+
+        [StringLength(200)]
+        public string? Qualification { get; set; }
+
+        [StringLength(100)]
+        public string? State { get; set; }
+
+        [StringLength(100)]
+        public string? District { get; set; }
 
         public DateTime CreatedOn { get; set; } = DateTime.UtcNow;
 
@@ -90,34 +192,141 @@ namespace TSSC.Unified.Models
     {
         public int Id { get; set; }
 
+        // Batch relationship
+        [Required]
         public int BatchRecordId { get; set; }
 
         [ForeignKey(nameof(BatchRecordId))]
         public Batch? Batch { get; set; }
 
+        // Candidate relationship
+        [Required]
         public int CandidateId { get; set; }
 
+        [ForeignKey(nameof(CandidateId))]
         public Candidate? Candidate { get; set; }
 
+        // Source-system identifiers
+        [StringLength(50)]
+        public string? SourceCandidateId { get; set; }
+
+        [StringLength(50)]
+        public string? ProgramId { get; set; }
+
+        // Enrollment
         public DateTime EnrollmentDate { get; set; } = DateTime.UtcNow;
 
         [StringLength(30)]
         public string Status { get; set; } = "Enrolled";
 
+        // Training
+        [StringLength(200)]
+        public string? CourseOrJobRole { get; set; }
+
+        [DataType(DataType.Date)]
+        public DateTime? TrainingStartDate { get; set; }
+
+        [DataType(DataType.Date)]
+        public DateTime? TrainingEndDate { get; set; }
+
+        // Assessment
+        [StringLength(50)]
+        public string? AssessmentStatus { get; set; }
+
+        [Column(TypeName = "decimal(8,2)")]
+        public decimal? AssessmentScore { get; set; }
+
+        // Certification
+        [StringLength(50)]
+        public string? CertificationStatus { get; set; }
+
+        [StringLength(100)]
+        public string? CertificateNumber { get; set; }
+
+        // Placement
+        [StringLength(50)]
+        public string? PlacementStatus { get; set; }
+
+        [StringLength(200)]
+        public string? EmployerName { get; set; }
+
+        [DataType(DataType.Date)]
+        public DateTime? PlacementDate { get; set; }
+
+        // CSR-specific
+        [StringLength(500)]
+        public string? ConsentOrRecordReference { get; set; }
+
+        // Common
+        [StringLength(1000)]
+        public string? Remarks { get; set; }
+
         public DateTime CreatedOn { get; set; } = DateTime.UtcNow;
     }
     public class CandidateExcelRow
     {
+        // Candidate identification
+        public string? CandidateId { get; set; }
+
+        public string? ProgramId { get; set; }
+
+        public string? BatchId { get; set; }
+
+        // Personal details
         public string CandidateName { get; set; } = string.Empty;
 
-        public string FatherName { get; set; } = string.Empty;
+        public string? MobileNumber { get; set; }
 
-        public string AadharNo { get; set; } = string.Empty;
+        [EmailAddress]
+        public string? Email { get; set; }
+
+        public string? Gender { get; set; }
 
         public string? DOB { get; set; }
 
-        public string MobileNumber { get; set; } = string.Empty;
+        public string? Qualification { get; set; }
 
-        public string? Email { get; set; }
+        public string? State { get; set; }
+
+        public string? District { get; set; }
+
+        // Course / Job Role
+        public string? CourseOrJobRole { get; set; }
+
+        // Enrollment and training
+        public string? EnrollmentDate { get; set; }
+
+        public string? TrainingStartDate { get; set; }
+
+        public string? TrainingEndDate { get; set; }
+
+        // Assessment
+        public string? AssessmentStatus { get; set; }
+
+        public decimal? AssessmentScore { get; set; }
+
+        // Certification
+        public string? CertificationStatus { get; set; }
+
+        public string? CertificateNumber { get; set; }
+
+        // Placement
+        public string? PlacementStatus { get; set; }
+
+        public string? EmployerName { get; set; }
+
+        public string? PlacementDate { get; set; }
+
+        // CSR-specific
+        public string? ConsentOrRecordReference { get; set; }
+
+        // Common
+        public string? Remarks { get; set; }
     }
 }
+
+
+
+
+
+

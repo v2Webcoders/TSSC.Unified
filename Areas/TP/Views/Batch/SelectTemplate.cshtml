@@ -1,0 +1,249 @@
+﻿
+@{
+    ViewData["Title"] = "Select Batch Template";
+    Layout = "_Layout";
+}
+
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+
+                <!-- Page Header -->
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">
+                                Create Batch
+                            </h3>
+                            <div class="nk-block-des text-soft">
+                                <p>Select a batch template to continue.</p>
+                            </div>
+                        </div>
+
+                        <div class="nk-block-head-content">
+                            <a asp-area="TP"
+                               asp-controller="Batch"
+                               asp-action="Index"
+                               class="btn btn-outline-light">
+                                <em class="icon ni ni-arrow-left"></em>
+                                <span>Back to Batch List</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Template Selection -->
+                <div class="nk-block">
+                    <div class="card card-bordered">
+                        <div class="card-inner">
+
+                            <form id="templateForm">
+
+                                <div class="row g-4">
+
+                                    <!-- Paid -->
+                                    <div class="col-md-4">
+                                        <label for="paid"
+                                               class="card card-bordered h-100 template-card"
+                                               style="cursor:pointer;">
+                                            <div class="card-inner text-center">
+                                                <div class="user-avatar user-avatar-xl bg-primary mb-3">
+                                                    <em class="icon ni ni-wallet"></em>
+                                                </div>
+
+                                                <h5 class="title">Paid</h5>
+
+                                                <p class="text-soft">
+                                                    Create a Paid batch using
+                                                    the standard batch form and
+                                                    candidate Excel upload.
+                                                </p>
+
+                                                <div class="custom-control custom-radio">
+                                                    <input type="radio"
+                                                           id="paid"
+                                                           name="templateType"
+                                                           value="Paid"
+                                                           checked />
+                                                    <span>Select Paid</span>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+
+                                    <!-- CSR -->
+                                    <div class="col-md-4">
+                                        <label for="csr"
+                                               class="card card-bordered h-100 template-card"
+                                               style="cursor:pointer;">
+                                            <div class="card-inner text-center">
+                                                <div class="user-avatar user-avatar-xl bg-warning mb-3">
+                                                    <em class="icon ni ni-users"></em>
+                                                </div>
+
+                                                <h5 class="title">CSR</h5>
+
+                                                <p class="text-soft">
+                                                    Create a CSR batch using
+                                                    the standard form and CSR
+                                                    candidate Excel template.
+                                                </p>
+
+                                                <div class="custom-control custom-radio">
+                                                    <input type="radio"
+                                                           id="csr"
+                                                           name="templateType"
+                                                           value="CSR" />
+                                                    <span>Select CSR</span>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+
+                                    <!-- Government -->
+                                    <div class="col-md-4">
+                                        <label for="government"
+                                               class="card card-bordered h-100 template-card"
+                                               style="cursor:pointer;">
+                                            <div class="card-inner text-center">
+                                                <div class="user-avatar user-avatar-xl bg-success mb-3">
+                                                    <em class="icon ni ni-building"></em>
+                                                </div>
+
+                                                <h5 class="title">Government</h5>
+
+                                                <p class="text-soft">
+                                                    Create a Government batch
+                                                    by uploading the prescribed
+                                                    Government Excel file.
+                                                </p>
+
+                                                <div class="custom-control custom-radio">
+                                                    <input type="radio"
+                                                           id="government"
+                                                           name="templateType"
+                                                           value="Government" />
+                                                    <span>Select Government</span>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+
+                                </div>
+
+                                <!-- Selected Template Description -->
+                                <div class="alert alert-info mt-4">
+                                    <em class="icon ni ni-info"></em>
+                                    <span id="templateDescription">
+                                        Paid batches use the standard batch
+                                        form and candidate Excel upload.
+                                    </span>
+                                </div>
+
+                                <!-- Buttons -->
+                                <div class="form-group mt-4">
+                                    <button type="submit" class="btn btn-primary">
+                                        Continue
+                                        <em class="icon ni ni-arrow-right"></em>
+                                    </button>
+
+                                    <a asp-area="TP"
+                                       asp-controller="Batch"
+                                       asp-action="Index"
+                                       class="btn btn-outline-light ms-2">
+                                        Cancel
+                                    </a>
+                                </div>
+
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+
+                const form = document.getElementById("templateForm");
+                const description =
+                    document.getElementById("templateDescription");
+
+                const radios =
+                    document.querySelectorAll('input[name="templateType"]');
+
+                const cards =
+                    document.querySelectorAll(".template-card");
+
+                const descriptions = {
+                    Paid: "Paid batches use the standard batch form and candidate Excel upload.",
+                    CSR: "CSR batches use the standard batch form and the CSR candidate Excel template.",
+                    Government: "Government batches are created by uploading the Government Excel file."
+                };
+
+                function updateSelection() {
+                    const selected = document.querySelector(
+                        'input[name="templateType"]:checked'
+                    );
+
+                    if (!selected) return;
+
+                    description.textContent = descriptions[selected.value];
+
+                    cards.forEach(function (card) {
+                        card.classList.remove("border-primary");
+                    });
+
+                    selected.closest(".template-card")
+                        ?.classList.add("border-primary");
+                }
+
+                radios.forEach(function (radio) {
+                    radio.addEventListener("change", updateSelection);
+                });
+
+                cards.forEach(function (card) {
+                    card.addEventListener("click", function (event) {
+                        const radio = card.querySelector(
+                            'input[name="templateType"]'
+                        );
+
+                        if (radio) {
+                            radio.checked = true;
+                            updateSelection();
+                        }
+                    });
+                });
+
+                form.addEventListener("submit", function (event) {
+                    event.preventDefault();
+
+                    const selected = document.querySelector(
+                        'input[name="templateType"]:checked'
+                    );
+
+                    if (!selected) {
+                        alert("Please select a batch template.");
+                        return;
+                    }
+
+                    if (selected.value === "Government") {
+                        window.location.href =
+                            '@Url.Action("CreateGovernment", "Batch", new { area = "TP" })';
+                    } else {
+                        window.location.href =
+                            '@Url.Action("Create", "Batch", new { area = "TP" })'
+                            + '?templateType='
+                            + encodeURIComponent(selected.value);
+                    }
+                });
+
+                updateSelection();
+            });
+        </script>
+}

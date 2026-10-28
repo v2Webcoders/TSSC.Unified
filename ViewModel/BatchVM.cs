@@ -3,31 +3,25 @@ using System.ComponentModel.DataAnnotations;
 
 namespace TSSC.Unified.ViewModel
 {
+
+    using Microsoft.AspNetCore.Http;
+    using Microsoft.AspNetCore.Mvc.Rendering;
+    using System;
+    using System.Collections.Generic;
+    using System.ComponentModel.DataAnnotations;
+
     public class BatchVM : IValidatableObject
     {
+        // Batch type: Paid, CSR, Government
+        [Required]
+        [StringLength(20)]
+        [Display(Name = "Batch Template")]
+        public string TemplateType { get; set; } = "Paid";
+
+        // Common fields
         [Required, StringLength(50)]
         [Display(Name = "Batch ID")]
         public string BatchId { get; set; } = string.Empty;
-
-        [Required]
-        [Display(Name = "Scheme")]
-        public int SchemeId { get; set; }
-
-        [Required]
-        [Display(Name = "Project Name")]
-        public int ProjectId { get; set; }
-
-        [Required]
-        [Display(Name = "Training Center")]
-        public int TrainingCenterId { get; set; }
-
-        [Required]
-        [Display(Name = "Job Role")]
-        public int JobRoleId { get; set; }
-
-        [Required]
-        [Display(Name = "Trainer")]
-        public int TrainerRegistrationId { get; set; }
 
         [Required, DataType(DataType.Date)]
         [Display(Name = "Start Date")]
@@ -37,9 +31,131 @@ namespace TSSC.Unified.ViewModel
         [Display(Name = "End Date")]
         public DateTime EndDate { get; set; } = DateTime.Today;
 
+        // Paid / CSR: linked database records
+        [Display(Name = "Scheme")]
+        public int? SchemeId { get; set; }
+
+        [Display(Name = "Project Name")]
+        public int? ProjectId { get; set; }
+
+        [Display(Name = "Training Center")]
+        public int? TrainingCenterId { get; set; }
+
+        [Display(Name = "Job Role")]
+        public int? JobRoleId { get; set; }
+
+        [Display(Name = "Trainer")]
+        public int? TrainerRegistrationId { get; set; }
+
+        // Government: tracker names instead of requiring linked records
+        [StringLength(200)]
+        [Display(Name = "Scheme")]
+        public string? GuestSchemeName { get; set; }
+
+        [StringLength(200)]
+        [Display(Name = "Job Role (QP Code)")]
+        public string? GuestJobRoleName { get; set; }
+
+        [StringLength(200)]
+        [Display(Name = "TP Name")]
+        public string? GuestTPName { get; set; }
+
+        [StringLength(200)]
+        [Display(Name = "TC Name")]
+        public string? GuestTCName { get; set; }
+
+        // Government tracker fields
+        [StringLength(200)]
+        [Display(Name = "Tracker Source")]
+        public string? TrackerSource { get; set; }
+
+        [StringLength(30)]
+        [Display(Name = "Scheme Type")]
+        public string? GovernmentSchemeType { get; set; }
+
+        [StringLength(200)]
+        [Display(Name = "Scheme / Program / Model")]
+        public string? SchemeProgramModel { get; set; }
+
+        [StringLength(200)]
+        [Display(Name = "Sub Scheme")]
+        public string? SubScheme { get; set; }
+
+        [StringLength(100)]
+        [Display(Name = "Batch Type")]
+        public string? GovernmentBatchType { get; set; }
+
+        [Range(0, int.MaxValue)]
+        [Display(Name = "Batch Size")]
+        public int? BatchSize { get; set; }
+
+        [StringLength(100)]
+        [Display(Name = "State")]
+        public string? State { get; set; }
+
+        [Range(0, int.MaxValue)]
+        [Display(Name = "Enrolled Candidates")]
+        public int? EnrolledCandidates { get; set; }
+
+        [StringLength(200)]
+        [Display(Name = "Assessment Agency Name")]
+        public string? AssessmentAgencyName { get; set; }
+
+        [StringLength(100)]
+        [Display(Name = "Assessment Agency ID")]
+        public string? AssessmentAgencyId { get; set; }
+
+        [StringLength(200)]
+        [Display(Name = "TP SPOC Name")]
+        public string? TPSpocName { get; set; }
+
+        [EmailAddress, StringLength(200)]
+        [Display(Name = "TP SPOC Email")]
+        public string? TPSpocEmail { get; set; }
+
+        [StringLength(20)]
+        [Display(Name = "TP SPOC Mobile")]
+        public string? TPSpocMobile { get; set; }
+
+        [Display(Name = "Aligned")]
+        public bool? IsAligned { get; set; }
+
+        [DataType(DataType.Date)]
+        [Display(Name = "Batch Received Date")]
+        public DateTime? BatchReceivedDate { get; set; }
+
+        [DataType(DataType.Date)]
+        [Display(Name = "Assigned Date")]
+        public DateTime? AssignedDate { get; set; }
+
+        [Range(typeof(decimal), "0", "999999999")]
+        [Display(Name = "Rate")]
+        public decimal? Rate { get; set; }
+
+        [Range(typeof(decimal), "0", "999999999")]
+        [Display(Name = "Amount")]
+        public decimal? Amount { get; set; }
+
+        [StringLength(200)]
+        [Display(Name = "Manager")]
+        public string? Manager { get; set; }
+
+        [StringLength(100)]
+        [Display(Name = "Current Status")]
+        public string? CurrentStatus { get; set; }
+
+        [Display(Name = "Assessment Completed")]
+        public bool? IsAssessmentCompleted { get; set; }
+
+        [DataType(DataType.Date)]
+        [Display(Name = "Actual Assessment Date")]
+        public DateTime? ActualAssessmentDate { get; set; }
+
+        // Candidate Excel upload: Paid / CSR
         [Display(Name = "Upload Candidates (Excel)")]
         public IFormFile? CandidateFile { get; set; }
 
+        // Dropdown lists
         public List<SelectListItem> Schemes { get; set; } = new();
         public List<SelectListItem> Projects { get; set; } = new();
         public List<SelectListItem> Centers { get; set; } = new();
@@ -49,20 +165,82 @@ namespace TSSC.Unified.ViewModel
         public IEnumerable<ValidationResult> Validate(
             ValidationContext validationContext)
         {
+            if (TemplateType is not ("Paid" or "CSR" or "Government"))
+            {
+                yield return new ValidationResult(
+                    "Select a valid batch template.",
+                    new[] { nameof(TemplateType) });
+
+                yield break;
+            }
+
             if (EndDate.Date < StartDate.Date)
             {
                 yield return new ValidationResult(
                     "End Date cannot be earlier than Start Date.",
                     new[] { nameof(EndDate) });
             }
+
+            if (TemplateType == "Government")
+            {
+                if (string.IsNullOrWhiteSpace(GuestSchemeName))
+                    yield return new ValidationResult(
+                        "Scheme is required.",
+                        new[] { nameof(GuestSchemeName) });
+
+                if (string.IsNullOrWhiteSpace(GuestJobRoleName))
+                    yield return new ValidationResult(
+                        "Job Role is required.",
+                        new[] { nameof(GuestJobRoleName) });
+
+                if (string.IsNullOrWhiteSpace(GuestTPName))
+                    yield return new ValidationResult(
+                        "TP Name is required.",
+                        new[] { nameof(GuestTPName) });
+
+                if (string.IsNullOrWhiteSpace(GuestTCName))
+                    yield return new ValidationResult(
+                        "TC Name is required.",
+                        new[] { nameof(GuestTCName) });
+            }
+            else
+            {
+                if (SchemeId is null or <= 0)
+                    yield return new ValidationResult(
+                        "Scheme is required.",
+                        new[] { nameof(SchemeId) });
+
+                if (ProjectId is null or <= 0)
+                    yield return new ValidationResult(
+                        "Project Name is required.",
+                        new[] { nameof(ProjectId) });
+
+                if (TrainingCenterId is null or <= 0)
+                    yield return new ValidationResult(
+                        "Training Center is required.",
+                        new[] { nameof(TrainingCenterId) });
+
+                if (JobRoleId is null or <= 0)
+                    yield return new ValidationResult(
+                        "Job Role is required.",
+                        new[] { nameof(JobRoleId) });
+
+                if (TrainerRegistrationId is null or <= 0)
+                    yield return new ValidationResult(
+                        "Trainer is required.",
+                        new[] { nameof(TrainerRegistrationId) });
+            }
         }
     }
+
 
     public class BatchIndexVM
     {
         public int Id { get; set; }
 
         public string BatchId { get; set; } = string.Empty;
+
+        public string TemplateType { get; set; } = "Paid";
 
         public DateTime StartDate { get; set; }
 
@@ -74,6 +252,7 @@ namespace TSSC.Unified.ViewModel
 
         public int CandidateCount { get; set; }
 
+        // Linked names for Paid / CSR
         public string? SchemeName { get; set; }
 
         public string? CenterName { get; set; }
@@ -84,10 +263,41 @@ namespace TSSC.Unified.ViewModel
 
         public string? ProjectName { get; set; }
 
+        // Guest names for Government
+        public string? GuestSchemeName { get; set; }
+
+        public string? GuestJobRoleName { get; set; }
+
+        public string? GuestTPName { get; set; }
+
+        public string? GuestTCName { get; set; }
+
+        // Government tracker summary
+        public string? TrackerSource { get; set; }
+
+        public string? GovernmentSchemeType { get; set; }
+
+        public string? SchemeProgramModel { get; set; }
+
+        public string? GovernmentBatchType { get; set; }
+
+        public int? BatchSize { get; set; }
+
+        public string? State { get; set; }
+
+        public int? EnrolledCandidates { get; set; }
+
+        public string? CurrentStatus { get; set; }
+
+        public bool? IsAssessmentCompleted { get; set; }
+
+        public DateTime? ActualAssessmentDate { get; set; }
+
         // Screening information
         public DateTime? MonitoringDateTime { get; set; }
 
         public string? MonitoringStatus { get; set; }
+
         public int? MonitoringId { get; set; }
 
         // Approval information

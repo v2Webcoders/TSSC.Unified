@@ -1,252 +1,528 @@
 ﻿@using TSSC.Unified.ViewModel
 @model BatchVM
-
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
-
 @{
+    ViewData["Title"] = Model.TemplateType == "CSR"
+        ? "Create CSR Batch"
+        : "Create Paid Batch";
+
     Layout = "_Layout";
-    ViewData["Title"] = "Create Batch";
+
+    var isCSR = string.Equals(
+        Model.TemplateType, "CSR",
+        StringComparison.OrdinalIgnoreCase);
 }
 
-<div class="nk-block-head">
-    <div class="nk-block-between">
-        <div class="nk-block-head-content">
-            <h3 class="nk-block-title page-title">Create Batch</h3>
-            <div class="nk-block-des text-soft">
-                <p>Create a batch by selecting the scheme, project, center, job role, and trainer.</p>
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+
+                <!-- Page Header -->
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">
+                                Create @(isCSR ? "CSR" : "Paid") Batch
+                            </h3>
+                            <div class="nk-block-des text-soft">
+                                <p>
+                                    Enter batch details and upload the
+                                    @(isCSR ? "CSR" : "Paid") candidate Excel file.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="nk-block-head-content">
+                            <a asp-area="TP"
+                               asp-controller="Batch"
+                               asp-action="SelectTemplate"
+                               class="btn btn-outline-light">
+                                <em class="icon ni ni-arrow-left"></em>
+                                <span>Change Template</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="nk-block">
+                    <div class="card card-bordered">
+                        <div class="card-inner">
+
+                            <div class="alert alert-info">
+                                <h6 class="alert-heading">
+                                    @(isCSR ? "CSR Batch" : "Paid Batch")
+                                </h6>
+                                <p class="mb-0">
+                                    @(isCSR
+                                        ? "Use the CSR Excel template. All CSR-required columns must be completed."
+                                        : "Use the Paid Excel template. Candidate details and training information should match the prescribed columns.")
+                                </p>
+                            </div>
+
+                            @if (!ViewData.ModelState.IsValid)
+                            {
+                                <div asp-validation-summary="ModelOnly"
+                                     class="alert alert-danger"
+                                     role="alert">
+                                </div>
+                            }
+
+                            <form asp-area="TP"
+                                  asp-controller="Batch"
+                                  asp-action="Create"
+                                  method="post"
+                                  enctype="multipart/form-data"
+                                  id="batchCreateForm">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       asp-for="TemplateType"
+                                       value="@(isCSR ? "CSR" : "Paid")" />
+
+                                <div class="row g-4">
+
+                                    <!-- Batch ID -->
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label asp-for="BatchId"
+                                                   class="form-label">
+                                                Batch ID
+                                                <span class="text-danger">*</span>
+                                            </label>
+                                            <input asp-for="BatchId"
+                                                   class="form-control"
+                                                   placeholder="Enter Batch ID" />
+                                            <span asp-validation-for="BatchId"
+                                                  class="text-danger"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Scheme -->
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label asp-for="SchemeId"
+                                                   class="form-label">
+                                                Scheme
+                                                <span class="text-danger">*</span>
+                                            </label>
+                                            <select asp-for="SchemeId"
+                                                    asp-items="Model.Schemes"
+                                                    class="form-select"
+                                                    id="SchemeId">
+                                                <option value="">Select Scheme</option>
+                                            </select>
+                                            <span asp-validation-for="SchemeId"
+                                                  class="text-danger"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Project -->
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label asp-for="ProjectId"
+                                                   class="form-label">
+                                                Project Name
+                                                <span class="text-danger">*</span>
+                                            </label>
+                                            <select asp-for="ProjectId"
+                                                    asp-items="Model.Projects"
+                                                    class="form-select"
+                                                    id="ProjectId">
+                                                <option value="">Select Project</option>
+                                            </select>
+                                            <span asp-validation-for="ProjectId"
+                                                  class="text-danger"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Job Role -->
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label asp-for="JobRoleId"
+                                                   class="form-label">
+                                                Job Role
+                                                <span class="text-danger">*</span>
+                                            </label>
+                                            <select asp-for="JobRoleId"
+                                                    asp-items="Model.JobRoles"
+                                                    class="form-select"
+                                                    id="JobRoleId">
+                                                <option value="">Select Job Role</option>
+                                            </select>
+                                            <span asp-validation-for="JobRoleId"
+                                                  class="text-danger"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Training Center -->
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label asp-for="TrainingCenterId"
+                                                   class="form-label">
+                                                Training Center
+                                                <span class="text-danger">*</span>
+                                            </label>
+                                            <select asp-for="TrainingCenterId"
+                                                    asp-items="Model.Centers"
+                                                    class="form-select"
+                                                    id="TrainingCenterId">
+                                                <option value="">Select Training Center</option>
+                                            </select>
+                                            <span asp-validation-for="TrainingCenterId"
+                                                  class="text-danger"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Trainer -->
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label asp-for="TrainerRegistrationId"
+                                                   class="form-label">
+                                                Trainer
+                                                <span class="text-danger">*</span>
+                                            </label>
+                                            <select asp-for="TrainerRegistrationId"
+                                                    asp-items="Model.Trainers"
+                                                    class="form-select"
+                                                    id="TrainerRegistrationId">
+                                                <option value="">Select Trainer</option>
+                                            </select>
+                                            <span asp-validation-for="TrainerRegistrationId"
+                                                  class="text-danger"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Start Date -->
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label asp-for="StartDate"
+                                                   class="form-label">
+                                                Training Start Date
+                                                <span class="text-danger">*</span>
+                                            </label>
+                                            <input asp-for="StartDate"
+                                                   type="date"
+                                                   class="form-control" />
+                                            <span asp-validation-for="StartDate"
+                                                  class="text-danger"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- End Date -->
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label asp-for="EndDate"
+                                                   class="form-label">
+                                                Training End Date
+                                                <span class="text-danger">*</span>
+                                            </label>
+                                            <input asp-for="EndDate"
+                                                   type="date"
+                                                   class="form-control" />
+                                            <span asp-validation-for="EndDate"
+                                                  class="text-danger"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Candidate Excel -->
+                                    <div class="col-12">
+                                        <div class="card card-bordered">
+                                            <div class="card-inner">
+
+                                                <div class="d-flex align-items-center mb-3">
+                                                    <div class="user-avatar bg-primary">
+                                                        <em class="icon ni ni-file-xls"></em>
+                                                    </div>
+                                                    <div class="ms-3">
+                                                        <h6 class="mb-1">
+                                                            @(isCSR
+                                                                ? "CSR Candidate Excel"
+                                                                : "Paid Candidate Excel")
+                                                        </h6>
+                                                        <p class="text-soft mb-0">
+                                                            Upload the completed
+                                                            Excel template.
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                <div class="form-group">
+                                                    <label asp-for="CandidateFile"
+                                                           class="form-label">
+                                                        Upload Candidates
+                                                        <span class="text-danger">*</span>
+                                                    </label>
+
+                                                    <input asp-for="CandidateFile"
+                                                           type="file"
+                                                           class="form-control"
+                                                           id="CandidateFile"
+                                                           accept=".xlsx"
+                                                           required />
+
+                                                    <span asp-validation-for="CandidateFile"
+                                                          class="text-danger"></span>
+
+                                                    <div class="form-note">
+                                                        Accepted format: .xlsx.
+                                                        Maximum file size: 5 MB.
+                                                    </div>
+                                                </div>
+
+                                                <div id="fileInfo"
+                                                     class="alert alert-success mt-2"
+                                                     style="display:none;">
+                                                    <em class="icon ni ni-file-xls"></em>
+                                                    <span id="fileName"></span>
+                                                    <span id="fileSize"
+                                                          class="text-soft ms-2"></span>
+                                                </div>
+
+                                                <div id="fileError"
+                                                     class="alert alert-danger mt-2"
+                                                     role="alert"
+                                                     style="display:none;">
+                                                </div>
+
+                                                <div class="mt-3">
+                                                    <a id="sampleDownloadLink"
+                                                       asp-area="TP"
+                                                       asp-controller="Batch"
+                                                       asp-action="DownloadCandidateSample"
+                                                       asp-route-templateType="@(isCSR ? "CSR" : "Paid")"
+                                                       class="btn btn-outline-primary">
+                                                        <em class="icon ni ni-download"></em>
+                                                        <span>
+                                                            Download
+                                                            @(isCSR ? "CSR" : "Paid")
+                                                            Excel Sample
+                                                        </span>
+                                                    </a>
+                                                </div>
+
+                                                <!-- Paid instructions -->
+                                                <div id="paidInstructions"
+                                                     class="alert alert-light mt-3"
+                                                     style="display:@(isCSR ? "none" : "block");">
+                                                    <h6>Paid Excel Columns</h6>
+                                                    <p class="mb-0">
+                                                        Candidate ID, Program ID, Batch ID,
+                                                        Candidate Name, Mobile Number, Email,
+                                                        Gender, Date of Birth, Qualification,
+                                                        State, District, Course or Job Role,
+                                                        Enrollment Date, Training Start Date,
+                                                        Training End Date, Assessment Status,
+                                                        Assessment Score, Certification Status,
+                                                        Certificate Number, Placement Status,
+                                                        Employer Name, Placement Date and Remarks.
+                                                    </p>
+                                                </div>
+
+                                                <!-- CSR instructions -->
+                                                <div id="csrInstructions"
+                                                     class="alert alert-light mt-3"
+                                                     style="display:@(isCSR ? "block" : "none");">
+                                                    <h6>CSR Excel Columns — All Required</h6>
+                                                    <p class="mb-0">
+                                                        Candidate ID, Program ID, Batch ID,
+                                                        Candidate Name, Mobile Number, Email,
+                                                        Gender, Date of Birth, Qualification,
+                                                        State, District, Job Role,
+                                                        Training Start Date, Training End Date,
+                                                        Assessment Status, Certification Status,
+                                                        Placement Status, Employer Name,
+                                                        Placement Date, Consent or Record
+                                                        Reference and Remarks.
+                                                    </p>
+                                                </div>
+
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Actions -->
+                                    <div class="col-12 mb-2">
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <button type="submit"
+                                                    class="btn btn-primary"
+                                                    id="submitButton">
+                                                <em class="icon ni ni-check-circle"></em>
+                                                <span>Create Batch</span>
+                                            </button>
+
+                                            <a asp-area="TP"
+                                               asp-controller="Batch"
+                                               asp-action="Index"
+                                               class="btn btn-outline-light">
+                                                Cancel
+                                            </a>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </form>
+
+                        </div>
+                    </div>
+                </div>
+
             </div>
         </div>
-
-        <div class="nk-block-head-content">
-            <a asp-action="Index"
-               asp-controller="Batch"
-               asp-area="TP"
-               class="btn btn-primary">
-                <em class="icon ni ni-list"></em>
-                <span>Batch List</span>
-            </a>
-        </div>
-    </div>
-</div>
-
-<div class="card card-bordered">
-    <div class="card-inner">
-        <form asp-action="Create"
-              asp-controller="Batch"
-              asp-area="TP"
-              method="post"
-              enctype="multipart/form-data">
-
-            @Html.AntiForgeryToken()
-
-            <div asp-validation-summary="ModelOnly"
-                 class="alert alert-danger"></div>
-
-            <div class="row g-4">
-
-                <div class="col-md-6">
-                    <label asp-for="BatchId" class="form-label">
-                        Batch ID <span class="text-danger">*</span>
-                    </label>
-                    <input asp-for="BatchId"
-                           class="form-control"
-                           placeholder="Enter unique Batch ID" />
-                    <span asp-validation-for="BatchId"
-                          class="text-danger"></span>
-                </div>
-
-                <div class="col-md-6">
-                    <label asp-for="SchemeId" class="form-label">
-                        Scheme <span class="text-danger">*</span>
-                    </label>
-                    <select asp-for="SchemeId"
-                            asp-items="Model.Schemes"
-                            class="form-select"
-                            id="SchemeId">
-                        <option value="">-- Select Scheme --</option>
-                    </select>
-                    <span asp-validation-for="SchemeId"
-                          class="text-danger"></span>
-                </div>
-
-                <div class="col-md-6">
-                    <label asp-for="ProjectId" class="form-label">
-                        Project Name <span class="text-danger">*</span>
-                    </label>
-                    <select asp-for="ProjectId"
-                            asp-items="Model.Projects"
-                            class="form-select"
-                            id="ProjectId">
-                        <option value="">-- Select Project --</option>
-                    </select>
-                    <span asp-validation-for="ProjectId"
-                          class="text-danger"></span>
-                </div>
-
-                <div class="col-md-6">
-                    <label asp-for="JobRoleId" class="form-label">
-                        Job Role <span class="text-danger">*</span>
-                    </label>
-                    <select asp-for="JobRoleId"
-                            asp-items="Model.JobRoles"
-                            class="form-select"
-                            id="JobRoleId">
-                        <option value="">-- Select Job Role --</option>
-                    </select>
-                    <span asp-validation-for="JobRoleId"
-                          class="text-danger"></span>
-                </div>
-
-                <div class="col-md-6">
-                    <label asp-for="TrainingCenterId" class="form-label">
-                        Training Center <span class="text-danger">*</span>
-                    </label>
-                    <select asp-for="TrainingCenterId"
-                            asp-items="Model.Centers"
-                            class="form-select"
-                            id="TrainingCenterId">
-                        <option value="">-- Select Training Center --</option>
-                    </select>
-                    <span asp-validation-for="TrainingCenterId"
-                          class="text-danger"></span>
-                </div>
-
-                <div class="col-md-6">
-                    <label asp-for="TrainerRegistrationId" class="form-label">
-                        Trainer <span class="text-danger">*</span>
-                    </label>
-                    <select asp-for="TrainerRegistrationId"
-                            asp-items="Model.Trainers"
-                            class="form-select">
-                        <option value="">-- Select Trainer --</option>
-                    </select>
-                    <span asp-validation-for="TrainerRegistrationId"
-                          class="text-danger"></span>
-                </div>
-
-                <div class="col-md-6">
-                    <label asp-for="StartDate" class="form-label">
-                        Start Date <span class="text-danger">*</span>
-                    </label>
-                    <input asp-for="StartDate"
-                           type="date"
-                           class="form-control" />
-                    <span asp-validation-for="StartDate"
-                          class="text-danger"></span>
-                </div>
-
-                <div class="col-md-6">
-                    <label asp-for="EndDate" class="form-label">
-                        End Date <span class="text-danger">*</span>
-                    </label>
-                    <input asp-for="EndDate"
-                           type="date"
-                           class="form-control" />
-                    <span asp-validation-for="EndDate"
-                          class="text-danger"></span>
-                </div>
-
-                <div class="col-md-12">
-                    <label asp-for="CandidateFile" class="form-label">
-                        Upload Candidates (Excel)
-                        <span class="text-danger">*</span>
-                    </label>
-
-                    <input asp-for="CandidateFile"
-                           type="file"
-                           class="form-control"
-                           accept=".xlsx" />
-
-                    <div class="form-note">
-                        Upload an .xlsx file (maximum 5 MB).
-                        Required columns: CandidateName and MobileNumber.
-                        Email is optional.
-                    </div>
-                    <div class="mt-2">
-                        <a asp-controller="Batch"
-                           asp-action="DownloadCandidateSample"
-                           class="link-primary">
-                            <em class="icon ni ni-download"></em>
-                            Download Sample Excel Format
-                        </a>
-                    </div>
-                    <span asp-validation-for="CandidateFile"
-                          class="text-danger"></span>
-                </div>
-
-                <div class="col-md-12">
-                    <button type="submit" class="btn btn-primary">
-                        <em class="icon ni ni-save"></em>
-                        Create Batch
-                    </button>
-
-                    <a asp-action="Index"
-                       asp-controller="Batch"
-                       asp-area="TP"
-                       class="btn btn-outline-light">
-                        Cancel
-                    </a>
-                </div>
-
-            </div>
-        </form>
     </div>
 </div>
 
 @section Scripts {
-    @{
-        await Html.RenderPartialAsync("_ValidationScriptsPartial");
-    }
+    <partial name="_ValidationScriptsPartial" />
 
     <script>
-        $(function () {
-            const scheme = $("#SchemeId");
-            const project = $("#ProjectId");
-            const jobRole = $("#JobRoleId");
-            const center = $("#TrainingCenterId");
+        document.addEventListener("DOMContentLoaded", function () {
+            const fileInput = document.getElementById("CandidateFile");
+            const fileInfo = document.getElementById("fileInfo");
+            const fileName = document.getElementById("fileName");
+            const fileSize = document.getElementById("fileSize");
+            const fileError = document.getElementById("fileError");
+            const form = document.getElementById("batchCreateForm");
+            const submitButton = document.getElementById("submitButton");
 
-            function loadCenters() {
-                const schemeId = scheme.val();
-                const projectId = project.val();
-                const jobRoleId = jobRole.val();
+            const maxFileSize = 5 * 1024 * 1024;
 
-                center.empty().append(
-                    $("<option>", {
-                        value: "",
-                        text: "-- Select Training Center --"
-                    })
-                );
+            function showFileError(message) {
+                fileError.textContent = message;
+                fileError.style.display = "block";
+                fileInfo.style.display = "none";
+            }
+
+            function clearFileError() {
+                fileError.textContent = "";
+                fileError.style.display = "none";
+            }
+
+            fileInput.addEventListener("change", function () {
+                clearFileError();
+                fileInfo.style.display = "none";
+
+                if (!fileInput.files || fileInput.files.length === 0) {
+                    return;
+                }
+
+                const file = fileInput.files[0];
+                const extension = file.name
+                    .substring(file.name.lastIndexOf("."))
+                    .toLowerCase();
+
+                if (extension !== ".xlsx") {
+                    showFileError("Please select an Excel file in .xlsx format.");
+                    fileInput.value = "";
+                    return;
+                }
+
+                if (file.size === 0) {
+                    showFileError("The selected file is empty.");
+                    fileInput.value = "";
+                    return;
+                }
+
+                if (file.size > maxFileSize) {
+                    showFileError("File size must not exceed 5 MB.");
+                    fileInput.value = "";
+                    return;
+                }
+
+                fileName.textContent = file.name;
+                fileSize.textContent =
+                    "(" + (file.size / (1024 * 1024)).toFixed(2) + " MB)";
+
+                fileInfo.style.display = "block";
+            });
+
+            form.addEventListener("submit", function (event) {
+                clearFileError();
+
+                if (!fileInput.files || fileInput.files.length === 0) {
+                    event.preventDefault();
+                    showFileError("Please upload the candidate Excel file.");
+                    fileInput.focus();
+                    return;
+                }
+
+                const file = fileInput.files[0];
+                const extension = file.name
+                    .substring(file.name.lastIndexOf("."))
+                    .toLowerCase();
+
+                if (extension !== ".xlsx" ||
+                    file.size === 0 ||
+                    file.size > maxFileSize) {
+                    event.preventDefault();
+                    showFileError(
+                        "Select a valid, non-empty .xlsx file up to 5 MB."
+                    );
+                    return;
+                }
+
+                submitButton.disabled = true;
+                submitButton.innerHTML =
+                    '<span class="spinner-border spinner-border-sm me-1" ' +
+                    'role="status" aria-hidden="true"></span>' +
+                    '<span>Creating Batch...</span>';
+            });
+
+            // Load training centers when scheme, project, or job role changes.
+            const schemeSelect = document.getElementById("SchemeId");
+            const projectSelect = document.getElementById("ProjectId");
+            const jobRoleSelect = document.getElementById("JobRoleId");
+            const centerSelect = document.getElementById("TrainingCenterId");
+
+            const centersUrl =
+                '@Url.Action("GetCenters", "Batch", new { area = "TP" })';
+
+            async function loadCenters() {
+                const schemeId = schemeSelect.value;
+                const projectId = projectSelect.value;
+                const jobRoleId = jobRoleSelect.value;
+
+                centerSelect.innerHTML =
+                    '<option value="">Select Training Center</option>';
 
                 if (!schemeId || !projectId || !jobRoleId) {
                     return;
                 }
 
-                $.getJSON(
-                    '@Url.Action("GetCenters", "Batch", new { area = "TP" })',
-                    {
-                        schemeId: schemeId,
-                        projectId: projectId,
-                        jobRoleId: jobRoleId
-                    }
-                )
-                .done(function (data) {
-                    $.each(data, function (_, item) {
-                        center.append(
-                            $("<option>", {
-                                value: item.value,
-                                text: item.text
-                            })
-                        );
+                try {
+                    const url = new URL(centersUrl, window.location.origin);
+                    url.searchParams.set("schemeId", schemeId);
+                    url.searchParams.set("projectId", projectId);
+                    url.searchParams.set("jobRoleId", jobRoleId);
+
+                    const response = await fetch(url.toString(), {
+                        headers: { "X-Requested-With": "XMLHttpRequest" }
                     });
-                })
-                .fail(function () {
-                    console.error("Unable to load training centers.");
-                });
+
+                    if (!response.ok) {
+                        throw new Error("Unable to load training centers.");
+                    }
+
+                    const centers = await response.json();
+
+                            centers.forEach(center => {
+            const option = document.createElement("option");
+            option.value = center.value;
+            option.textContent = center.text;
+            centerSelect.appendChild(option);
+        });
+                } catch (error) {
+                    console.error(error);
+                    showFileError(
+                        "Unable to load training centers. Please refresh and try again."
+                    );
+                }
             }
 
-            scheme.on("change", loadCenters);
-            project.on("change", loadCenters);
-            jobRole.on("change", loadCenters);
+            schemeSelect.addEventListener("change", loadCenters);
+            projectSelect.addEventListener("change", loadCenters);
+            jobRoleSelect.addEventListener("change", loadCenters);
         });
     </script>
 }
