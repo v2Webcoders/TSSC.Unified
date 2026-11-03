@@ -83,6 +83,9 @@ builder.Services.AddScoped<ILeaveService, LeaveService>();
 
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IMenuCountService, MenuCountService>();
+
+builder.Services.AddSingleton<TimeProvider, IstTimeProvider>();
+
 var app = builder.Build();
 
 
