@@ -835,7 +835,6 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 x.Candidate.Id,
                 x.Candidate.CandidateName,
                 x.Candidate.FatherName,
-                x.Candidate.AadharNo,
                 x.Candidate.DOB,
                 x.Candidate.MobileNumber,
                 x.Candidate.Email,

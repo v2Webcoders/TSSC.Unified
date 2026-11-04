@@ -13,6 +13,10 @@ namespace TSSC.Unified.ViewModel
         public string BatchId { get; set; } = string.Empty;
 
         [Required]
+        [Display(Name = "Template Type")]
+        public string TemplateType { get; set; } = "Paid";
+
+        [Required]
         [Display(Name = "Scheme")]
         public int SchemeId { get; set; }
 
@@ -42,16 +46,19 @@ namespace TSSC.Unified.ViewModel
         [Display(Name = "End Date")]
         public DateTime EndDate { get; set; }
 
+        // Candidate Excel records
+        //public List<BatchCandidateExcelVM> Candidates { get; set; } = new();
+
+        // Excel upload
+        [Display(Name = "Upload Candidates (Excel)")]
+        public IFormFile? CandidateFile { get; set; }
+
         // Dropdown lists
         public List<SelectListItem> Schemes { get; set; } = new();
         public List<SelectListItem> Projects { get; set; } = new();
         public List<SelectListItem> TrainingCenters { get; set; } = new();
         public List<SelectListItem> JobRoles { get; set; } = new();
         public List<SelectListItem> Trainers { get; set; } = new();
-
-        // Optional Excel upload
-        [Display(Name = "Upload Candidates (Excel)")]
-        public IFormFile? CandidateFile { get; set; }
 
         public IEnumerable<ValidationResult> Validate(
             ValidationContext validationContext)
@@ -61,6 +68,13 @@ namespace TSSC.Unified.ViewModel
                 yield return new ValidationResult(
                     "End Date cannot be earlier than Start Date.",
                     new[] { nameof(EndDate) });
+            }
+
+            if (TemplateType != "Paid" && TemplateType != "CSR")
+            {
+                yield return new ValidationResult(
+                    "Invalid template type.",
+                    new[] { nameof(TemplateType) });
             }
         }
     }

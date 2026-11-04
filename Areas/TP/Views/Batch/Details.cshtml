@@ -1,9 +1,10 @@
-﻿@model TSSC.Unified.Models.Batch
+﻿@using TSSC.Unified.ViewModel
+@model BatchDetailsVM
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = "_Layout";
     ViewData["Title"] = "Batch Details";
-    var candidates = ViewBag.BatchCandidates;
+    var candidates = Model.Candidates;
 }
 
 <div class="nk-content">
@@ -265,8 +266,6 @@
                                             <tr>
                                                 <th style="width: 70px;">#</th>
                                                 <th>Candidate Name</th>
-                                                <th>Father Name</th>
-                                                <th>Aadhaar Number</th>
                                                 <th>DOB</th>
                                                 <th>Mobile Number</th>
                                                 <th>Email</th>
@@ -293,17 +292,8 @@
                                                         </td>
 
                                                         <td>
-                                                            @(candidate.FatherName ?? "N/A")
+                                                            @(candidate.DOB?.ToString("dd/MM/yyyy") ?? "N/A")
                                                         </td>
-
-                                                        <td>
-                                                            @(candidate.AadharNo ?? "N/A")
-                                                        </td>
-
-                                                        <td>
-                                                            @(candidate.DOB ?? "N/A")
-                                                        </td>
-
                                                         <td>
                                                             @(candidate.MobileNumber ?? "N/A")
                                                         </td>

@@ -153,15 +153,7 @@ namespace TSSC.Unified.Models
         [Required, StringLength(200)]
         public string FatherName { get; set; } = string.Empty;
 
-        [Required]
-        [StringLength(12, MinimumLength = 12)]
-        [RegularExpression(
-            @"^\d{12}$",
-            ErrorMessage = "Aadhaar number must contain exactly 12 digits.")]
-        public string AadharNo { get; set; } = string.Empty;
-
-        [StringLength(10)]
-        public string? DOB { get; set; }
+        public DateTime? DOB { get; set; }
 
         [Required, StringLength(20)]
         public string MobileNumber { get; set; } = string.Empty;
@@ -267,14 +259,11 @@ namespace TSSC.Unified.Models
     {
         // Candidate identification
         public string? CandidateId { get; set; }
-
         public string? ProgramId { get; set; }
-
         public string? BatchId { get; set; }
 
         // Personal details
         public string CandidateName { get; set; } = string.Empty;
-
         public string? MobileNumber { get; set; }
 
         [EmailAddress]
@@ -282,40 +271,32 @@ namespace TSSC.Unified.Models
 
         public string? Gender { get; set; }
 
-        public string? DOB { get; set; }
+        public DateTime? DOB { get; set; }
 
         public string? Qualification { get; set; }
-
         public string? State { get; set; }
-
         public string? District { get; set; }
 
         // Course / Job Role
         public string? CourseOrJobRole { get; set; }
 
         // Enrollment and training
-        public string? EnrollmentDate { get; set; }
-
-        public string? TrainingStartDate { get; set; }
-
-        public string? TrainingEndDate { get; set; }
+        public DateTime? EnrollmentDate { get; set; }
+        public DateTime? TrainingStartDate { get; set; }
+        public DateTime? TrainingEndDate { get; set; }
 
         // Assessment
         public string? AssessmentStatus { get; set; }
-
         public decimal? AssessmentScore { get; set; }
 
         // Certification
         public string? CertificationStatus { get; set; }
-
         public string? CertificateNumber { get; set; }
 
         // Placement
         public string? PlacementStatus { get; set; }
-
         public string? EmployerName { get; set; }
-
-        public string? PlacementDate { get; set; }
+        public DateTime? PlacementDate { get; set; }
 
         // CSR-specific
         public string? ConsentOrRecordReference { get; set; }

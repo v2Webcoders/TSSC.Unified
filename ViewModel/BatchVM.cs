@@ -306,4 +306,63 @@ namespace TSSC.Unified.ViewModel
         public DateTime? ApprovedOn { get; set; }
     }
 
+    public class BatchDetailsVM
+    {
+        // Batch Information
+        public int Id { get; set; }
+        public string BatchId { get; set; } = string.Empty;
+
+        public int SchemeId { get; set; }
+        public string? SchemeName { get; set; }
+
+        public int ProjectId { get; set; }
+        public string? ProjectName { get; set; }
+
+        public int TrainingCenterId { get; set; }
+        public string? CenterName { get; set; }
+
+        public int JobRoleId { get; set; }
+        public string? JobRoleName { get; set; }
+
+        public int TrainerRegistrationId { get; set; }
+        public string? TrainerName { get; set; }
+
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+
+        public string? Status { get; set; }
+        public string? TemplateType { get; set; }
+
+        public DateTime CreatedOn { get; set; }
+
+        public DateTime? ApprovedOn { get; set; }
+        public string? ApprovalRemarks { get; set; }
+
+        // Candidate Summary
+        public int TotalCandidates { get; set; }
+
+        // Enrolled Candidates
+        public List<BatchCandidateDetailsVM> Candidates { get; set; } = new();
+    }
+    public class BatchCandidateDetailsVM
+    {
+        public int CandidateId { get; set; }
+
+        public string? CandidateName { get; set; }
+
+        public string? FatherName { get; set; }
+
+        public string? AadharNo { get; set; }
+
+        public DateTime? DOB { get; set; }
+
+        public string? MobileNumber { get; set; }
+
+        public string? Email { get; set; }
+
+        public DateTime? EnrollmentDate { get; set; }
+
+        public string? Status { get; set; }
+    }
+
 }

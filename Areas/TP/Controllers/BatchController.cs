@@ -336,11 +336,11 @@ namespace TSSC.Unified.Areas.TP.Controllers
                             break;
                         }
 
-                        if (string.IsNullOrWhiteSpace(candidate.DOB))
+                        if (!candidate.DOB.HasValue || candidate.DOB.Value.Date >= DateTime.Today)
                         {
                             ModelState.AddModelError(
                                 nameof(vm.CandidateFile),
-                                $"Date of birth is missing for candidate '{candidate.CandidateName}'.");
+                                $"Date of birth is missing or invalid for candidate '{candidate.CandidateName}'.");
                             break;
                         }
 
@@ -413,67 +413,146 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 int reusedCandidates = 0;
                 int enrollments = 0;
 
-                foreach (var imported in importedCandidates)
+                // Validate and process every imported candidate.
+                foreach (var candidateRow in importedCandidates)
                 {
-                    var email = imported.Email!.Trim().ToLowerInvariant();
-                    var mobile = imported.MobileNumber!.Trim();
+                    // 1. Validate common mandatory string fields.
+                    var requiredFields = new List<(string Field, string? Value)>
+    {
+        ("Candidate Name", candidateRow.CandidateName),
+        ("Mobile Number", candidateRow.MobileNumber),
+        ("Email", candidateRow.Email)
+    };
 
-                    // Find a candidate using Email and Mobile Number.
-                    var emailMatch = await _context.Candidates
-                        .FirstOrDefaultAsync(c =>
-                            c.Email != null &&
-                            c.Email.ToLower() == email);
-
-                    var mobileMatch = await _context.Candidates
-                        .FirstOrDefaultAsync(c =>
-                            c.MobileNumber == mobile);
-
-                    Candidate candidate;
-
-                    // Email and mobile point to different candidate records.
-                    if (emailMatch != null &&
-                        mobileMatch != null &&
-                        emailMatch.Id != mobileMatch.Id)
+                    // 2. CSR-specific mandatory string fields.
+                    if (templateType == "CSR")
                     {
-                        throw new InvalidDataException(
-                            $"Candidate '{imported.CandidateName}' has an email and mobile number " +
-                            "that belong to different existing candidate records. Please correct the Excel data.");
+                        requiredFields.AddRange(new[]
+                        {
+            ("Candidate ID", candidateRow.CandidateId),
+            ("Program ID", candidateRow.ProgramId),
+            ("Batch ID", candidateRow.BatchId),
+            ("Gender", candidateRow.Gender),
+            ("Qualification", candidateRow.Qualification),
+            ("State", candidateRow.State),
+            ("District", candidateRow.District),
+            ("Job Role", candidateRow.CourseOrJobRole),
+            ("Assessment Status", candidateRow.AssessmentStatus),
+            ("Certification Status", candidateRow.CertificationStatus),
+            ("Placement Status", candidateRow.PlacementStatus),
+            ("Employer Name", candidateRow.EmployerName),
+            ("Consent or Record Reference", candidateRow.ConsentOrRecordReference),
+            ("Remarks", candidateRow.Remarks)
+        });
+
+                        // Validate CSR dates.
+                        if (!candidateRow.TrainingStartDate.HasValue)
+                            throw new InvalidDataException(
+                                $"Training Start Date is required for '{candidateRow.CandidateName}'.");
+
+                        if (!candidateRow.TrainingEndDate.HasValue)
+                            throw new InvalidDataException(
+                                $"Training End Date is required for '{candidateRow.CandidateName}'.");
+
+                        if (!candidateRow.PlacementDate.HasValue)
+                            throw new InvalidDataException(
+                                $"Placement Date is required for '{candidateRow.CandidateName}'.");
+
+                        if (candidateRow.TrainingEndDate.Value.Date <
+                            candidateRow.TrainingStartDate.Value.Date)
+                        {
+                            throw new InvalidDataException(
+                                $"Training End Date cannot be earlier than Training Start Date for '{candidateRow.CandidateName}'.");
+                        }
+
+                        // Validate Excel Batch ID.
+                        if (!string.Equals(
+                                candidateRow.BatchId?.Trim(),
+                                batch.BatchId,
+                                StringComparison.OrdinalIgnoreCase))
+                        {
+                            throw new InvalidDataException(
+                                $"Batch ID mismatch for candidate '{candidateRow.CandidateName}'.");
+                        }
                     }
 
-                    if (emailMatch != null || mobileMatch != null)
+                    // Validate string fields.
+                    foreach (var field in requiredFields)
                     {
-                        candidate = emailMatch ?? mobileMatch!;
+                        if (string.IsNullOrWhiteSpace(field.Value))
+                        {
+                            throw new InvalidDataException(
+                                $"{field.Field} is required for candidate '{candidateRow.CandidateName}'.");
+                        }
+                    }
 
-                        // Do not silently reuse a candidate if only one identifier matches.
-                        var existingEmail = candidate.Email?.Trim();
-                        var existingMobile = candidate.MobileNumber?.Trim();
+                    // Validate DOB.
+                    if (!candidateRow.DOB.HasValue ||
+                        candidateRow.DOB.Value.Date >= DateTime.Today)
+                    {
+                        throw new InvalidDataException(
+                            $"A valid date of birth is required for '{candidateRow.CandidateName}'.");
+                    }
+
+                    // Normalize email and mobile.
+                    var email = candidateRow.Email!.Trim().ToLowerInvariant();
+                    var mobile = candidateRow.MobileNumber!.Trim();
+
+                    // Find existing candidate by email.
+                    var candidateByEmail = await _context.Candidates
+                        .FirstOrDefaultAsync(x => x.Email != null &&
+                                                  x.Email.ToLower() == email);
+
+                    // Find existing candidate by mobile.
+                    var candidateByMobile = await _context.Candidates
+                        .FirstOrDefaultAsync(x => x.MobileNumber == mobile);
+
+                    Candidate? existingCandidate = null;
+
+                    if (candidateByEmail != null && candidateByMobile != null)
+                    {
+                        if (candidateByEmail.Id != candidateByMobile.Id)
+                        {
+                            throw new InvalidDataException(
+                                $"Email and mobile number belong to different candidates: {email}.");
+                        }
+
+                        existingCandidate = candidateByEmail;
+                    }
+                    else if (candidateByEmail != null || candidateByMobile != null)
+                    {
+                        var matchedCandidate = candidateByEmail ?? candidateByMobile;
 
                         if (!string.Equals(
-                                existingEmail,
+                                matchedCandidate!.Email?.Trim(),
                                 email,
                                 StringComparison.OrdinalIgnoreCase) ||
                             !string.Equals(
-                                existingMobile,
+                                matchedCandidate.MobileNumber?.Trim(),
                                 mobile,
                                 StringComparison.Ordinal))
                         {
                             throw new InvalidDataException(
-                                $"Candidate '{imported.CandidateName}' has an email or mobile number " +
-                                "that conflicts with an existing candidate record. Please verify the Excel data.");
+                                $"Email/mobile combination does not match an existing candidate: {email}.");
                         }
 
-                        // Reuse the existing candidate without overwriting their details.
+                        existingCandidate = matchedCandidate;
+                    }
+
+                    Candidate candidate;
+
+                    // 3. Reuse or create candidate.
+                    if (existingCandidate != null)
+                    {
+                        candidate = existingCandidate;
                         reusedCandidates++;
                     }
                     else
                     {
-                        // Create a candidate without Aadhaar or Father Name.
-                        // Confirm your Candidate entity and database constraints permit
-                        // Aadhaar to be omitted before using this insert.
                         candidate = new Candidate
                         {
-                            CandidateName = imported.CandidateName.Trim(),
-                            DOB = imported.DOB!.Trim(),
+                            CandidateName = candidateRow.CandidateName.Trim(),
+                            DOB = candidateRow.DOB.Value,
                             MobileNumber = mobile,
                             Email = email,
                             CreatedOn = now
@@ -485,25 +564,24 @@ namespace TSSC.Unified.Areas.TP.Controllers
                         newCandidates++;
                     }
 
-                    var alreadyEnrolled = await _context.BatchCandidates.AnyAsync(
-                        x => x.BatchRecordId == batch.Id &&
-                             x.CandidateId == candidate.Id);
+                    // 4. Check existing batch enrollment.
+                    var alreadyEnrolled = await _context.BatchCandidates.AnyAsync(x =>
+                        x.BatchRecordId == batch.Id &&
+                        x.CandidateId == candidate.Id);
 
                     if (!alreadyEnrolled)
                     {
                         _context.BatchCandidates.Add(new BatchCandidate
                         {
                             BatchRecordId = batch.Id,
-                            CandidateId = candidate.Id,
-                            EnrollmentDate = now,
-                            CreatedOn = now,
-                            Status = "Enrolled"
+                            CandidateId = candidate.Id
                         });
 
                         enrollments++;
                     }
                 }
 
+                // 5. Save enrollments and commit transaction.
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
@@ -644,58 +722,77 @@ namespace TSSC.Unified.Areas.TP.Controllers
         {
             var tpId = GetCurrentTPId();
 
+            if (!tpId.HasValue)
+                return Forbid();
+
             var batch = await _context.Batches
                 .AsNoTracking()
-                .Include(x => x.Candidates)
-                .FirstOrDefaultAsync(x =>
-                    x.Id == id && x.TPId == tpId);
+                .Where(x => x.Id == id && x.TPId == tpId.Value)
+                .Select(x => new BatchDetailsVM
+                {
+                    Id = x.Id,
+                    BatchId = x.BatchId,
+
+                    SchemeId = x.SchemeId.Value,
+                    ProjectId = x.ProjectId.Value,
+                    TrainingCenterId = x.TrainingCenterId.Value,
+                    JobRoleId = x.JobRoleId.Value,
+                    TrainerRegistrationId = x.TrainerRegistrationId.Value   ,
+
+                    StartDate = x.StartDate,
+                    EndDate = x.EndDate,
+
+                    Status = x.Status,
+                    CreatedOn = x.CreatedOn,
+
+                    SchemeName = _context.Scheme
+                        .Where(s => s.SchemeId == x.SchemeId)
+                        .Select(s => s.SchemeName)
+                        .FirstOrDefault(),
+
+                    ProjectName = _context.Project
+                        .Where(p => p.Id == x.ProjectId)
+                        .Select(p => p.ProjectName)
+                        .FirstOrDefault(),
+
+                    CenterName = _context.TrainingCenter
+                        .Where(c => c.Id == x.TrainingCenterId)
+                        .Select(c => c.TrainingCenterName)
+                        .FirstOrDefault(),
+
+                    JobRoleName = _context.JobRoles
+                        .Where(j => j.Id == x.JobRoleId)
+                        .Select(j => j.JobRoleTitle)
+                        .FirstOrDefault(),
+
+                    TrainerName = _context.TrainerRegistration
+                        .Where(t => t.Id == x.TrainerRegistrationId)
+                        .Select(t => t.CandidateName)
+                        .FirstOrDefault(),
+
+                    TotalCandidates = _context.BatchCandidates
+                        .Count(bc => bc.BatchRecordId == x.Id)
+                })
+                .FirstOrDefaultAsync();
 
             if (batch == null)
                 return NotFound();
 
-            ViewBag.SchemeName = await _context.Scheme
-                .Where(x => x.SchemeId == batch.SchemeId)
-                .Select(x => x.SchemeName)
-                .FirstOrDefaultAsync();
-
-            ViewBag.ProjectName = await _context.Project
-                .Where(x => x.Id == batch.ProjectId)
-                .Select(x => x.ProjectName)
-                .FirstOrDefaultAsync();
-
-            ViewBag.CenterName = await _context.TrainingCenter
-                .Where(x => x.Id == batch.TrainingCenterId)
-                .Select(x => x.TrainingCenterName)
-                .FirstOrDefaultAsync();
-
-            ViewBag.JobRoleName = await _context.JobRoles
-                .Where(x => x.Id == batch.JobRoleId)
-                .Select(x => x.JobRoleTitle)
-                .FirstOrDefaultAsync();
-
-            ViewBag.TrainerName = await _context.TrainerRegistration
-                .Where(x => x.Id == batch.TrainerRegistrationId)
-                .Select(x => x.CandidateName)
-                .FirstOrDefaultAsync();
-
-            // Get the candidates currently enrolled in this batch.
-            ViewBag.BatchCandidates = await _context.BatchCandidates
-            .AsNoTracking()
-            .Where(x => x.BatchRecordId == batch.Id)
-            .Include(x => x.Candidate)
-            .Select(x => new
-            {
-                x.Candidate.Id,
-                x.Candidate.CandidateName,
-                x.Candidate.FatherName,
-                x.Candidate.AadharNo,
-                x.Candidate.DOB,
-                x.Candidate.MobileNumber,
-                x.Candidate.Email,
-                x.EnrollmentDate,
-                x.Status
-            })
-            .ToListAsync();
+            batch.Candidates = await _context.BatchCandidates
+                .AsNoTracking()
+                .Where(x => x.BatchRecordId == batch.Id)
+                .Select(x => new BatchCandidateDetailsVM
+                {
+                    CandidateId = x.Candidate.Id,
+                    CandidateName = x.Candidate.CandidateName,
+                    FatherName = x.Candidate.FatherName,
+                    DOB = x.Candidate.DOB,
+                    MobileNumber = x.Candidate.MobileNumber,
+                    Email = x.Candidate.Email,
+                    EnrollmentDate = x.EnrollmentDate,
+                    Status = x.Status
+                })
+                .ToListAsync();
 
             return View(batch);
         }
@@ -822,20 +919,20 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 return string.IsNullOrWhiteSpace(value) ? null : value;
             }
 
-            string? ReadDate(int row, int column, string fieldName)
+            DateTime? ReadDate(int row, int column, string fieldName)
             {
                 var value = ReadOptional(row, column);
 
-                if (value == null)
+                if (string.IsNullOrWhiteSpace(value))
                     return null;
 
                 var cell = worksheet.Cell(row, column);
 
                 if (cell.DataType == XLDataType.DateTime)
-                    return cell.GetDateTime().ToString("yyyy-MM-dd");
+                    return cell.GetDateTime().Date;
 
                 if (DateTime.TryParse(value, out var date))
-                    return date.ToString("yyyy-MM-dd");
+                    return date.Date;
 
                 throw new InvalidDataException(
                     $"Invalid {fieldName} at Excel row {row}. Use a valid Excel date.");
@@ -929,7 +1026,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     BatchId = ReadOptional(row, batchIdColumn),
 
                     CandidateName = name,
-                    DOB = parsedDob.ToString("yyyy-MM-dd"),
+                    DOB = parsedDob,
                     MobileNumber = mobile.Trim(),
                     Email = email.Trim(),
 
@@ -1022,26 +1119,55 @@ namespace TSSC.Unified.Areas.TP.Controllers
             return View(vm);
         }
 
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(EditBatchVM vm)
         {
             var tpId = GetCurrentTPId();
 
+            if (!tpId.HasValue)
+                return Forbid();
+
             var batch = await _context.Batches
-                .FirstOrDefaultAsync(x => x.Id == vm.Id && x.TPId == tpId);
+                .FirstOrDefaultAsync(x => x.Id == vm.Id && x.TPId == tpId.Value);
 
             if (batch == null)
                 return NotFound();
 
-            // Prevent duplicate Batch IDs for the same TP.
+            // 1. Validate Template Type
+            var templateType = vm.TemplateType?.Trim();
+
+            if (string.IsNullOrWhiteSpace(templateType) ||
+                !(templateType.Equals("Paid", StringComparison.OrdinalIgnoreCase) ||
+                  templateType.Equals("CSR", StringComparison.OrdinalIgnoreCase)))
+            {
+                ModelState.AddModelError(
+                    nameof(vm.TemplateType),
+                    "Select either the Paid or CSR template.");
+            }
+            else
+            {
+                templateType = templateType.Equals(
+                    "CSR", StringComparison.OrdinalIgnoreCase) ? "CSR" : "Paid";
+
+                vm.TemplateType = templateType;
+            }
+
+            // 2. Validate Batch ID
             var normalizedBatchId = vm.BatchId?.Trim() ?? string.Empty;
 
-            if (!string.IsNullOrWhiteSpace(normalizedBatchId))
+            if (string.IsNullOrWhiteSpace(normalizedBatchId))
+            {
+                ModelState.AddModelError(
+                    nameof(vm.BatchId),
+                    "Batch ID is required.");
+            }
+            else
             {
                 var duplicateBatchId = await _context.Batches.AnyAsync(x =>
                     x.Id != vm.Id &&
-                    x.TPId == tpId &&
+                    x.TPId == tpId.Value &&
                     x.BatchId == normalizedBatchId);
 
                 if (duplicateBatchId)
@@ -1052,49 +1178,79 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 }
             }
 
-            // Validate selected IDs against the database.
+            // 3. Validate Dates
+            if (vm.EndDate.Date < vm.StartDate.Date)
+            {
+                ModelState.AddModelError(
+                    nameof(vm.EndDate),
+                    "End Date cannot be earlier than Start Date.");
+            }
+
+            // 4. Validate Scheme
             var schemeExists = await _context.Scheme.AnyAsync(s =>
                 s.SchemeId == vm.SchemeId && s.IsActive);
 
+            if (!schemeExists)
+            {
+                ModelState.AddModelError(
+                    nameof(vm.SchemeId),
+                    "Select a valid active scheme.");
+            }
+
+            // 5. Validate Project
             var projectExists = await _context.Project.AnyAsync(p =>
                 p.Id == vm.ProjectId && p.IsActive);
 
+            if (!projectExists)
+            {
+                ModelState.AddModelError(
+                    nameof(vm.ProjectId),
+                    "Select a valid active project.");
+            }
+
+            // 6. Validate Training Center
             var centerExists = await _context.TrainingCenter.AnyAsync(c =>
                 c.Id == vm.TrainingCenterId);
 
+            if (!centerExists)
+            {
+                ModelState.AddModelError(
+                    nameof(vm.TrainingCenterId),
+                    "Select a valid training center.");
+            }
+
+            // 7. Validate Job Role
             var jobRoleExists = await _context.JobRoles.AnyAsync(j =>
                 j.Id == vm.JobRoleId && j.IsActive);
 
-            var trainerExists = await _context.TrainerRegistration.AnyAsync(t =>
-                t.Id == vm.TrainerRegistrationId);
-
-            if (!schemeExists)
-                ModelState.AddModelError(nameof(vm.SchemeId),
-                    "Select a valid active scheme.");
-
-            if (!projectExists)
-                ModelState.AddModelError(nameof(vm.ProjectId),
-                    "Select a valid active project.");
-
-            if (!centerExists)
-                ModelState.AddModelError(nameof(vm.TrainingCenterId),
-                    "Select a valid training center.");
-
             if (!jobRoleExists)
-                ModelState.AddModelError(nameof(vm.JobRoleId),
+            {
+                ModelState.AddModelError(
+                    nameof(vm.JobRoleId),
                     "Select a valid active job role.");
+            }
+
+            // 8. Validate Trainer belongs to current TP
+            var trainerExists = await _context.TrainerRegistration.AnyAsync(t =>
+                t.Id == vm.TrainerRegistrationId &&
+                t.TPId == tpId.Value &&
+                t.IsActive);
 
             if (!trainerExists)
-                ModelState.AddModelError(nameof(vm.TrainerRegistrationId),
-                    "Select a valid trainer.");
+            {
+                ModelState.AddModelError(
+                    nameof(vm.TrainerRegistrationId),
+                    "Select an active trainer registered under your TP account.");
+            }
 
-            // Validate the Excel upload, if supplied.
+            // 9. Validate Excel Upload
             if (vm.CandidateFile != null && vm.CandidateFile.Length > 0)
             {
                 var extension = Path.GetExtension(vm.CandidateFile.FileName);
 
-                if (!string.Equals(extension, ".xlsx",
-                        StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(
+                    extension, ".xlsx",
+                    StringComparison.OrdinalIgnoreCase))
                 {
                     ModelState.AddModelError(
                         nameof(vm.CandidateFile),
@@ -1109,19 +1265,19 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 }
             }
 
+            // 10. Reload dropdowns if validation fails
             if (!ModelState.IsValid)
             {
                 await LoadEditDropdownsAsync(vm);
                 return View(vm);
             }
 
-            // Keep batch details and candidate replacement in one transaction.
+            // 11. Update batch and candidates transactionally
             await using var transaction =
                 await _context.Database.BeginTransactionAsync();
 
             try
             {
-                // Update batch details.
                 batch.BatchId = normalizedBatchId;
                 batch.SchemeId = vm.SchemeId;
                 batch.ProjectId = vm.ProjectId;
@@ -1133,17 +1289,22 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 batch.UpdatedOn = DateTime.UtcNow;
 
                 var candidatesUploaded =
-                    vm.CandidateFile != null && vm.CandidateFile.Length > 0;
+                    vm.CandidateFile != null &&
+                    vm.CandidateFile.Length > 0;
 
+                // Replace candidates according to selected template.
                 if (candidatesUploaded)
                 {
                     var replaced = await ReplaceBatchCandidatesAsync(
                         batch,
-                        vm.CandidateFile!);
+                        vm.CandidateFile!,
+                        vm.TemplateType);
 
                     if (!replaced)
                     {
                         await transaction.RollbackAsync();
+
+                        _context.ChangeTracker.Clear();
 
                         await LoadEditDropdownsAsync(vm);
                         return View(vm);
@@ -1151,10 +1312,11 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 }
 
                 await _context.SaveChangesAsync();
+
                 await transaction.CommitAsync();
 
                 TempData["SuccessMessage"] = candidatesUploaded
-                    ? "Batch details and candidate list updated successfully."
+                    ? $"{templateType} batch details and candidate list updated successfully."
                     : "Batch updated successfully.";
 
                 return RedirectToAction(nameof(Index));
@@ -1162,6 +1324,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
             catch (Exception)
             {
                 await transaction.RollbackAsync();
+
+                _context.ChangeTracker.Clear();
 
                 ModelState.AddModelError(
                     string.Empty,
@@ -1172,15 +1336,40 @@ namespace TSSC.Unified.Areas.TP.Controllers
             }
         }
 
+
+
         private async Task<bool> ReplaceBatchCandidatesAsync(
             Batch batch,
-            IFormFile file)
+            IFormFile file,
+            string templateType)
         {
             List<CandidateExcelRow> rows;
+
+            templateType = templateType?.Trim() ?? "Paid";
+
+            if (!templateType.Equals("Paid", StringComparison.OrdinalIgnoreCase) &&
+                !templateType.Equals("CSR", StringComparison.OrdinalIgnoreCase))
+            {
+                ModelState.AddModelError(
+                    nameof(EditBatchVM.CandidateFile),
+                    "Invalid template type. Select Paid or CSR.");
+
+                return false;
+            }
+
+            templateType = templateType.Equals(
+                "CSR", StringComparison.OrdinalIgnoreCase) ? "CSR" : "Paid";
 
             try
             {
                 rows = await ReadCandidatesAsync(file);
+            }
+            catch (InvalidDataException ex)
+            {
+                ModelState.AddModelError(
+                    nameof(EditBatchVM.CandidateFile), ex.Message);
+
+                return false;
             }
             catch (Exception)
             {
@@ -1200,107 +1389,123 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 return false;
             }
 
-            // Normalize uploaded candidate data.
-            var candidates = rows.Select(r => new
+            // Validate mandatory fields according to template.
+            for (int i = 0; i < rows.Count; i++)
             {
-                Name = r.CandidateName?.Trim() ?? string.Empty,
-                FatherName = r.FatherName?.Trim() ?? string.Empty,
-                AadharNo = r.AadharNo?.Trim() ?? string.Empty,
-                DOB = r.DOB?.Trim() ?? string.Empty,
-                Mobile = r.MobileNumber?.Trim() ?? string.Empty,
-                Email = string.IsNullOrWhiteSpace(r.Email)
-                    ? null
-                    : r.Email.Trim().ToLowerInvariant()
-            }).ToList();
+                var candidate = rows[i];
 
-            // Validate required fields.
-            for (int i = 0; i < candidates.Count; i++)
-            {
-                var c = candidates[i];
-                int excelRow = i + 2;
+                // Mandatory string fields
+                var requiredFields = new List<(string Field, string? Value)>
+    {
+        ("Candidate Name", candidate.CandidateName),
+        ("Mobile Number", candidate.MobileNumber),
+        ("Email", candidate.Email)
+    };
 
-                if (string.IsNullOrWhiteSpace(c.Name))
+                // CSR: All fields marked with * are mandatory.
+                if (templateType == "CSR")
                 {
-                    ModelState.AddModelError(
-                        nameof(EditBatchVM.CandidateFile),
-                        $"Candidate name is missing in Excel row {excelRow}.");
+                    requiredFields.AddRange(new List<(string Field, string? Value)>
+        {
+            ("Candidate ID", candidate.CandidateId),
+            ("Program ID", candidate.ProgramId),
+            ("Batch ID", candidate.BatchId),
+            ("Gender", candidate.Gender),
+            ("Qualification", candidate.Qualification),
+            ("State", candidate.State),
+            ("District", candidate.District),
+            ("Job Role", candidate.CourseOrJobRole),
+            ("Assessment Status", candidate.AssessmentStatus),
+            ("Certification Status", candidate.CertificationStatus),
+            ("Placement Status", candidate.PlacementStatus),
+            ("Employer Name", candidate.EmployerName),
+            ("Consent or Record Reference", candidate.ConsentOrRecordReference),
+            ("Remarks", candidate.Remarks)
+        });
                 }
 
-                if (string.IsNullOrWhiteSpace(c.FatherName))
+                // Validate mandatory string fields
+                foreach (var field in requiredFields)
                 {
-                    ModelState.AddModelError(
-                        nameof(EditBatchVM.CandidateFile),
-                        $"Father name is missing in Excel row {excelRow}.");
+                    if (string.IsNullOrWhiteSpace(field.Value))
+                    {
+                        ModelState.AddModelError(
+                            nameof(EditBatchVM.CandidateFile),
+                            $"{field.Field} is required for candidate '{candidate.CandidateName}'.");
+                    }
                 }
 
-                if (!System.Text.RegularExpressions.Regex.IsMatch(
-                        c.AadharNo, @"^\d{12}$"))
+                // Date of Birth is mandatory for both templates
+                if (!candidate.DOB.HasValue)
                 {
                     ModelState.AddModelError(
                         nameof(EditBatchVM.CandidateFile),
-                        $"A valid 12-digit Aadhaar number is required in Excel row {excelRow}.");
+                        $"Date of Birth is required for candidate '{candidate.CandidateName}'.");
+                }
+                else if (candidate.DOB.Value.Date >= DateTime.Today)
+                {
+                    ModelState.AddModelError(
+                        nameof(EditBatchVM.CandidateFile),
+                        $"Date of Birth must be in the past for candidate '{candidate.CandidateName}'.");
                 }
 
-                if (string.IsNullOrWhiteSpace(c.DOB))
+                // CSR mandatory date fields
+                if (templateType == "CSR")
                 {
-                    ModelState.AddModelError(
-                        nameof(EditBatchVM.CandidateFile),
-                        $"Date of birth is missing in Excel row {excelRow}.");
-                }
+                    if (!candidate.TrainingStartDate.HasValue)
+                    {
+                        ModelState.AddModelError(
+                            nameof(EditBatchVM.CandidateFile),
+                            $"Training Start Date is required for candidate '{candidate.CandidateName}'.");
+                    }
 
-                if (string.IsNullOrWhiteSpace(c.Mobile))
-                {
-                    ModelState.AddModelError(
-                        nameof(EditBatchVM.CandidateFile),
-                        $"Mobile number is missing in Excel row {excelRow}.");
-                }
+                    if (!candidate.TrainingEndDate.HasValue)
+                    {
+                        ModelState.AddModelError(
+                            nameof(EditBatchVM.CandidateFile),
+                            $"Training End Date is required for candidate '{candidate.CandidateName}'.");
+                    }
 
-                if (c.Email == null ||
-                    !new System.ComponentModel.DataAnnotations.EmailAddressAttribute()
-                        .IsValid(c.Email))
-                {
-                    ModelState.AddModelError(
-                        nameof(EditBatchVM.CandidateFile),
-                        $"A valid email address is required in Excel row {excelRow}.");
+                    if (!candidate.PlacementDate.HasValue)
+                    {
+                        ModelState.AddModelError(
+                            nameof(EditBatchVM.CandidateFile),
+                            $"Placement Date is required for candidate '{candidate.CandidateName}'.");
+                    }
+
+                    if (candidate.TrainingStartDate.HasValue &&
+                        candidate.TrainingEndDate.HasValue &&
+                        candidate.TrainingEndDate.Value.Date < candidate.TrainingStartDate.Value.Date)
+                    {
+                        ModelState.AddModelError(
+                            nameof(EditBatchVM.CandidateFile),
+                            $"Training End Date cannot be earlier than Training Start Date for candidate '{candidate.CandidateName}'.");
+                    }
                 }
             }
 
             if (!ModelState.IsValid)
                 return false;
 
-            // Reject duplicate Aadhaar numbers within this upload only.
-            if (candidates
-                .GroupBy(c => c.AadharNo, StringComparer.Ordinal)
-                .Any(g => g.Count() > 1))
+            // Validate duplicate emails and mobile numbers.
+            if (rows.GroupBy(
+                    x => x.Email!.Trim(),
+                    StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1))
             {
                 ModelState.AddModelError(
                     nameof(EditBatchVM.CandidateFile),
-                    "The Excel file contains duplicate Aadhaar numbers.");
+                    "The Excel file contains duplicate email addresses.");
 
                 return false;
             }
 
-            var aadhaarNumbers = candidates
-                .Select(c => c.AadharNo)
-                .ToList();
-
-            // Find existing candidates by Aadhaar number.
-            var existingCandidates = await _context.Candidates
-                .Where(c => aadhaarNumbers.Contains(c.AadharNo))
-                .ToListAsync();
-
-            var candidateByAadhaar = existingCandidates
-                .GroupBy(c => c.AadharNo)
-                .ToDictionary(g => g.Key, g => g.First());
-
-            // Detect pre-existing duplicate Aadhaar records in the database.
-            if (existingCandidates
-                .GroupBy(c => c.AadharNo)
-                .Any(g => g.Count() > 1))
+            if (rows.GroupBy(
+                    x => x.MobileNumber!.Trim(),
+                    StringComparer.Ordinal).Any(g => g.Count() > 1))
             {
                 ModelState.AddModelError(
                     nameof(EditBatchVM.CandidateFile),
-                    "Duplicate Aadhaar records exist in the candidate database. Please resolve them before updating this batch.");
+                    "The Excel file contains duplicate mobile numbers.");
 
                 return false;
             }
@@ -1308,50 +1513,81 @@ namespace TSSC.Unified.Areas.TP.Controllers
             var desiredCandidateIds = new List<int>();
             var now = DateTime.UtcNow;
 
-            foreach (var row in candidates)
+            foreach (var row in rows)
             {
-                if (candidateByAadhaar.TryGetValue(
-                        row.AadharNo, out var candidate))
+                var email = row.Email!.Trim().ToLowerInvariant();
+                var mobile = row.MobileNumber!.Trim();
+
+                var emailMatch = await _context.Candidates
+                    .FirstOrDefaultAsync(c =>
+                        c.Email != null &&
+                        c.Email.ToLower() == email);
+
+                var mobileMatch = await _context.Candidates
+                    .FirstOrDefaultAsync(c =>
+                        c.MobileNumber == mobile);
+
+                Candidate candidate;
+
+                if (emailMatch != null &&
+                    mobileMatch != null &&
+                    emailMatch.Id != mobileMatch.Id)
                 {
-                    // Reuse the existing candidate.
-                    // Do not overwrite shared personal details.
-                    desiredCandidateIds.Add(candidate.Id);
+                    ModelState.AddModelError(
+                        nameof(EditBatchVM.CandidateFile),
+                        $"Candidate '{row.CandidateName}' has an email and mobile number belonging to different existing records.");
+
+                    return false;
+                }
+
+                if (emailMatch != null || mobileMatch != null)
+                {
+                    candidate = emailMatch ?? mobileMatch!;
+
+                    if (!string.Equals(
+                            candidate.Email?.Trim(),
+                            email,
+                            StringComparison.OrdinalIgnoreCase) ||
+                        !string.Equals(
+                            candidate.MobileNumber?.Trim(),
+                            mobile,
+                            StringComparison.Ordinal))
+                    {
+                        ModelState.AddModelError(
+                            nameof(EditBatchVM.CandidateFile),
+                            $"Candidate '{row.CandidateName}' has conflicting email or mobile details.");
+
+                        return false;
+                    }
                 }
                 else
                 {
-                    // Aadhaar does not exist: create a new candidate.
                     candidate = new Candidate
                     {
-                        CandidateName = row.Name,
-                        FatherName = row.FatherName,
-                        AadharNo = row.AadharNo,
+                        CandidateName = row.CandidateName.Trim(),
                         DOB = row.DOB,
-                        MobileNumber = row.Mobile,
-                        Email = row.Email,
+                        MobileNumber = mobile,
+                        Email = email,
                         CreatedOn = now
                     };
 
                     _context.Candidates.Add(candidate);
-
-                    // Generate the new candidate ID.
                     await _context.SaveChangesAsync();
-
-                    candidateByAadhaar[row.AadharNo] = candidate;
-                    desiredCandidateIds.Add(candidate.Id);
                 }
+
+                desiredCandidateIds.Add(candidate.Id);
             }
 
             desiredCandidateIds = desiredCandidateIds
                 .Distinct()
                 .ToList();
 
-            // Load enrollment links for this batch only.
+            // Load existing enrollments for this batch only.
             var currentEnrollments = await _context.BatchCandidates
                 .Where(x => x.BatchRecordId == batch.Id)
                 .ToListAsync();
 
-            // Remove enrollments for candidates no longer in the upload.
-            // Candidate records themselves are never deleted.
+            // Remove candidates no longer present in uploaded Excel.
             var enrollmentsToRemove = currentEnrollments
                 .Where(x => !desiredCandidateIds.Contains(x.CandidateId))
                 .ToList();
@@ -1363,7 +1599,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 .Select(x => x.CandidateId)
                 .ToHashSet();
 
-            // Add missing enrollments; preserve existing enrollment status/date.
+            // Add missing candidate enrollments.
             foreach (var candidateId in desiredCandidateIds)
             {
                 if (currentlyEnrolledIds.Contains(candidateId))
@@ -1381,6 +1617,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
             return true;
         }
+
 
         private async Task LoadEditDropdownsAsync(EditBatchVM vm)
         {
