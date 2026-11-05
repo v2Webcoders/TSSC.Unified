@@ -168,7 +168,7 @@
                                         Scheme
                                     </label>
                                     <div>
-                                        @(ViewBag.SchemeName ?? "N/A")
+                                        @(Model.SchemeName ?? "N/A")
                                     </div>
                                 </div>
 
@@ -177,7 +177,7 @@
                                         Project
                                     </label>
                                     <div>
-                                        @(ViewBag.ProjectName ?? "N/A")
+                                        @(Model.ProjectName ?? "N/A")
                                     </div>
                                 </div>
 
@@ -186,7 +186,7 @@
                                         Training Center
                                     </label>
                                     <div>
-                                        @(ViewBag.CenterName ?? "N/A")
+                                        @(Model.CenterName ?? "N/A")
                                     </div>
                                 </div>
 
@@ -195,7 +195,7 @@
                                         Job Role
                                     </label>
                                     <div>
-                                        @(ViewBag.JobRoleName ?? "N/A")
+                                        @(Model.JobRoleName ?? "N/A")
                                     </div>
                                 </div>
 
@@ -204,7 +204,7 @@
                                         Trainer
                                     </label>
                                     <div>
-                                        @(ViewBag.TrainerName ?? "N/A")
+                                        @(Model.TrainerName ?? "N/A")
                                     </div>
                                 </div>
 
@@ -242,8 +242,8 @@
                     </div>
                 </div>
 
-                <!-- Candidate List -->
-     
+
+                <!-- Enrolled Candidates -->
                 <div class="nk-block">
                     <div class="card card-bordered">
                         <div class="card-inner-group">
@@ -253,24 +253,44 @@
                                     <div class="nk-block-head-content">
                                         <h5 class="title">Enrolled Candidates</h5>
                                         <p class="text-soft mb-0">
-                                            Candidates currently associated with this batch.
+                                            Candidate details and training progress for this batch.
                                         </p>
                                     </div>
                                 </div>
                             </div>
 
+
                             <div class="card-inner p-0">
                                 <div class="table-responsive">
-                                    <table class="table table-hover">
+                                    <table class="datatable-init-export table table-tranx table_custom table-bordered"
+                                           data-auto-responsive="false">
                                         <thead class="table-light">
                                             <tr>
-                                                <th style="width: 70px;">#</th>
+                                                <th>#</th>
+                                                <th>Candidate ID</th>
                                                 <th>Candidate Name</th>
-                                                <th>DOB</th>
-                                                <th>Mobile Number</th>
+                                                <th>Mobile</th>
                                                 <th>Email</th>
+                                                <th>Gender</th>
+                                                <th>DOB</th>
+                                                <th>Qualification</th>
+                                                <th>State</th>
+                                                <th>District</th>
+                                                <th>Program ID</th>
+                                                <th>Job Role</th>
                                                 <th>Enrollment Date</th>
-                                                <th>Status</th>
+                                                <th>Training Start</th>
+                                                <th>Training End</th>
+                                                <th>Assessment</th>
+                                                <th>Score</th>
+                                                <th>Certification</th>
+                                                <th>Certificate No.</th>
+                                                <th>Placement</th>
+                                                <th>Employer</th>
+                                                <th>Placement Date</th>
+                                                <th>Consent / Record Reference</th>
+                                                <th>Remarks</th>
+                                                <th>Enrollment Status</th>
                                             </tr>
                                         </thead>
 
@@ -285,26 +305,57 @@
                                                     <tr>
                                                         <td>@serial</td>
 
+                                                        <td>@(candidate.SourceCandidateId ?? "N/A")</td>
+
                                                         <td>
                                                             <span class="fw-medium">
                                                                 @candidate.CandidateName
                                                             </span>
                                                         </td>
 
+                                                        <td>@(candidate.MobileNumber ?? "N/A")</td>
+                                                        <td>@(candidate.Email ?? "N/A")</td>
+                                                        <td>@(candidate.Gender ?? "N/A")</td>
+
                                                         <td>
-                                                            @(candidate.DOB?.ToString("dd/MM/yyyy") ?? "N/A")
+                                                            @(((DateTime?)candidate.DOB)?.ToString("dd/MM/yyyy") ?? "N/A")
                                                         </td>
+
+                                                        <td>@(candidate.Qualification ?? "N/A")</td>
+                                                        <td>@(candidate.State ?? "N/A")</td>
+                                                        <td>@(candidate.District ?? "N/A")</td>
+                                                        <td>@(candidate.ProgramId ?? "N/A")</td>
+                                                        <td>@(candidate.CourseOrJobRole ?? "N/A")</td>
+
                                                         <td>
-                                                            @(candidate.MobileNumber ?? "N/A")
+                                                            @(((DateTime?)candidate.EnrollmentDate)?.ToString("dd/MM/yyyy") ?? "N/A")
                                                         </td>
 
                                                         <td>
-                                                            @(candidate.Email ?? "N/A")
+                                                            @(((DateTime?)candidate.TrainingStartDate)?.ToString("dd/MM/yyyy") ?? "N/A")
                                                         </td>
 
                                                         <td>
-                                                            @(((DateTime)candidate.EnrollmentDate)
-                                                                .ToString("dd MMM yyyy"))
+                                                            @(((DateTime?)candidate.TrainingEndDate)?.ToString("dd/MM/yyyy") ?? "N/A")
+                                                        </td>
+
+                                                        <td>@(candidate.AssessmentStatus ?? "N/A")</td>
+                                                        <td>@(candidate.AssessmentScore?.ToString() ?? "N/A")</td>
+                                                        <td>@(candidate.CertificationStatus ?? "N/A")</td>
+                                                        <td>@(candidate.CertificateNumber ?? "N/A")</td>
+                                                        <td>@(candidate.PlacementStatus ?? "N/A")</td>
+                                                        <td>@(candidate.EmployerName ?? "N/A")</td>
+
+                                                        <td>
+                                                            @(((DateTime?)candidate.PlacementDate)?.ToString("dd/MM/yyyy") ?? "N/A")
+                                                        </td>
+
+                                                        <td>
+                                                            @(candidate.ConsentOrRecordReference ?? "N/A")
+                                                        </td>
+
+                                                        <td>
+                                                            @(candidate.Remarks ?? "N/A")
                                                         </td>
 
                                                         <td>
@@ -332,7 +383,7 @@
                                             else
                                             {
                                                 <tr>
-                                                    <td colspan="9"
+                                                    <td colspan="25"
                                                         class="text-center text-soft py-4">
                                                         <em class="icon ni ni-users"
                                                             style="font-size: 2rem;"></em>
@@ -347,9 +398,11 @@
                                 </div>
                             </div>
 
+
                         </div>
                     </div>
                 </div>
+
                 
 
             </div>

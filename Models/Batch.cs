@@ -149,10 +149,6 @@ namespace TSSC.Unified.Models
 
         [Required, StringLength(200)]
         public string CandidateName { get; set; } = string.Empty;
-
-        [Required, StringLength(200)]
-        public string FatherName { get; set; } = string.Empty;
-
         public DateTime? DOB { get; set; }
 
         [Required, StringLength(20)]

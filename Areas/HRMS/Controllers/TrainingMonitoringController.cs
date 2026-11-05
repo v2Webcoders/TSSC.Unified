@@ -788,14 +788,14 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
             return new string(password);
         }
+
         [HttpGet]
         public async Task<IActionResult> Details(int id)
         {
             var batch = await _context.Batches
                 .AsNoTracking()
                 .Include(x => x.Candidates)
-                .FirstOrDefaultAsync(x =>
-                    x.Id == id  );
+                .FirstOrDefaultAsync(x => x.Id == id);
 
             if (batch == null)
                 return NotFound();
@@ -825,24 +825,45 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 .Select(x => x.CandidateName)
                 .FirstOrDefaultAsync();
 
-            // Get the candidates currently enrolled in this batch.
+            // Get all candidate and batch enrollment details.
             ViewBag.BatchCandidates = await _context.BatchCandidates
-            .AsNoTracking()
-            .Where(x => x.BatchRecordId == batch.Id)
-            .Include(x => x.Candidate)
-            .Select(x => new
-            {
-                x.Candidate.Id,
-                x.Candidate.CandidateName,
-                x.Candidate.FatherName,
-                x.Candidate.DOB,
-                x.Candidate.MobileNumber,
-                x.Candidate.Email,
-                x.EnrollmentDate,
-                x.Status
-            })
-            .ToListAsync();
+                .AsNoTracking()
+                .Where(x => x.BatchRecordId == batch.Id)
+                .Select(x => new
+                {
+                    // Candidate details
+                    CandidateId = x.Candidate.Id,
+                    x.Candidate.CandidateName,
+                    x.Candidate.DOB,
+                    x.Candidate.MobileNumber,
+                    x.Candidate.Email,
+                    x.Candidate.Gender,
+                    x.Candidate.Qualification,
+                    x.Candidate.State,
+                    x.Candidate.District,
+
+                    // Batch enrollment details
+                    x.SourceCandidateId,
+                    x.ProgramId,
+                    x.EnrollmentDate,
+                    x.Status,
+                    x.CourseOrJobRole,
+                    x.TrainingStartDate,
+                    x.TrainingEndDate,
+                    x.AssessmentStatus,
+                    x.AssessmentScore,
+                    x.CertificationStatus,
+                    x.CertificateNumber,
+                    x.PlacementStatus,
+                    x.EmployerName,
+                    x.PlacementDate,
+                    x.ConsentOrRecordReference,
+                    x.Remarks
+                })
+                .ToListAsync();
+
             return View(batch);
         }
+
     }
 }
