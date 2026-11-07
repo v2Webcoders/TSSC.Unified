@@ -1,0 +1,201 @@
+﻿@using TSSC.Unified.ViewModel
+@model GovernmentBatchVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Create Government Batch";
+}
+
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">
+                                Create Government Batch
+                            </h3>
+                            <div class="nk-block-des text-soft">
+                                <p>Upload the Government Batch tracker Excel file.</p>
+                            </div>
+                        </div>
+
+                        <div class="nk-block-head-content">
+                            <a asp-action="ManageBatch"
+                               class="btn btn-outline-light">
+                                <em class="icon ni ni-arrow-left"></em>
+                                <span>Back</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="nk-block">
+                    <div class="card card-bordered">
+                        <div class="card-inner">
+
+                            <form asp-action="CreateGovernment"
+                                  asp-controller="Batch"
+                                  asp-area="TP"
+                                  method="post"
+                                  enctype="multipart/form-data"
+                                  id="governmentBatchForm">
+
+                                @Html.AntiForgeryToken()
+
+                                
+
+                                <div asp-validation-summary="ModelOnly"
+                                     class="alert alert-danger"></div>
+
+                                <div class="row g-4">
+
+                                    <div class="col-md-12">
+                                        <div class="alert alert-info">
+                                            <em class="icon ni ni-info"></em>
+                                            Upload the Government Batch Excel tracker
+                                            containing the batch information.
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="form-label">
+                                                Government Batch Excel File
+                                                <span class="text-danger">*</span>
+                                            </label>
+
+                                            <div class="form-control-wrap">
+                                                <input asp-for="GovernmentFile"
+                                                       type="file"
+                                                       class="form-control"
+                                                       accept=".xlsx"
+                                                       required
+                                                       id="GovernmentFile" />
+
+                                                <span asp-validation-for="GovernmentFile"
+                                                      class="text-danger"></span>
+                                            </div>
+
+                                            <div class="form-note">
+                                                Allowed format: .xlsx | Maximum size: 5 MB
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="form-group">
+                                                    <label class="form-label">
+                                                        Government Batch Excel File
+                                                        <span class="text-danger">*</span>
+                                                    </label>
+
+                                                    <div class="form-control-wrap">
+                                                        <input asp-for="GovernmentFile"
+                                                               type="file"
+                                                               class="form-control"
+                                                               accept=".xlsx"
+                                                               required
+                                                               id="GovernmentFile" />
+
+                                                        <span asp-validation-for="GovernmentFile"
+                                                              class="text-danger"></span>
+                                                    </div>
+
+                                                    <div class="form-note">
+                                                        Allowed format: .xlsx | Maximum size: 5 MB
+                                                    </div>
+
+                                                    <div class="mt-2">
+                                                        <a href="~/templates/GovernmentBatch_Sample.xlsx"
+                                                           class="link-primary"
+                                                           download>
+                                                            <em class="icon ni ni-download"></em>
+                                                            Download Sample Excel
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-12">
+                                        <div id="fileError"
+                                             class="text-danger"
+                                             style="display:none;">
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-12">
+                                        <hr />
+                                        <div class="form-group">
+                                            <button type="submit"
+                                                    class="btn btn-primary">
+                                                <em class="icon ni ni-save"></em>
+                                                <span>Create Government Batch</span>
+                                            </button>
+
+                                            <a asp-action="ManageBatch"
+                                               class="btn btn-light">
+                                                Cancel
+                                            </a>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </form>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const form = document.getElementById("governmentBatchForm");
+            const fileInput = document.getElementById("CandidateFile");
+            const fileError = document.getElementById("fileError");
+
+            form.addEventListener("submit", function (event) {
+
+                fileError.style.display = "none";
+                fileError.textContent = "";
+
+                if (!fileInput.files || fileInput.files.length === 0) {
+                    event.preventDefault();
+                    fileError.textContent = "Please upload the Government Batch Excel file.";
+                    fileError.style.display = "block";
+                    fileInput.focus();
+                    return;
+                }
+
+                const file = fileInput.files[0];
+                const extension = file.name.substring(file.name.lastIndexOf(".")).toLowerCase();
+
+                if (extension !== ".xlsx") {
+                    event.preventDefault();
+                    fileError.textContent = "Only .xlsx Excel files are allowed.";
+                    fileError.style.display = "block";
+                    fileInput.value = "";
+                    return;
+                }
+
+                if (file.size > 5 * 1024 * 1024) {
+                    event.preventDefault();
+                    fileError.textContent = "File size must not exceed 5 MB.";
+                    fileError.style.display = "block";
+                    fileInput.value = "";
+                    return;
+                }
+            });
+        });
+    </script>
+}

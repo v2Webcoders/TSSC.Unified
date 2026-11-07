@@ -1576,8 +1576,11 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 return false;
             }
 
-            var desiredCandidateIds = new List<int>();
             var now = DateTime.UtcNow;
+
+            // Store imported candidate IDs and their corresponding Excel rows.
+            var importedCandidateIds = new HashSet<int>();
+            var importedRows = new Dictionary<int, CandidateExcelRow>();
 
             foreach (var row in rows)
             {
@@ -1628,57 +1631,106 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 }
                 else
                 {
+                    // Create new candidate with ALL candidate master fields.
                     candidate = new Candidate
                     {
                         CandidateName = row.CandidateName.Trim(),
-                        DOB = row.DOB,
+                        DOB = row.DOB!.Value,
                         MobileNumber = mobile,
                         Email = email,
+                        Gender = row.Gender?.Trim(),
+                        Qualification = row.Qualification?.Trim(),
+                        State = row.State?.Trim(),
+                        District = row.District?.Trim(),
                         CreatedOn = now
                     };
 
                     _context.Candidates.Add(candidate);
+
                     await _context.SaveChangesAsync();
                 }
 
-                desiredCandidateIds.Add(candidate.Id);
+                importedCandidateIds.Add(candidate.Id);
+                importedRows[candidate.Id] = row;
             }
-
-            desiredCandidateIds = desiredCandidateIds
-                .Distinct()
-                .ToList();
 
             // Load existing enrollments for this batch only.
             var currentEnrollments = await _context.BatchCandidates
                 .Where(x => x.BatchRecordId == batch.Id)
                 .ToListAsync();
 
-            // Remove candidates no longer present in uploaded Excel.
+            // Remove enrollments whose candidates are no longer in Excel.
             var enrollmentsToRemove = currentEnrollments
-                .Where(x => !desiredCandidateIds.Contains(x.CandidateId))
+                .Where(x => !importedCandidateIds.Contains(x.CandidateId))
                 .ToList();
 
             _context.BatchCandidates.RemoveRange(enrollmentsToRemove);
 
-            var currentlyEnrolledIds = currentEnrollments
-                .Where(x => desiredCandidateIds.Contains(x.CandidateId))
-                .Select(x => x.CandidateId)
-                .ToHashSet();
-
-            // Add missing candidate enrollments.
-            foreach (var candidateId in desiredCandidateIds)
+            // Process every imported candidate.
+            foreach (var candidateId in importedCandidateIds)
             {
-                if (currentlyEnrolledIds.Contains(candidateId))
-                    continue;
+                var row = importedRows[candidateId];
 
-                _context.BatchCandidates.Add(new BatchCandidate
+                // Find existing enrollment.
+                var enrollment = currentEnrollments
+                    .FirstOrDefault(x => x.CandidateId == candidateId);
+
+                if (enrollment == null)
                 {
-                    BatchRecordId = batch.Id,
-                    CandidateId = candidateId,
-                    EnrollmentDate = now,
-                    CreatedOn = now,
-                    Status = "Enrolled"
-                });
+                    // Create new enrollment.
+                    enrollment = new BatchCandidate
+                    {
+                        BatchRecordId = batch.Id,
+                        CandidateId = candidateId,
+                        EnrollmentDate = row.EnrollmentDate ?? now,
+                        CreatedOn = now,
+                        Status = "Enrolled"
+                    };
+
+                    _context.BatchCandidates.Add(enrollment);
+                }
+                else
+                {
+                    // Update imported enrollment date if supplied.
+                    if (row.EnrollmentDate.HasValue)
+                    {
+                        enrollment.EnrollmentDate = row.EnrollmentDate.Value;
+                    }
+                }
+
+                // Map all Excel enrollment fields.
+
+                enrollment.SourceCandidateId =
+                    row.CandidateId?.Trim();
+
+                enrollment.ProgramId =
+                    row.ProgramId?.Trim();
+
+                enrollment.CourseOrJobRole =
+                    row.CourseOrJobRole?.Trim();
+
+                enrollment.TrainingStartDate =
+                    row.TrainingStartDate;
+
+                enrollment.TrainingEndDate =
+                    row.TrainingEndDate;
+
+                // Assessment fields - populated after assessment
+                enrollment.AssessmentStatus = null;
+                enrollment.AssessmentScore = null;
+
+                // Certification fields - populated after certification
+                enrollment.CertificationStatus = null;
+                enrollment.CertificateNumber = null;
+
+                // Placement fields - populated after placement
+                enrollment.PlacementStatus = null;
+                enrollment.EmployerName = null;
+                enrollment.PlacementDate = null;
+
+                // Additional fields - updated later
+                enrollment.ConsentOrRecordReference = null;
+                enrollment.Remarks = null;
             }
 
             return true;
@@ -2003,6 +2055,31 @@ namespace TSSC.Unified.Areas.TP.Controllers
         public IActionResult SelectTemplate()
         {
             return View();
+        }
+
+        [HttpGet]
+        public IActionResult CreateGovernment()
+        {
+            var model = new GovernmentBatchVM
+            {
+                StartDate = DateTime.Today,
+                EndDate = DateTime.Today
+            };
+
+            return View(model);
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateGovernment(GovernmentBatchVM vm)
+        {
+            if (!ModelState.IsValid)
+                return View("CreateGovernment", vm);
+
+            // Government Excel processing
+            // Create Batch record
+            // Save Government tracker details
+
+            return RedirectToAction(nameof(Index));
         }
     }
 }

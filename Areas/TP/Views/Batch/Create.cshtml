@@ -260,7 +260,7 @@
                                                            class="form-control"
                                                            id="CandidateFile"
                                                            accept=".xlsx"
-                                                           required />
+                                                            />
 
                                                     <span asp-validation-for="CandidateFile"
                                                           class="text-danger"></span>
@@ -439,6 +439,13 @@
 
             form.addEventListener("submit", function (event) {
                 clearFileError();
+
+                    // Run jQuery validation first. If it fails, stop here.
+        if (window.jQuery && !$(form).valid()) {
+            event.preventDefault();
+            return;
+        }
+
 
                 if (!fileInput.files || fileInput.files.length === 0) {
                     event.preventDefault();

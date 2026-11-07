@@ -305,7 +305,7 @@
                                                     <tr>
                                                         <td>@serial</td>
 
-                                                        <td>@(candidate.SourceCandidateId ?? "N/A")</td>
+                                                        <td>@(candidate.SourceCandidateId ?? "")</td>
 
                                                         <td>
                                                             <span class="fw-medium">
@@ -313,49 +313,49 @@
                                                             </span>
                                                         </td>
 
-                                                        <td>@(candidate.MobileNumber ?? "N/A")</td>
-                                                        <td>@(candidate.Email ?? "N/A")</td>
-                                                        <td>@(candidate.Gender ?? "N/A")</td>
+                                                        <td>@(candidate.MobileNumber ?? "")</td>
+                                                        <td>@(candidate.Email ?? "")</td>
+                                                        <td>@(candidate.Gender ?? "")</td>
 
                                                         <td>
-                                                            @(((DateTime?)candidate.DOB)?.ToString("dd/MM/yyyy") ?? "N/A")
+                                                            @(((DateTime?)candidate.DOB)?.ToString("dd/MM/yyyy") ?? "")
                                                         </td>
 
-                                                        <td>@(candidate.Qualification ?? "N/A")</td>
-                                                        <td>@(candidate.State ?? "N/A")</td>
-                                                        <td>@(candidate.District ?? "N/A")</td>
-                                                        <td>@(candidate.ProgramId ?? "N/A")</td>
-                                                        <td>@(candidate.CourseOrJobRole ?? "N/A")</td>
+                                                        <td>@(candidate.Qualification ?? "")</td>
+                                                        <td>@(candidate.State ?? "")</td>
+                                                        <td>@(candidate.District ?? "")</td>
+                                                        <td>@(candidate.ProgramId ?? "")</td>
+                                                        <td>@(candidate.CourseOrJobRole ?? "")</td>
 
                                                         <td>
-                                                            @(((DateTime?)candidate.EnrollmentDate)?.ToString("dd/MM/yyyy") ?? "N/A")
-                                                        </td>
-
-                                                        <td>
-                                                            @(((DateTime?)candidate.TrainingStartDate)?.ToString("dd/MM/yyyy") ?? "N/A")
+                                                            @(((DateTime?)candidate.EnrollmentDate)?.ToString("dd/MM/yyyy") ?? "")
                                                         </td>
 
                                                         <td>
-                                                            @(((DateTime?)candidate.TrainingEndDate)?.ToString("dd/MM/yyyy") ?? "N/A")
-                                                        </td>
-
-                                                        <td>@(candidate.AssessmentStatus ?? "N/A")</td>
-                                                        <td>@(candidate.AssessmentScore?.ToString() ?? "N/A")</td>
-                                                        <td>@(candidate.CertificationStatus ?? "N/A")</td>
-                                                        <td>@(candidate.CertificateNumber ?? "N/A")</td>
-                                                        <td>@(candidate.PlacementStatus ?? "N/A")</td>
-                                                        <td>@(candidate.EmployerName ?? "N/A")</td>
-
-                                                        <td>
-                                                            @(((DateTime?)candidate.PlacementDate)?.ToString("dd/MM/yyyy") ?? "N/A")
+                                                            @(((DateTime?)candidate.TrainingStartDate)?.ToString("dd/MM/yyyy") ?? "")
                                                         </td>
 
                                                         <td>
-                                                            @(candidate.ConsentOrRecordReference ?? "N/A")
+                                                            @(((DateTime?)candidate.TrainingEndDate)?.ToString("dd/MM/yyyy") ?? "")
+                                                        </td>
+
+                                                        <td>@(candidate.AssessmentStatus ?? "")</td>
+                                                        <td>@(candidate.AssessmentScore?.ToString() ?? "")</td>
+                                                        <td>@(candidate.CertificationStatus ?? "")</td>
+                                                        <td>@(candidate.CertificateNumber ?? "")</td>
+                                                        <td>@(candidate.PlacementStatus ?? "")</td>
+                                                        <td>@(candidate.EmployerName ?? "")</td>
+
+                                                        <td>
+                                                            @(((DateTime?)candidate.PlacementDate)?.ToString("dd/MM/yyyy") ?? "")
                                                         </td>
 
                                                         <td>
-                                                            @(candidate.Remarks ?? "N/A")
+                                                            @(candidate.ConsentOrRecordReference ?? "")
+                                                        </td>
+
+                                                        <td>
+                                                            @(candidate.Remarks ?? "")
                                                         </td>
 
                                                         <td>

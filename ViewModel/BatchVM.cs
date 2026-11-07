@@ -153,7 +153,7 @@ namespace TSSC.Unified.ViewModel
 
         // Candidate Excel upload: Paid / CSR
         [Display(Name = "Upload Candidates (Excel)")]
-        public IFormFile? CandidateFile { get; set; }
+        public IFormFile CandidateFile { get; set; }
 
         // Dropdown lists
         public List<SelectListItem> Schemes { get; set; } = new();
@@ -238,7 +238,7 @@ namespace TSSC.Unified.ViewModel
     {
         public int Id { get; set; }
 
-        public string BatchId { get; set; } = string.Empty;
+        public string BatchId { get; set; } 
 
         public string TemplateType { get; set; } = "Paid";
 
