@@ -840,10 +840,13 @@
                                                             }
                                                         </span>
                                                         <span class="kc-v">@Fmt(k.Total)</span>
-                                                        <span class="kc-f">
-                                                            <span>Received <b>@Fmt(k.Received)</b></span>
-                                                            <span>Pending <b>@Fmt(k.Pending)</b></span>
-                                                        </span>
+                                                        @if (!string.Equals(k.Name, "Surplus", StringComparison.OrdinalIgnoreCase))
+                                                        {
+                                                            <span class="kc-f">
+                                                                <span>Received <b>@Fmt(k.Received)</b></span>
+                                                                <span>Pending <b>@Fmt(k.Pending)</b></span>
+                                                            </span>
+                                                        }
                                                     </div>
                                                 }
 

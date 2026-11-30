@@ -19,6 +19,7 @@ using iText.Layout.Element;
 using iText.Layout.Properties;
 using Paragraph = iText.Layout.Element.Paragraph;
 using TSSC.Unified.Services;
+using Microsoft.AspNetCore.Identity;
 
 namespace QUIZAPP.Areas.HRMS.Controllers
 {
@@ -34,7 +35,9 @@ namespace QUIZAPP.Areas.HRMS.Controllers
         private readonly IAttendanceSummaryService _attendanceSummaryService;
         private readonly ApprovalService _approvalService;
         private static readonly TimeSpan LateCutOff = new(10, 0, 0);
-        public HomeController(ITodayAttendanceLiveService todayAttendanceLiveService, ILogger<HomeController> logger, AppdbContext db, IConfiguration configuration, IWebHostEnvironment environment, IAttendanceSummaryService attendanceSummaryService, ApprovalService approvalService)
+        private readonly StandardsHeadApprovalService _shSvc;   // inject in constructor
+        private readonly UserManager<AppUser> _userManager;   // inject in constructor
+        public HomeController(ITodayAttendanceLiveService todayAttendanceLiveService, ILogger<HomeController> logger, AppdbContext db, IConfiguration configuration, IWebHostEnvironment environment, IAttendanceSummaryService attendanceSummaryService, ApprovalService approvalService, StandardsHeadApprovalService shSvc, UserManager<AppUser> userManager)
         {
             _logger = logger;
             _db = db;
@@ -43,6 +46,8 @@ namespace QUIZAPP.Areas.HRMS.Controllers
             _todayAttendanceLiveService = todayAttendanceLiveService;
             _attendanceSummaryService = attendanceSummaryService;
             _approvalService = approvalService;
+            _shSvc = shSvc;
+            _userManager = userManager;
         }
 
         public async Task<IActionResult> Index()
@@ -53,21 +58,21 @@ namespace QUIZAPP.Areas.HRMS.Controllers
             if (User.IsInRole("HR"))
                 return RedirectToAction(nameof(HRDashboard));
 
-            //if (User.IsInRole("StandardsTeam"))
-            //{
-            //    var designation = await _db.Employee
-            //        .Where(e => e.OfficialEmail == User.Identity.Name)
-            //        .Select(e => e.Designation.DesignationName)
-            //        .FirstOrDefaultAsync();
+            if (User.IsInRole("StandardsTeam"))
+            {
+                var designation = await _db.Employee
+                    .Where(e => e.OfficialEmail == User.Identity.Name)
+                    .Select(e => e.Designation.DesignationName)
+                    .FirstOrDefaultAsync();
 
-            //    if (string.Equals(
-            //            designation?.Trim(),
-            //            "GM - Head Standards & Technology",
-            //            StringComparison.OrdinalIgnoreCase))
-            //    {
-            //        return RedirectToAction(nameof(StandardsHeadDashboard));
-            //    }
-            //}
+                if (string.Equals(
+                        designation?.Trim(),
+                        "GM - Head Standards & Technology",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return RedirectToAction(nameof(StandardsHeadDashboard));
+                }
+            }
 
             return RedirectToAction(nameof(EmployeeDashboard));
         }
@@ -179,11 +184,11 @@ namespace QUIZAPP.Areas.HRMS.Controllers
                 ? financialYear
                 : currentFY;
 
-            var pending = await _db.StandardsHeadApprovals                      // <-- YOUR SOURCE: replace with the table/view of requests
-                .AsNoTracking()                                         //     waiting at the Standards Head stage
-                .Where(x => x.FinancialYear == model.FinancialYear)
-                // .Where(x => x.CurrentApproverEmployeeId == employee.EmployeeId)   // add your stage / approver filter
-                .ToListAsync();
+            var pending = await _db.StandardsHeadApprovals
+             .AsNoTracking()
+             .Where(x => x.FinancialYear == model.FinancialYear
+                      && x.ApproverEmployeeId == employee.EmployeeId)
+             .ToListAsync();
 
             model.ApprovalSummary.PendingLeave = pending.Count(x => x.RequestType == "Leave");
             model.ApprovalSummary.AwaitingApprovals = pending.Count(x => x.RequestType != "Leave");
@@ -1844,6 +1849,38 @@ namespace QUIZAPP.Areas.HRMS.Controllers
             };
 
             return PartialView("_WorkforceList", list.OrderBy(x => x.Name).ToList());
+        }
+
+        [Authorize(Roles = "StandardsTeam")]
+        [HttpGet]
+        public async Task<IActionResult> StandardsHeadApprovalDetails(string source, long id)
+        {
+            var shId = await _shSvc.GetStandardsHeadEmployeeIdAsync(_userManager.GetUserId(User));
+            if (shId == null) return Forbid();
+
+            var header = await _shSvc.GetHeaderAsync(source, id, shId.Value);
+            if (header == null) return NotFound();
+
+            var vm = await _shSvc.GetDetailsAsync(header, shId.Value);
+
+            ViewBag.DecideAction = "StandardsHeadDecide";
+            ViewBag.BackAction = "StandardsHeadDashboard";
+            return View("ApprovalDetails", vm);   // reuse the CEO details view
+        }
+
+        [Authorize(Roles = "StandardsTeam")]
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> StandardsHeadDecide(DecideApprovalInput input)
+        {
+            if (!ModelState.IsValid) return BadRequest(ModelState);
+
+            var shId = await _shSvc.GetStandardsHeadEmployeeIdAsync(_userManager.GetUserId(User));
+            if (shId == null) return Forbid();
+
+            var (ok, message) = await _shSvc.DecideAsync(input, shId.Value);
+
+            TempData[ok ? "Success" : "Error"] = message;   // match whatever your CEO flow uses
+            return RedirectToAction("StandardsHeadDashboard");
         }
     }
 }

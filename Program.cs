@@ -85,6 +85,7 @@ builder.Services.AddScoped<
     AttendanceSummaryService>();
 builder.Services.AddScoped<IMenuCountService, MenuCountService>();
 builder.Services.AddScoped<ApprovalService>();
+builder.Services.AddScoped<StandardsHeadApprovalService>();
 builder.Services.AddMemoryCache();
 
 var app = builder.Build();

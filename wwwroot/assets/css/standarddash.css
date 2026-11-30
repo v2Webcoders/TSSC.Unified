@@ -767,3 +767,31 @@
     .wf-table .badge.st-off {
         background: var(--wf-grey) !important
     }
+
+
+.tc-soon {
+    position: relative;
+}
+
+    .tc-soon > .tc-soon-content {
+        filter: grayscale(1); /* removes colour, no blur */
+        opacity: .55; /* faded but readable */
+        pointer-events: none; /* can't click */
+        user-select: none;
+        cursor: not-allowed;
+    }
+
+    .tc-soon::after {
+        content: "Coming soon";
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(17, 24, 39, .85);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: .3px;
+        z-index: 5;
+    }

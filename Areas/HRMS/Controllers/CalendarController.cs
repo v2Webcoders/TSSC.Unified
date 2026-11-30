@@ -29,14 +29,16 @@ public class CalendarController : Controller
     [HttpGet]
     public async Task<IActionResult> Holidays(
         int? year,
-        int? month)
+        int? month, string? mode)
     {
+
         var currentUser =
             await _userManager.GetUserAsync(User);
 
         if (currentUser == null)
             return Unauthorized();
-
+        bool isHR = User.IsInRole("HR");
+        bool wantsManage = string.Equals(mode, "manage", StringComparison.OrdinalIgnoreCase);
         //bool isHR =
         //    User.IsInRole("HR");
 
