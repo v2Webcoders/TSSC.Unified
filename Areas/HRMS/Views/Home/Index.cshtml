@@ -87,14 +87,20 @@
                     <!-- Manage Employees -->
                     @if (User.IsInRole("HR") && !User.IsInRole("CEO"))
                     {
-                        <!-- Calendar -->
-                        <button type="button"
-                                class="btn btn-outline-success btn-icon"
-                                data-bs-toggle="modal"
-                                data-bs-target="#calendarModal"
-                                title="Calendar">
-                            <em class="icon ni ni-calendar-alt"></em>
-                        </button>
+                        // <!-- Calendar -->
+                        // <button type="button"
+                        //         class="btn btn-outline-success btn-icon"
+                        //         data-bs-toggle="modal"
+                        //         data-bs-target="#calendarModal"
+                        //         title="Calendar">
+                        //     <em class="icon ni ni-calendar-alt"></em>
+                        // </button>
+                            <a asp-controller="Attendance" title="Sync Biometric Attendance"
+                           asp-action="Index"
+                           class="btn btn-danger">
+                            <em class="icon ni ni-update"></em>
+                            
+                        </a>
                         <a asp-controller="Employee"
                            asp-action="EmployeeList"
                            class="btn btn-primary">

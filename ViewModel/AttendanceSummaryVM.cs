@@ -25,5 +25,8 @@
         public decimal LateLeaveDeduction { get; set; }
         public int WFHCount { get; set; }
         public decimal DaysWorked { get; set; }
+        public int FullLeaveCount { get; set; }      // NEW: number of full-day leave entries
+
+        public int HalfLeaveCount { get; set; }      // NEW: number of half-day leave entries
     }
 }
