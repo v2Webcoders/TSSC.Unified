@@ -124,6 +124,30 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 return View(model);
             }
 
+            // Validate leave application date range
+            var today = DateTime.Today;
+            var minimumAllowedDate = today.AddDays(-30);
+
+            if (model.FromDate.Date < minimumAllowedDate)
+            {
+                ModelState.AddModelError(
+                    nameof(model.FromDate),
+                    "Leave can only be applied for the last 30 days or future dates.");
+            }
+
+            if (model.ToDate.Date < minimumAllowedDate)
+            {
+                ModelState.AddModelError(
+                    nameof(model.ToDate),
+                    "To Date cannot be older than 30 days.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                await LoadFormData(model);
+                return View(model);
+            }
+
             // Validate dates
             if (model.ToDate < model.FromDate)
             {

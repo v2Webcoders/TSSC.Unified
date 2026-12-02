@@ -346,6 +346,13 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
         [HttpGet]
         public async Task<IActionResult> Regularization(DateTime? date)
         {
+            var today = DateTime.Today;
+
+            if (date?.Date < today.AddDays(-30) || date?.Date > today)
+            {
+                TempData["Error"] = "Attendance can be regularized only for the last 30 days.";
+                return RedirectToAction(nameof(MyAttendance));
+            }
             // =====================================================
             // CURRENT USER
             // =====================================================
@@ -1273,6 +1280,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
         public async Task<IActionResult> RegularizationRequests(
         string? status = "Pending")
         {
+
             var currentUser =
                 await _userManager.GetUserAsync(User);
 
@@ -1777,15 +1785,24 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             // VALIDATE PAST DATE
             // =====================================================
 
-            if (model.ODDate.Value < DateTime.Today)
+            //if (model.ODDate.Value < DateTime.Today)
+            //{
+            //    ModelState.AddModelError(
+            //        nameof(model.ODDate),
+            //        "OD date cannot be in the past.");
+
+            //    return View(model);
+            //}
+            var earliestAllowed = DateTime.Today.AddDays(-30);
+
+            if (model.ODDate.Value < earliestAllowed)
             {
                 ModelState.AddModelError(
                     nameof(model.ODDate),
-                    "OD date cannot be in the past.");
+                    "OD can be applied only for the last 30 days or any future date.");
 
                 return View(model);
             }
-
 
             // =====================================================
             // VALIDATE OD TYPE

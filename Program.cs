@@ -11,6 +11,7 @@ using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
 using TSSC.Unified.Services;
 using Microsoft.AspNetCore.Http.Features;
 using TSSC.Unified.Services.Leave;
+using TSSC.Unified.Data;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -86,11 +87,18 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<IMenuCountService, MenuCountService>();
 builder.Services.AddScoped<ApprovalService>();
 builder.Services.AddScoped<StandardsHeadApprovalService>();
+builder.Services.AddScoped<SampleEmployeeSeeder>();
 builder.Services.AddMemoryCache();
 
 var app = builder.Build();
 
+//using (var scope = app.Services.CreateScope())
+//{
+//    var seeder = scope.ServiceProvider
+//        .GetRequiredService<SampleEmployeeSeeder>();
 
+//    await seeder.SeedAsync();
+//}
 //using (var scope = app.Services.CreateScope())
 //{
 //    var services = scope.ServiceProvider;
