@@ -53,15 +53,15 @@ namespace TSSC.Unified.Areas.TP.Controllers
             _logger = logger;
         }
         [HttpGet]
-        public IActionResult Create(string? membershipType)
+        public async Task<IActionResult> Create(string? membershipType, int? planId)
         {
             var allowedTypes = new[]
             {
-                "Associate Member",
-                "Industry Member",
-                "Platinum Industry Member",
-                "Academia Member"
-            };
+        "Associate Member",
+        "Industry Member",
+        "Platinum Industry Member",
+        "Academia Member"
+    };
 
             if (string.IsNullOrWhiteSpace(membershipType) ||
                 !allowedTypes.Contains(membershipType))
@@ -69,14 +69,33 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 return BadRequest("Invalid membership type.");
             }
 
+            var category = CategoryFromType(membershipType);   // Associate / Industry / Academia
+            await LoadPlans(category!);                        // sets ViewBag.Plans
+
             var model = new TPRegistrationVM
             {
-                MembershipType = membershipType
+                MembershipType = membershipType,
+                MembershipFeePlanId = planId                   // only used if an old link passes planId
             };
 
             LoadFinancialYears();
 
             return View(model);
+        }
+        private static string? CategoryFromType(string? membershipType) => membershipType switch
+        {
+            "Associate Member" => "Associate",
+            "Industry Member" or "Platinum Industry Member" => "Industry",
+            "Academia Member" => "Academia",
+            _ => null
+        };
+
+        private async Task LoadPlans(string category)
+        {
+            ViewBag.Plans = await _context.MembershipFeePlans
+                .Where(p => p.IsActive && p.Category == category)
+                .OrderBy(p => p.DisplayOrder)
+                .ToListAsync();
         }
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -100,6 +119,24 @@ namespace TSSC.Unified.Areas.TP.Controllers
             {
                 model.DateOfIncorporation = incorporationDate;
             }
+
+            // Plan list for the view, loaded once so every error return below has it
+            var category = CategoryFromType(model.MembershipType);
+            if (category != null) await LoadPlans(category);
+
+            // Never trust the fee from the form. Read the plan from the database.
+            var plan = category == null ? null : await _context.MembershipFeePlans
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == model.MembershipFeePlanId
+                                       && p.IsActive
+                                       && p.Category == category);
+
+            if (plan == null)
+            {
+                ModelState.Remove(nameof(model.MembershipFeePlanId));   // avoids a duplicate message
+                ModelState.AddModelError(nameof(model.MembershipFeePlanId), "Select a membership plan.");
+            }
+
 
             if (!ModelState.IsValid)
                 return InvalidResult(model);
@@ -174,7 +211,12 @@ namespace TSSC.Unified.Areas.TP.Controllers
             {
                 application = new TPRegistration
                 {
-                    MembershipType = model.MembershipType,
+                    MembershipType = plan!.PlanName == "Platinum Industry"
+                    ? "Platinum Industry Member"
+                    : category + " Member",
+                    MembershipFeePlanId = plan.Id,
+                    MembershipFee = plan.Fee,
+                    MembershipDurationYears = plan.DurationYears,
                     OrganizationName = model.OrganizationName,
                     OrganizationType = model.OrganizationType,
                     RegistrationNumber = model.RegistrationNumber,
@@ -343,7 +385,10 @@ namespace TSSC.Unified.Areas.TP.Controllers
         private IActionResult InvalidResult(TPRegistrationVM model)
         {
             if (!IsAjax)
+            {
+                LoadFinancialYears();      // add this
                 return View(model);
+            }
 
             var errors = ModelState
                 .Where(kv => kv.Value?.Errors.Count > 0)
@@ -370,226 +415,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
             };
         }
 
-        //[HttpPost]
-        //[RequestFormLimits(MultipartBodyLengthLimit = 104857600)]
-        //public async Task<IActionResult> Create(TPRegistrationVM model)
-        //{
-        //    if (!ModelState.IsValid)
-        //        return View(model);
-
-        //    const long maxPdfSize = 2 * 1024 * 1024; // 2 MB
-
-        //    var uploadedFiles = new (IFormFile? File, string FieldName, string Label)[]
-        //    {
-        //    (model.FinancialDocuments, nameof(model.FinancialDocuments), "Financial Documents"),
-        //    (model.RegistrationCertificate, nameof(model.RegistrationCertificate), "Registration Certificate"),
-        //    (model.PANCardCopy, nameof(model.PANCardCopy), "PAN Card Copy"),
-        //    (model.GSTCertificate, nameof(model.GSTCertificate), "GST Certificate"),
-        //    (model.AddressProof, nameof(model.AddressProof), "Address Proof"),
-        //    (model.CancelledCheque, nameof(model.CancelledCheque), "Cancelled Cheque"),
-        //    (model.UndertakingDocument, nameof(model.UndertakingDocument), "Undertaking"),
-        //    (model.AuthorizedPersonIdProof, nameof(model.AuthorizedPersonIdProof), "Authorized Person ID Proof")
-        //    };
-
-        //    foreach (var uploadedFile in uploadedFiles)
-        //    {
-        //        if (uploadedFile.File == null || uploadedFile.File.Length == 0)
-        //            continue;
-
-        //        var extension = Path.GetExtension(uploadedFile.File.FileName);
-
-        //        if (extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase) &&
-        //            uploadedFile.File.Length > maxPdfSize)
-        //        {
-        //            ModelState.AddModelError(
-        //                uploadedFile.FieldName,
-        //                $"{uploadedFile.Label} PDF must not exceed 2 MB.");
-        //        }
-        //    }
-
-        //    if (!ModelState.IsValid)
-        //        return View(model);
-
-        //    if (!await _roleManager.RoleExistsAsync("TrainingPartner"))
-        //    {
-        //        ModelState.AddModelError("", "TrainingPartner role is not configured.");
-        //        return View(model);
-        //    }
-
-        //    var existingUser = await _userManager.FindByEmailAsync(model.Email);
-        //    if (existingUser != null)
-        //    {
-        //        ModelState.AddModelError(nameof(model.Email),
-        //            "An account already exists with this email address.");
-        //        return View(model);
-        //    }
-
-        //    TPRegistration? application = null;
-
-        //    await using var transaction = await _context.Database.BeginTransactionAsync();
-
-        //    try
-        //    {
-        //        application = new TPRegistration
-        //        {
-        //            OrganizationName = model.OrganizationName,
-        //            OrganizationType = model.OrganizationType,
-        //            RegistrationNumber = model.RegistrationNumber,
-        //            DateOfIncorporation = model.DateOfIncorporation,
-        //            PANNumber = model.PANNumber.ToUpperInvariant(),
-        //            // GST
-        //            IsGSTAvailable = model.IsGSTAvailable,
-        //            GSTNumber = model.IsGSTAvailable
-        //? model.GSTNumber?.Trim().ToUpperInvariant()
-        //: null,
-
-        //            SectorExperience = model.SectorExperience,
-        //            YearsOfExperience = model.YearsOfExperience,
-        //            PreviousProjects = model.PreviousProjects,
-        //            TrainingCentersCount = model.TrainingCentersCount,
-        //            TrainersAvailableCount = model.TrainersAvailableCount,
-
-        //            RegisteredOfficeAddress = model.RegisteredOfficeAddress,
-        //            State = model.State,
-        //            District = model.District,
-        //            City = model.City,
-        //            PinCode = model.PinCode,
-        //            Email = model.Email,
-        //            MobileNumber = model.MobileNumber,
-        //            AlternateContactPerson = model.AlternateContactPerson,
-
-        //            AnnualTurnoverLast3Years = model.AnnualTurnoverLast3Years,
-        //            BankAccountNumber = model.BankAccountNumber,
-        //            IFSCCode = model.IFSCCode,
-        //            BankName = model.BankName,
-
-        //            AuthorizedSignatoryName = model.AuthorizedSignatoryName,
-        //            Designation = model.Designation,
-        //            AuthorizedPersonEmail = model.AuthorizedPersonEmail,
-        //            AuthorizedPersonMobile = model.AuthorizedPersonMobile,
-
-        //            DeclarationAccepted = model.DeclarationAccepted,
-        //            Status = "Submitted",
-        //            CreatedOn = DateTime.UtcNow
-        //        };
-
-        //        _context.TPRegistrations.Add(application);
-        //        await _context.SaveChangesAsync();
-
-        //        var documents = new List<(IFormFile? File, string DocumentType)>
-        //{
-        //    (model.FinancialDocuments, "Financial Documents"),
-        //    (model.RegistrationCertificate, "Registration Certificate"),
-        //    (model.PANCardCopy, "PAN Card Copy"),
-        //    (model.GSTCertificate, "GST Certificate"),
-        //    (model.AddressProof, "Address Proof"),
-        //    (model.CancelledCheque, "Cancelled Cheque"),
-        //    (model.UndertakingDocument, "Undertaking"),
-        //    (model.AuthorizedPersonIdProof, "Authorized Person ID Proof")
-        //};
-
-        //        foreach (var document in documents.Where(x => x.File != null))
-        //        {
-        //            var savedFileName = await SaveFileAsync(
-        //                document.File!,
-        //                application.Id,
-        //                document.DocumentType);
-
-        //            _context.TPRegistrationDocuments.Add(new TPRegistrationDocument
-        //            {
-        //                TPRegistrationId = application.Id,
-        //                DocumentType = document.DocumentType,
-        //                FileName = savedFileName,
-        //                UploadedOn = DateTime.UtcNow
-        //            });
-        //        }
-
-        //        await _context.SaveChangesAsync();
-
-        //        // Generate a secure temporary password, then send a password-set/reset link.
-        //        var temporaryPassword = GenerateTemporaryPassword();
-        //        var user = new AppUser
-        //        {
-        //            UserName = model.Email,
-        //            Email = model.Email,
-        //            PhoneNumber = model.MobileNumber,
-        //            EmailConfirmed = false,
-        //            Password=temporaryPassword
-        //        };
-
-
-        //        var createUserResult = await _userManager.CreateAsync(user, temporaryPassword);
-        //        if (!createUserResult.Succeeded)
-        //            throw new InvalidOperationException(
-        //                string.Join(" ", createUserResult.Errors.Select(x => x.Description)));
-
-        //        var addRoleResult = await _userManager.AddToRoleAsync(user, "TrainingPartner");
-        //        if (!addRoleResult.Succeeded)
-        //            throw new InvalidOperationException(
-        //                string.Join(" ", addRoleResult.Errors.Select(x => x.Description)));
-
-        //        application.ApplicationUserId = user.Id;
-        //        await _context.SaveChangesAsync();
-
-        //        await transaction.CommitAsync();
-
-
-        //        // Send only after registration, documents, account, and role are committed.
-        //        try
-        //        {
-        //            var templatePath = Path.Combine(
-        //                _environment.WebRootPath,
-        //                "email-templates",
-        //                "tp_registration-submitted.html");
-
-        //            await _emailService.SendEmailAsync(
-        //                user.Email!,
-        //                "TSSC TP Registration Submitted Successfully",
-        //                templatePath,
-        //                new Dictionary<string, string>
-        //                {
-        //                    ["Name"] = application.AuthorizedSignatoryName,
-        //                    ["OrganizationName"] = application.OrganizationName,
-        //                    ["UserName"] = user.Email!,
-        //                    ["Password"] = temporaryPassword,
-        //                    ["ApplicationId"] = application.Id.ToString()
-        //                });
-        //        }
-        //        catch (Exception emailException)
-        //        {
-        //            // Do not roll back the successfully committed registration because SMTP failed.
-        //            //_logger.LogError(
-        //            //    emailException,
-        //            //    "TP Registration {ApplicationId} completed, but the acknowledgement email failed.",
-        //            //    application.Id);
-        //        }
-
-        //        TempData["Success"] =
-        //            "TP registration submitted successfully. Your account has been created.";
-
-        //        return RedirectToAction(nameof(Confirmation));
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        await transaction.RollbackAsync();
-
-        //        // Uploaded files are outside the database transaction, so remove them manually.
-        //        if (application != null)
-        //        {
-        //            var uploadFolder = Path.Combine(
-        //                _environment.WebRootPath,
-        //                "uploads",
-        //                "tp-registrations",
-        //                application.Id.ToString());
-
-        //            if (Directory.Exists(uploadFolder))
-        //                Directory.Delete(uploadFolder, recursive: true);
-        //        }
-
-        //        ModelState.AddModelError("", $"Registration could not be submitted: {ex.Message}");
-        //        return View(model);
-        //    }
-        //}
+        
 
         public IActionResult Confirmation()
         {

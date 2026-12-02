@@ -309,6 +309,17 @@ namespace TSSC.Unified.Models
 
         public string? MembershipType { get; set; }
 
+        // ===== Membership plan (fee snapshot at registration time) =====
+        public int? MembershipFeePlanId { get; set; }
+
+        [ForeignKey(nameof(MembershipFeePlanId))]
+        public MembershipFeePlan? MembershipFeePlan { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? MembershipFee { get; set; }
+
+        public int? MembershipDurationYears { get; set; }
+
         // =====================================================
         // DOCUMENTS
         // =====================================================
@@ -336,5 +347,14 @@ namespace TSSC.Unified.Models
         public string FileName { get; set; } = string.Empty;
 
         public DateTime UploadedOn { get; set; } = DateTime.UtcNow;
+
+        public int? MembershipFeePlanId { get; set; }
+        public MembershipFeePlan? MembershipFeePlan { get; set; }
+
+        // Snapshot at time of registration, so later fee changes don't alter old records
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? MembershipFee { get; set; }
+
+        public int? MembershipDurationYears { get; set; }
     }
 }

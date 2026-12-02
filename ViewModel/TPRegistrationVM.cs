@@ -13,6 +13,10 @@ namespace TSSC.Unified.ViewModel
         [Display(Name = "Type of Organization")]
         public string OrganizationType { get; set; } = string.Empty;
 
+        [Required(ErrorMessage = "Select a membership plan.")]
+        [Display(Name = "Membership Plan")]
+        public int? MembershipFeePlanId { get; set; }
+
         [Required, StringLength(100)]
         [Display(Name = "Registration Number")]
         public string RegistrationNumber { get; set; } = string.Empty;
@@ -173,6 +177,8 @@ namespace TSSC.Unified.ViewModel
         public string OrganizationName { get; set; } = string.Empty;
 
         public string? MembershipType { get; set; }
+
+        
 
         [Required]
         [Display(Name = "Type of Organization")]
