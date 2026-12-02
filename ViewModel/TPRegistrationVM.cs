@@ -178,7 +178,9 @@ namespace TSSC.Unified.ViewModel
 
         public string? MembershipType { get; set; }
 
-        
+        [Required(ErrorMessage = "Select a membership plan.")]
+        [Display(Name = "Membership Plan")]
+        public int? MembershipFeePlanId { get; set; }
 
         [Required]
         [Display(Name = "Type of Organization")]

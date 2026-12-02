@@ -789,8 +789,16 @@
 
 		function showErrors(errors) {
 			tpForm.querySelectorAll('[data-valmsg-for]').forEach(s => s.textContent = '');
-			let list = tpForm.querySelector('[data-valmsg-summary] ul');
-			if (list) list.innerHTML = '';
+
+	const summary = tpForm.querySelector('[data-valmsg-summary]');
+	let list = summary?.querySelector('ul');
+	if (summary && !list) {
+		list = document.createElement('ul');
+		summary.appendChild(list);
+	}
+	if (list) list.innerHTML = '';
+	summary?.classList.remove('validation-summary-valid');
+	summary?.classList.add('validation-summary-errors');
 
 			let first = null;
 			for (const [key, msgs] of Object.entries(errors)) {

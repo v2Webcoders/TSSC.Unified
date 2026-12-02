@@ -214,9 +214,9 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     MembershipType = plan!.PlanName == "Platinum Industry"
                     ? "Platinum Industry Member"
                     : category + " Member",
-                    MembershipFeePlanId = plan.Id,
-                    MembershipFee = plan.Fee,
-                    MembershipDurationYears = plan.DurationYears,
+                    //MembershipFeePlanId = plan.Id,
+                    //MembershipFee = plan.Fee,
+                    //MembershipDurationYears = plan.DurationYears,
                     OrganizationName = model.OrganizationName,
                     OrganizationType = model.OrganizationType,
                     RegistrationNumber = model.RegistrationNumber,
