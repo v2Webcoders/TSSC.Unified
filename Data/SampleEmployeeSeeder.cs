@@ -57,17 +57,22 @@ namespace TSSC.Unified.Data
                 new("TrainingPartner", "Sunil Yadav", 30, 58),
                 new("RegionalOffice", "Abhishek Das", 24, 69),
                 new("AssessmentReviewer", "Shweta Iyer", 28, 55),
-                new("Employee", "Mohit Sharma", 25, 69)
+                new("Employee", "Mohit Sharma", 25, 69),
+
+                // New employees
+                new("Employee", "Sumit S Munjal", 29, 48),
+                new("Finance", "Richa Kumari", 25, 69),
+                new("VerticalHead", "Praveen Sirohi", 32, 47),
+                new("VerticalHead", "Surender Singh", 25, 50),
+                new("VerticalHead", "Gaurav Sharma", 27, 47)
             };
 
-            // Validate existing Identity roles
+            // Validate Identity roles
             foreach (var item in employees)
             {
                 if (!await _roleManager.RoleExistsAsync(item.Role))
-                {
                     throw new Exception(
                         $"Identity role '{item.Role}' does not exist.");
-                }
             }
 
             // Validate departments
@@ -75,9 +80,7 @@ namespace TSSC.Unified.Data
             {
                 if (!await _context.Department.AnyAsync(
                     x => x.DepartmentId == id))
-                {
                     throw new Exception($"Department ID {id} not found.");
-                }
             }
 
             // Validate designations
@@ -85,39 +88,52 @@ namespace TSSC.Unified.Data
             {
                 if (!await _context.Designation.AnyAsync(
                     x => x.DesignationId == id))
-                {
                     throw new Exception($"Designation ID {id} not found.");
-                }
             }
 
             // Create CEO first
             var ceoData = employees.Single(x => x.Role == "CEO");
 
             var ceo = await CreateEmployee(
-                ceoData,
-                10,
-                null);
+                ceoData, 10, null);
 
-            // Create HR and assign CEO as reporting manager
+            // Create HR reporting to CEO
             var hrData = employees.Single(x => x.Role == "HR");
 
             var hr = await CreateEmployee(
-                hrData,
-                19,
-                ceo.EmployeeId);
+                hrData, 19, ceo.EmployeeId);
+
+            // Create Praveen first, reporting to HR
+            var praveenData = employees.Single(
+                x => x.Name == "Praveen Sirohi");
+
+            var praveen = await CreateEmployee(
+                praveenData, 26, hr.EmployeeId);
 
             // Create remaining employees
             for (int i = 0; i < employees.Count; i++)
             {
                 var item = employees[i];
 
-                if (item.Role == "CEO" || item.Role == "HR")
+                if (item.Role == "CEO" ||
+                    item.Role == "HR" ||
+                    item.Name == "Praveen Sirohi")
                     continue;
+
+                int? managerId = item.Name switch
+                {
+                    "Richa Kumari" => praveen.EmployeeId,
+
+                    "Surender Singh" => ceo.EmployeeId,
+                    "Gaurav Sharma" => ceo.EmployeeId,
+
+                    _ => hr.EmployeeId
+                };
 
                 await CreateEmployee(
                     item,
                     i + 1,
-                    hr.EmployeeId);
+                    managerId);
             }
         }
 
@@ -126,12 +142,12 @@ namespace TSSC.Unified.Data
             int sequence,
             int? reportingManagerId)
         {
+            // Unique email for every employee
             string email =
-                $"subodh+{item.Role.ToLowerInvariant()}@v2web.in";
+                $"subodh+{item.Name.ToLowerInvariant().Replace(" ", ".")}@v2web.in";
 
             string employeeCode = $"ROLE{sequence:000}";
 
-            // Find existing Identity user
             var user = await _userManager.FindByEmailAsync(email);
 
             if (user == null)
@@ -147,52 +163,49 @@ namespace TSSC.Unified.Data
                     user, Password);
 
                 if (!result.Succeeded)
-                {
                     throw new Exception(string.Join(", ",
                         result.Errors.Select(x => x.Description)));
-                }
             }
 
-            // Assign existing role
             if (!await _userManager.IsInRoleAsync(user, item.Role))
             {
                 var roleResult = await _userManager.AddToRoleAsync(
                     user, item.Role);
 
                 if (!roleResult.Succeeded)
-                {
                     throw new Exception(string.Join(", ",
                         roleResult.Errors.Select(x => x.Description)));
-                }
             }
 
-            // Check existing employee record
             var employee = await _context.Employee
                 .FirstOrDefaultAsync(x =>
                     x.ApplicationUserId == user.Id);
 
             if (employee != null)
-                return employee;
-
-            // Avoid duplicate employee codes
-            if (await _context.Employee.AnyAsync(
-                x => x.EmployeeCode == employeeCode))
             {
-                throw new Exception(
-                    $"Employee code {employeeCode} already exists.");
+                // Keep reporting manager aligned with the seeder
+                if (employee.ReportingManagerId != reportingManagerId)
+                {
+                    employee.ReportingManagerId = reportingManagerId;
+                    await _context.SaveChangesAsync();
+                }
+
+                return employee;
             }
 
-            // Split full name
+            if (await _context.Employee.AnyAsync(
+                x => x.EmployeeCode == employeeCode))
+                throw new Exception(
+                    $"Employee code {employeeCode} already exists.");
+
             var nameParts = item.Name.Split(
-                ' ',
-                2,
-                StringSplitOptions.RemoveEmptyEntries);
+                ' ', 2, StringSplitOptions.RemoveEmptyEntries);
 
             employee = new Employee
             {
                 ApplicationUserId = user.Id,
-
                 EmployeeCode = employeeCode,
+
                 FirstName = nameParts[0],
                 LastName = nameParts.Length > 1
                     ? nameParts[1]

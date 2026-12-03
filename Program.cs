@@ -96,6 +96,13 @@ var app = builder.Build();
 //{
 //    var seeder = scope.ServiceProvider
 //        .GetRequiredService<SampleEmployeeSeeder>();
+//    await seeder.SeedAsync();
+//}
+
+//using (var scope = app.Services.CreateScope())
+//{
+//    var seeder = scope.ServiceProvider
+//        .GetRequiredService<SampleEmployeeSeeder>();
 
 //    await seeder.SeedAsync();
 //}
