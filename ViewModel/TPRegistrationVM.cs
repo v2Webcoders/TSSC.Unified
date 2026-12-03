@@ -161,7 +161,25 @@ namespace TSSC.Unified.ViewModel
             ErrorMessage = "You must accept the declaration before submitting.")]
         public bool DeclarationAccepted { get; set; }
 
-        
+        [Required(ErrorMessage = "Financial document for Financial Year 1 is required.")]
+        public IFormFile? FinancialDocumentFY1 { get; set; }
+
+        [Required(ErrorMessage = "Financial document for Financial Year 2 is required.")]
+        public IFormFile? FinancialDocumentFY2 { get; set; }
+
+        [Required(ErrorMessage = "Financial document for Financial Year 3 is required.")]
+        public IFormFile? FinancialDocumentFY3 { get; set; }
+
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        [StringLength(150)]
+        [Display(Name = "Owner Email ID")]
+        public string? OwnerEmail { get; set; }
+
+        [RegularExpression(@"^[6-9]\d{9}$", ErrorMessage = "Enter a valid 10-digit mobile number.")]
+        [Display(Name = "Owner Contact Number")]
+        public string? OwnerContactNumber { get; set; }
+
+
     }
 
     public class TPRegistrationEditVM
@@ -429,5 +447,8 @@ namespace TSSC.Unified.ViewModel
 
         // Workflow
         public string? CurrentStage { get; set; }
+
+        public string? AffiliationsVerify_Status { get; set; }
+        public DateTime? AffiliationsVerify_Date { get; set; }
     }
 }

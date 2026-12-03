@@ -144,16 +144,18 @@ namespace TSSC.Unified.Areas.TP.Controllers
             const long maxPdfSize = 2 * 1024 * 1024; // 2 MB
 
             var uploadedFiles = new (IFormFile? File, string FieldName, string Label)[]
-            {
-        (model.FinancialDocuments, nameof(model.FinancialDocuments), "Financial Documents"),
-        (model.RegistrationCertificate, nameof(model.RegistrationCertificate), "Registration Certificate"),
-        (model.PANCardCopy, nameof(model.PANCardCopy), "PAN Card Copy"),
-        (model.GSTCertificate, nameof(model.GSTCertificate), "GST Certificate"),
-        (model.AddressProof, nameof(model.AddressProof), "Address Proof"),
-        (model.CancelledCheque, nameof(model.CancelledCheque), "Cancelled Cheque"),
-        (model.UndertakingDocument, nameof(model.UndertakingDocument), "Undertaking"),
-        (model.AuthorizedPersonIdProof, nameof(model.AuthorizedPersonIdProof), "Authorized Person ID Proof")
-            };
+{
+    (model.FinancialDocumentFY1,    nameof(model.FinancialDocumentFY1),    "Financial Document FY1"),
+    (model.FinancialDocumentFY2,    nameof(model.FinancialDocumentFY2),    "Financial Document FY2"),
+    (model.FinancialDocumentFY3,    nameof(model.FinancialDocumentFY3),    "Financial Document FY3"),
+    (model.RegistrationCertificate, nameof(model.RegistrationCertificate), "Registration Certificate"),
+    (model.PANCardCopy,             nameof(model.PANCardCopy),             "PAN Card Copy"),
+    (model.GSTCertificate,          nameof(model.GSTCertificate),          "GST Certificate"),
+    (model.AddressProof,            nameof(model.AddressProof),            "Address Proof"),
+    (model.CancelledCheque,         nameof(model.CancelledCheque),         "Cancelled Cheque"),
+    (model.UndertakingDocument,     nameof(model.UndertakingDocument),     "Undertaking"),
+    (model.AuthorizedPersonIdProof, nameof(model.AuthorizedPersonIdProof), "Authorized Person ID Proof")
+};
 
             foreach (var (file, fieldName, label) in uploadedFiles)
             {
@@ -209,14 +211,19 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
             try
             {
+                var firstStage = await _context.TPWorkflowApprovers
+    .Where(x => x.IsActive)
+    .OrderBy(x => x.SequenceNo)
+    .Select(x => x.StageCode)
+    .FirstAsync();
                 application = new TPRegistration
                 {
                     MembershipType = plan!.PlanName == "Platinum Industry"
                     ? "Platinum Industry Member"
                     : category + " Member",
-                    //MembershipFeePlanId = plan.Id,
-                    //MembershipFee = plan.Fee,
-                    //MembershipDurationYears = plan.DurationYears,
+                    MembershipFeePlanId = plan.Id,
+                    MembershipFee = plan.Fee,
+                    MembershipDurationYears = plan.DurationYears,
                     OrganizationName = model.OrganizationName,
                     OrganizationType = model.OrganizationType,
                     RegistrationNumber = model.RegistrationNumber,
@@ -265,7 +272,9 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
                     Status = "Submitted",
                     OverallApprovalStatus = "In_Progress",
-                    CurrentStage = "REGIONAL",
+                    CurrentStage = firstStage,
+                    OwnerEmail = string.IsNullOrWhiteSpace(model.OwnerEmail) ? null : model.OwnerEmail.Trim(),
+                    OwnerContactNumber = string.IsNullOrWhiteSpace(model.OwnerContactNumber) ? null : model.OwnerContactNumber.Trim(),
 
                     CreatedOn = DateTime.UtcNow
                 };

@@ -169,7 +169,6 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
 
         //    return View(query);
         //}
-
         public async Task<IActionResult> Index(string tab = "pending")
         {
             var user = await _userManager.GetUserAsync(User);
@@ -202,121 +201,89 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
 
             if (tab == "pending")
             {
+                // Regional is special: only registrations assigned to this user
                 bool hasRegional = assignedStageCodes.Contains("REGIONAL");
-                bool hasAffil = assignedStageCodes.Contains("AFFILIATIONS");
-                bool hasFinance = assignedStageCodes.Contains("FINANCE");
-                bool hasVertical = assignedStageCodes.Contains("VERTICAL_HEAD");
-                bool hasSenior1 = assignedStageCodes.Contains("SENIOR_REVIEWER_1");
-                bool hasSenior2 = assignedStageCodes.Contains("SENIOR_REVIEWER_2");
-                bool hasCeo = assignedStageCodes.Contains("CEO");
-                bool hasPayment = assignedStageCodes.Contains("PAYMENT_PROCESS");
-                bool hasFinCert = assignedStageCodes.Contains("FINANCE_CERTIFICATE");
-                bool hasCertIssue = assignedStageCodes.Contains("CERTIFICATE_ISSUANCE");
+                var otherStages = assignedStageCodes.Where(c => c != "REGIONAL").ToList();
 
                 query = query.Where(x =>
                     x.OverallApprovalStatus != "Approved" &&
                     x.OverallApprovalStatus != "Rejected" &&
                     (
-                        (hasRegional && x.CurrentStage == "REGIONAL") ||
-                        (hasAffil && x.CurrentStage == "AFFILIATIONS") ||
-                        (hasFinance && x.CurrentStage == "FINANCE") ||
-                        (hasVertical && x.CurrentStage == "VERTICAL_HEAD") ||
-                        (hasSenior1 && x.CurrentStage == "SENIOR_REVIEWER_1") ||
-                        (hasSenior2 && x.CurrentStage == "SENIOR_REVIEWER_2") ||
-                        (hasCeo && x.CurrentStage == "CEO") ||
-                        (hasPayment && x.CurrentStage == "PAYMENT_PROCESS") ||
-                        (hasFinCert && x.CurrentStage == "FINANCE_CERTIFICATE") ||
-                        (hasCertIssue && x.CurrentStage == "CERTIFICATE_ISSUANCE")
+                        (x.CurrentStage != null && otherStages.Contains(x.CurrentStage)) ||
+                        (hasRegional && x.CurrentStage == "REGIONAL"
+                            && x.AssignedRegionalUserId == userId)
                     ));
             }
             else
             {
                 var status = tab == "approved" ? "Approved" : "Rejected";
 
+                bool hasAffilAssign = assignedStageCodes.Contains("AFFILIATIONS_ASSIGN");
                 bool hasRegional = assignedStageCodes.Contains("REGIONAL");
-                bool hasAffil = assignedStageCodes.Contains("AFFILIATIONS");
                 bool hasFinance = assignedStageCodes.Contains("FINANCE");
                 bool hasVertical = assignedStageCodes.Contains("VERTICAL_HEAD");
                 bool hasSenior1 = assignedStageCodes.Contains("SENIOR_REVIEWER_1");
                 bool hasSenior2 = assignedStageCodes.Contains("SENIOR_REVIEWER_2");
                 bool hasCeo = assignedStageCodes.Contains("CEO");
-                bool hasPayment = assignedStageCodes.Contains("PAYMENT_PROCESS");
                 bool hasFinCert = assignedStageCodes.Contains("FINANCE_CERTIFICATE");
+                bool hasAffilVerify = assignedStageCodes.Contains("AFFILIATIONS_VERIFY");
                 bool hasCertIssue = assignedStageCodes.Contains("CERTIFICATE_ISSUANCE");
 
                 query = query.Where(x =>
+                    (hasAffilAssign && x.Affiliations_Status == status) ||
                     (hasRegional && x.Regional_Head_Status == status) ||
-                    (hasAffil && x.Affiliations_Status == status) ||
                     (hasFinance && x.Finance_Status == status) ||
                     (hasVertical && x.Vertical_Head_Status == status) ||
                     (hasSenior1 && x.SeniorReviewer1_Status == status) ||
                     (hasSenior2 && x.SeniorReviewer2_Status == status) ||
                     (hasCeo && x.CEO_Status == status) ||
-                    (hasPayment && x.PaymentProcess_Status == status) ||
                     (hasFinCert && x.FinanceCertificate_Status == status) ||
+                    (hasAffilVerify && x.AffiliationsVerify_Status == status) ||
                     (hasCertIssue && x.CertificateIssuance_Status == status));
             }
 
-            //var registrations = await query
-            //    .OrderByDescending(x => x.CreatedOn)
-            //    .ToListAsync();
-
-            //ViewBag.CurrentTab = tab;
-            //return View(registrations);
-
             var registrations = await query
-    .AsNoTracking()
-    .OrderByDescending(x => x.CreatedOn)
-    .Select(x => new TPRegistrationListVM
-    {
-        Id = x.Id,
+                .AsNoTracking()
+                .OrderByDescending(x => x.CreatedOn)
+                .Select(x => new TPRegistrationListVM
+                {
+                    Id = x.Id,
+                    OrganizationName = x.OrganizationName,
+                    OrganizationType = x.OrganizationType,
+                    RegistrationNumber = x.RegistrationNumber,
+                    AuthorizedSignatoryName = x.AuthorizedSignatoryName,
+                    Designation = x.Designation,
+                    Email = x.Email,
+                    MobileNumber = x.MobileNumber,
+                    CreatedOn = x.CreatedOn,
+                    Status = x.Status,
 
-        OrganizationName = x.OrganizationName,
-        OrganizationType = x.OrganizationType,
-        RegistrationNumber = x.RegistrationNumber,
+                    Affiliations_Status = x.Affiliations_Status,
+                    Affiliations_Date = x.Affiliations_Date,
+                    Regional_Head_Status = x.Regional_Head_Status,
+                    Regional_Head_Date = x.Regional_Head_Date,
+                    Finance_Status = x.Finance_Status,
+                    Finance_Date = x.Finance_Date,
+                    Vertical_Head_Status = x.Vertical_Head_Status,
+                    Vertical_Head_Date = x.Vertical_Head_Date,
+                    SeniorReviewer1_Status = x.SeniorReviewer1_Status,
+                    SeniorReviewer1_Date = x.SeniorReviewer1_Date,
+                    SeniorReviewer2_Status = x.SeniorReviewer2_Status,
+                    SeniorReviewer2_Date = x.SeniorReviewer2_Date,
+                    CEO_Status = x.CEO_Status,
+                    CEO_Date = x.CEO_Date,
+                    PaymentProcess_Status = x.PaymentProcess_Status,
+                    PaymentProcess_Date = x.PaymentProcess_Date,
+                    FinanceCertificate_Status = x.FinanceCertificate_Status,
+                    FinanceCertificate_Date = x.FinanceCertificate_Date,
+                    AffiliationsVerify_Status = x.AffiliationsVerify_Status,
+                    AffiliationsVerify_Date = x.AffiliationsVerify_Date,
+                    CertificateIssuance_Status = x.CertificateIssuance_Status,
+                    CertificateIssuance_Date = x.CertificateIssuance_Date,
 
-        AuthorizedSignatoryName = x.AuthorizedSignatoryName,
-        Designation = x.Designation,
-
-        Email = x.Email,
-        MobileNumber = x.MobileNumber,
-        CreatedOn = x.CreatedOn,
-
-        Status= x.Status,   
-
-        Regional_Head_Status = x.Regional_Head_Status,
-        Regional_Head_Date = x.Regional_Head_Date,
-
-        Affiliations_Status = x.Affiliations_Status,
-        Affiliations_Date = x.Affiliations_Date,
-
-        Finance_Status = x.Finance_Status,
-        Finance_Date = x.Finance_Date,
-
-        Vertical_Head_Status = x.Vertical_Head_Status,
-        Vertical_Head_Date = x.Vertical_Head_Date,
-
-        SeniorReviewer1_Status = x.SeniorReviewer1_Status,
-        SeniorReviewer1_Date = x.SeniorReviewer1_Date,
-
-        SeniorReviewer2_Status = x.SeniorReviewer2_Status,
-        SeniorReviewer2_Date = x.SeniorReviewer2_Date,
-
-        CEO_Status = x.CEO_Status,
-        CEO_Date = x.CEO_Date,
-
-        PaymentProcess_Status = x.PaymentProcess_Status,
-        PaymentProcess_Date = x.PaymentProcess_Date,
-
-        FinanceCertificate_Status = x.FinanceCertificate_Status,
-        FinanceCertificate_Date = x.FinanceCertificate_Date,
-
-        CertificateIssuance_Status = x.CertificateIssuance_Status,
-        CertificateIssuance_Date = x.CertificateIssuance_Date,
-
-        CurrentStage = x.CurrentStage
-    })
-    .ToListAsync();
+                    CurrentStage = x.CurrentStage
+                })
+                .ToListAsync();
 
             ViewBag.CurrentTab = tab;
             return View(registrations);
