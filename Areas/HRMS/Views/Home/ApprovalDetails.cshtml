@@ -3,6 +3,8 @@
 @{
 	Layout = "~/Areas/HRMS/Views/Shared/_Layout.cshtml";
 	ViewData["Title"] = "HRMS DASHBOARD";
+    var decideAction = (ViewBag.DecideAction as string) ?? "DecideApproval";
+    var backAction = (ViewBag.BackAction as string) ?? "CEODashboard";
 }
 
 
@@ -20,10 +22,9 @@
             </div>
         </div>
         <div class="nk-block-head-content">
-            <a asp-action="CEODashboard"
-               class="btn btn-outline-light">
-                Back to Dashboard
-            </a>
+                    <a asp-action="@backAction" class="btn btn-outline-light">
+                        Back to Dashboard
+                    </a>
         </div>
     </div>
 </div>

@@ -1863,9 +1863,7 @@ namespace QUIZAPP.Areas.HRMS.Controllers
 
             var vm = await _shSvc.GetDetailsAsync(header, shId.Value);
 
-            ViewBag.DecideAction = "StandardsHeadDecide";
-            ViewBag.BackAction = "StandardsHeadDashboard";
-            return View("ApprovalDetails", vm);   // reuse the CEO details view
+            return View(vm);   // uses Areas/HRMS/Views/Home/StandardsHeadApprovalDetails.cshtml
         }
 
         [Authorize(Roles = "StandardsTeam")]
@@ -1879,8 +1877,13 @@ namespace QUIZAPP.Areas.HRMS.Controllers
 
             var (ok, message) = await _shSvc.DecideAsync(input, shId.Value);
 
-            TempData[ok ? "Success" : "Error"] = message;   // match whatever your CEO flow uses
-            return RedirectToAction("StandardsHeadDashboard");
+            TempData[ok ? "success" : "error"] = message;
+
+            if (ok)
+                return RedirectToAction(nameof(StandardsHeadDashboard));
+
+            return RedirectToAction(nameof(StandardsHeadApprovalDetails),
+                new { source = input.Source, id = input.Id });
         }
     }
 }
