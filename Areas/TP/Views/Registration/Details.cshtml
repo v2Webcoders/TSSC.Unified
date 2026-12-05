@@ -10,21 +10,43 @@
 }
 
 <div class="nk-block-head">
-	<div class="nk-block-between">
-		<div class="nk-block-head-content">
-			<h3 class="nk-block-title page-title">
-				My Application
-			</h3>
+    <div class="nk-block-between">
+        <div class="nk-block-head-content">
+            <h3 class="nk-block-title page-title">
+                My Application
+            </h3>
 
-			<div class="nk-block-des text-soft">
-				<p>
-					Application ID: <strong>#@Model.Id</strong>
-				</p>
-			</div>
-		</div>
-	</div>
+            <div class="nk-block-des text-soft">
+                <p>
+                    Application ID: <strong>#@Model.Id</strong>
+                </p>
+            </div>
+        </div>
+
+        <div class="nk-block-head-content">
+            <div class="d-flex flex-wrap gap-2">
+                @if (Model.CertificateIssuance_Status == "Approved")
+                {
+                    <a asp-area="TP" asp-controller="Registration" asp-action="DownloadCertificate"
+                       asp-route-id="@Model.Id" class="btn btn-success">
+                        <em class="icon ni ni-file-pdf me-1"></em> Download Certificate
+                    </a>
+                    @if (Model.InvoiceId != null)
+                    {
+                        <a asp-area="TP" asp-controller="Registration" asp-action="DownloadInvoice"
+                           asp-route-id="@Model.Id" class="btn btn-outline-primary">
+                            <em class="icon ni ni-file-text me-1"></em> Download Invoice
+                        </a>
+                    }
+                }
+
+                
+            </div>
+        </div>
+    </div>
 </div>
 
+<div class="card card-bordered">
 <div class="card card-bordered">
 	<div class="card-inner">
 		<div class="row g-gs align-items-center">
@@ -397,285 +419,373 @@
    COMPACT APPROVAL TIMELINE - TP MY APPLICATION
    ========================================================= *@
 
+
 <div class="card card-bordered mt-3">
-	<div class="card-inner p-3">
+    <div class="card-inner p-3">
 
-		<div class="d-flex justify-content-between align-items-center mb-3">
-			<h5 class="title mb-0">
-				<em class="icon ni ni-check-circle me-1"></em>
-				Application Status
-			</h5>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="title mb-0">
+                <em class="icon ni ni-check-circle me-1"></em>
+                Application Status
+            </h5>
 
-			@if (Model.OverallApprovalStatus == "Approved")
-			{
-				<span class="badge bg-success">Completed</span>
-			}
-			else if (Model.OverallApprovalStatus == "Rejected")
-			{
-				<span class="badge bg-danger">Rejected</span>
-			}
-			else
-			{
-				<span class="badge bg-info">In Progress</span>
-			}
-		</div>
+            @if (Model.OverallApprovalStatus == "Rejected")
+            {
+                <span class="badge bg-danger">Rejected</span>
+            }
+            else if (Model.CertificateIssuance_Status == "Approved")
+            {
+                <span class="badge bg-success">Completed</span>
+            }
+            else if (Model.OverallApprovalStatus == "Approved")
+            {
+                <span class="badge bg-info">Approval Completed – Processing</span>
+            }
+            else
+            {
+                <span class="badge bg-info">In Progress</span>
+            }
+        </div>
 
-		@{
-			var stages = new[]
-			{
-		new {
-		Name = "Regional Head",
-		Code = "REGIONAL",
-		Status = Model.Regional_Head_Status,
-		Remarks = Model.Regional_Head_Remarks,
-		By = Model.Regional_Head_ApprovedBy,
-		Date = Model.Regional_Head_Date
-		},
-		new {
-		Name = "Affiliations",
-		Code = "AFFILIATIONS",
-		Status = Model.Affiliations_Status,
-		Remarks = Model.Affiliations_Remarks,
-		By = Model.Affiliations_ApprovedBy,
-		Date = Model.Affiliations_Date
-		},
-		new {
-		Name = "Finance",
-		Code = "FINANCE",
-		Status = Model.Finance_Status,
-		Remarks = Model.Finance_Remarks,
-		By = Model.Finance_ApprovedBy,
-		Date = Model.Finance_Date
-		},
-		new {
-		Name = "Vertical Head",
-		Code = "VERTICAL_HEAD",
-		Status = Model.Vertical_Head_Status,
-		Remarks = Model.Vertical_Head_Remarks,
-		By = Model.Vertical_Head_ApprovedBy,
-		Date = Model.Vertical_Head_Date
-		},
-		new {
-		Name = "Senior Reviewer 1",
-		Code = "SENIOR_REVIEWER_1",
-		Status = Model.SeniorReviewer1_Status,
-		Remarks = Model.SeniorReviewer1_Remarks,
-		By = Model.SeniorReviewer1_ApprovedBy,
-		Date = Model.SeniorReviewer1_Date
-		},
-		new {
-		Name = "Senior Reviewer 2",
-		Code = "SENIOR_REVIEWER_2",
-		Status = Model.SeniorReviewer2_Status,
-		Remarks = Model.SeniorReviewer2_Remarks,
-		By = Model.SeniorReviewer2_ApprovedBy,
-		Date = Model.SeniorReviewer2_Date
-		},
-		new {
-		Name = "CEO",
-		Code = "CEO",
-		Status = Model.CEO_Status,
-		Remarks = Model.CEO_Remarks,
-		By = Model.CEO_ApprovedBy,
-		Date = Model.CEO_Date
-		},
-		new {
-		Name = "Payment",
-		Code = "PAYMENT_PROCESS",
-		Status = Model.PaymentProcess_Status,
-		Remarks = Model.PaymentProcess_Remarks,
-		By = Model.PaymentProcess_ApprovedBy,
-		Date = Model.PaymentProcess_Date
-		},
-		new {
-		Name = "Certificate Issuance",
-		Code = "CERTIFICATE_ISSUANCE",
-		Status = Model.CertificateIssuance_Status,
-		Remarks = Model.CertificateIssuance_Remarks,
-		By = Model.CertificateIssuance_ApprovedBy,
-		Date = Model.CertificateIssuance_Date
-		}
-		};
-		}
+        @{
+            var stages = new[]
+            {
+        new {
+        Name = "Affiliations – Assign to Regional",
+        Code = "AFFILIATIONS_ASSIGN",
+        Status = Model.Affiliations_Status,
+        Remarks = Model.Affiliations_Remarks,
+        By = Model.Affiliations_ApprovedBy,
+        Date = Model.Affiliations_Date
+        },
+        new {
+        Name = "Regional Head",
+        Code = "REGIONAL",
+        Status = Model.Regional_Head_Status,
+        Remarks = Model.Regional_Head_Remarks,
+        By = Model.Regional_Head_ApprovedBy,
+        Date = Model.Regional_Head_Date
+        },
+        new {
+        Name = "Finance Head",
+        Code = "FINANCE",
+        Status = Model.Finance_Status,
+        Remarks = Model.Finance_Remarks,
+        By = Model.Finance_ApprovedBy,
+        Date = Model.Finance_Date
+        },
+        new {
+        Name = "Vertical Head",
+        Code = "VERTICAL_HEAD",
+        Status = Model.Vertical_Head_Status,
+        Remarks = Model.Vertical_Head_Remarks,
+        By = Model.Vertical_Head_ApprovedBy,
+        Date = Model.Vertical_Head_Date
+        },
+        new {
+        Name = "Senior Reviewer 1",
+        Code = "SENIOR_REVIEWER_1",
+        Status = Model.SeniorReviewer1_Status,
+        Remarks = Model.SeniorReviewer1_Remarks,
+        By = Model.SeniorReviewer1_ApprovedBy,
+        Date = Model.SeniorReviewer1_Date
+        },
+        new {
+        Name = "Senior Reviewer 2",
+        Code = "SENIOR_REVIEWER_2",
+        Status = Model.SeniorReviewer2_Status,
+        Remarks = Model.SeniorReviewer2_Remarks,
+        By = Model.SeniorReviewer2_ApprovedBy,
+        Date = Model.SeniorReviewer2_Date
+        },
+        new {
+        Name = "CEO",
+        Code = "CEO",
+        Status = Model.CEO_Status,
+        Remarks = Model.CEO_Remarks,
+        By = Model.CEO_ApprovedBy,
+        Date = Model.CEO_Date
+        },
+        new {
+        Name = "Payment by TP",
+        Code = "PAYMENT_PROCESS",
+        Status = Model.PaymentProcess_Status,
+        Remarks = Model.PaymentProcess_Remarks,
+        By = Model.PaymentProcess_ApprovedBy,
+        Date = Model.PaymentProcess_Date
+        },
+        new {
+        Name = "Finance – Payment Confirmation",
+        Code = "FINANCE_CERTIFICATE",
+        Status = Model.FinanceCertificate_Status,
+        Remarks = Model.FinanceCertificate_Remarks,
+        By = Model.FinanceCertificate_ApprovedBy,
+        Date = Model.FinanceCertificate_Date
+        },
+        new {
+        Name = "Affiliations – Verification",
+        Code = "AFFILIATIONS_VERIFY",
+        Status = Model.AffiliationsVerify_Status,
+        Remarks = Model.AffiliationsVerify_Remarks,
+        By = Model.AffiliationsVerify_ApprovedBy,
+        Date = Model.AffiliationsVerify_Date
+         }
+        // new {
+        // Name = "Certificate Issuance",
+        // Code = "CERTIFICATE_ISSUANCE",
+        // Status = Model.CertificateIssuance_Status,
+        // Remarks = Model.CertificateIssuance_Remarks,
+        // By = Model.CertificateIssuance_ApprovedBy,
+        // Date = Model.CertificateIssuance_Date
+        // }
+        };
+        }
 
-		@foreach (var stage in stages)
-		{
-			var isCurrent = Model.CurrentStage == stage.Code;
-			var isApproved = stage.Status == "Approved";
-			var isRejected = stage.Status == "Rejected";
-			var isPayment = stage.Code == "PAYMENT_PROCESS";
+        @foreach (var stage in stages)
+        {
+            var isCurrent = Model.CurrentStage == stage.Code;
+            var isPayment = stage.Code == "PAYMENT_PROCESS";
 
-			var badgeClass = isApproved
-			? "bg-success"
-			: isRejected
-			? "bg-danger"
-			: isCurrent
-			? "bg-warning text-dark"
-			: "bg-light text-dark";
+            var isApproved = string.Equals(
+            stage.Status, "Approved",
+            StringComparison.OrdinalIgnoreCase);
 
-			var badgeText = isApproved
-			? "Approved"
-			: isRejected
-			? "Rejected"
-			: isCurrent
-			? (isPayment ? "Payment Due" : "In Progress")
-			: "Pending";
+            var isRejected = string.Equals(
+            stage.Status, "Rejected",
+            StringComparison.OrdinalIgnoreCase);
 
-			<div class="border rounded p-2 mb-2">
-				<div class="d-flex justify-content-between align-items-center gap-2">
-					<div class="d-flex align-items-center gap-2">
-						@if (isApproved)
-						{
-							<em class="icon ni ni-check-circle text-success"></em>
-						}
-						else if (isRejected)
-						{
-							<em class="icon ni ni-cross-circle text-danger"></em>
-						}
-						else
-						{
-							<em class="icon ni ni-clock text-soft"></em>
-						}
+            var paidOnline = isPayment &&
+            string.Equals(Model.PayUStatus, "Success",
+            StringComparison.OrdinalIgnoreCase);
 
-						<span class="fw-medium">@stage.Name</span>
-					</div>
+            var payPending = isPayment &&
+            (string.Equals(Model.PayUStatus, "Pending",
+            StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(Model.PayUStatus, "Initiated",
+            StringComparison.OrdinalIgnoreCase));
 
-					<span class="badge @badgeClass">@badgeText</span>
-				</div>
+            var manualProofPending = isPayment &&
+            string.Equals(Model.PaymentProofStatus, "Pending",
+            StringComparison.OrdinalIgnoreCase);
 
+            var paymentVerified = isPayment &&
+            string.Equals(Model.FinanceCertificate_Status, "Approved",
+            StringComparison.OrdinalIgnoreCase);
 
-				@* Payment status information - no duplicate Pay Now button *@
+            var paymentRejected = isPayment &&
+            (string.Equals(Model.FinanceCertificate_Status, "Rejected",
+            StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(Model.PaymentProofStatus, "Rejected",
+            StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(Model.PayUStatus, "Failed",
+            StringComparison.OrdinalIgnoreCase));
 
-				@if (isPayment)
-				{
-					<div class="mt-2 pt-2 border-top">
+            var badgeClass = isApproved || paymentVerified
+            ? "bg-success"
+            : isRejected || paymentRejected
+            ? "bg-danger"
+            : paidOnline
+            ? "bg-info"
+            : manualProofPending || payPending || isCurrent
+            ? "bg-warning text-dark"
+            : "bg-light text-dark";
 
-						@if (isApproved)
-						{
-							<div class="text-success small">
-								<em class="icon ni ni-check-circle me-1"></em>
-								Payment verified successfully by Finance.
-							</div>
-						}
-						else if (isRejected)
-						{
-							<div class="text-danger small">
-								<em class="icon ni ni-cross-circle me-1"></em>
-								Payment verification was rejected. Please contact support.
-							</div>
-						}
-						else if (Model.PaymentProofStatus == "Pending")
-						{
-							<div class="text-warning small">
-								<em class="icon ni ni-clock me-1"></em>
-								Payment proof uploaded successfully. Awaiting Finance verification.
-							</div>
+            var badgeText = isApproved
+            ? "Approved"
+            : isRejected
+            ? "Rejected"
+            : paymentVerified
+            ? "Payment Verified"
+            : paymentRejected
+            ? "Payment Rejected"
+            : paidOnline
+            ? "Paid – Awaiting Finance"
+            : manualProofPending
+            ? "Proof Submitted"
+            : payPending
+            ? "Processing"
+            : isCurrent
+            ? (isPayment ? "Payment Due" : "Action in Progress")
+            : "Pending";
 
-							@if (!string.IsNullOrWhiteSpace(Model.PaymentTransactionId))
-							{
-								<div class="small mt-1">
-									<strong>Transaction ID / UTR:</strong>
-									@Model.PaymentTransactionId
-								</div>
-							}
+            <div class="border rounded p-2 mb-2">
 
-							@if (Model.PaymentProofSubmittedOn.HasValue)
-							{
-								<div class="text-soft small mt-1">
-									<strong>Submitted on:</strong>
-									@Model.PaymentProofSubmittedOn.Value.ToString("dd-MMM-yyyy hh:mm tt")
-								</div>
-							}
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        @if (isApproved || paymentVerified || paidOnline)
+                        {
+                            <em class="icon ni ni-check-circle text-success"></em>
+                        }
+                        else if (isRejected || paymentRejected)
+                        {
+                            <em class="icon ni ni-cross-circle text-danger"></em>
+                        }
+                        else
+                        {
+                            <em class="icon ni ni-clock text-soft"></em>
+                        }
 
-							<div class="mt-2">
-								<a asp-area="TP"
-								   asp-controller="Registration"
-								   asp-action="ViewPaymentProof"
-								   asp-route-id="@Model.Id"
-								   target="_blank"
-								   rel="noopener"
-								   class="btn btn-outline-primary btn-sm">
-									<em class="icon ni ni-eye me-1"></em>
-									View Uploaded Proof
-								</a>
-							</div>
-						}
-						else if (Model.PaymentProofStatus == "Rejected")
-						{
-							<div class="text-danger small">
-								<em class="icon ni ni-alert-circle me-1"></em>
-								Payment proof was rejected. Please resubmit the proof.
-							</div>
+                        <span class="fw-medium">@stage.Name</span>
+                    </div>
 
-							<a asp-area="TP"
-							   asp-controller="Registration"
-							   asp-action="PayNow"
-							   asp-route-id="@Model.Id"
-							   class="btn btn-outline-primary btn-sm mt-2">
-								<em class="icon ni ni-upload me-1"></em>
-								Resubmit Payment Proof
-							</a>
-						}
-						else if (isCurrent && Model.OverallApprovalStatus != "Rejected")
-						{
-							<div class="text-warning small">
-								<em class="icon ni ni-info me-1"></em>
-								Payment is pending. Use the Pay Now button at the top
-								of this page to make payment and submit your proof.
-							</div>
-						}
-						else
-						{
-							<div class="text-soft small">
-								<em class="icon ni ni-clock me-1"></em>
-								Payment has not yet been initiated.
-							</div>
-						}
+                    <span class="badge @badgeClass">@badgeText</span>
+                </div>
 
-					</div>
-				}
+                @* Payment stage details *@
 
+                @if (isPayment)
+                {
+                    <div class="mt-2 pt-2 border-top">
 
-				@if (!string.IsNullOrWhiteSpace(stage.Remarks) ||
-						!string.IsNullOrWhiteSpace(stage.By) ||
-						stage.Date.HasValue)
-				{
-					<details class="mt-2">
-						<summary class="text-soft small" style="cursor:pointer">
-							View details
-						</summary>
+                        @if (paymentVerified)
+                        {
+                            <div class="text-success small">
+                                <em class="icon ni ni-check-circle me-1"></em>
+                                Payment verified successfully by Finance.
+                            </div>
+                        }
+                        else if (paymentRejected)
+                        {
+                            <div class="text-danger small">
+                                <em class="icon ni ni-alert-circle me-1"></em>
+                                Payment verification was rejected. Please contact support or resubmit as applicable.
+                            </div>
+                        }
+                        else if (paidOnline)
+                        {
+                            <div class="text-success small">
+                                <em class="icon ni ni-check-circle me-1"></em>
+                                Online payment received successfully. Awaiting Finance verification.
+                            </div>
 
-						<div class="bg-light rounded p-2 mt-2">
-							@if (!string.IsNullOrWhiteSpace(stage.Remarks))
-							{
-								<div class="mb-2">
-									<small class="text-soft d-block">Remarks</small>
-									<span>@stage.Remarks</span>
-								</div>
-							}
+                            <div class="row g-2 mt-1 small">
+                                <div class="col-md-3">
+                                    <span class="text-soft d-block">Amount</span>
+                                    <strong>
+                                        ₹@Model.MembershipFee?.ToString(
+                                                "N0",
+                                                new System.Globalization.CultureInfo("en-IN"))
+                                    </strong>
+                                </div>
 
-							@if (!string.IsNullOrWhiteSpace(stage.By))
-							{
-								<div class="mb-1">
-									<small class="text-soft">Reviewed by: </small>
-									<span>@stage.By</span>
-								</div>
-							}
+                                <div class="col-md-3">
+                                    <span class="text-soft d-block">PayU Transaction ID</span>
+                                    <strong>@(Model.PayUTransactionId ?? "—")</strong>
+                                </div>
 
-							@if (stage.Date.HasValue)
-							{
-								<div>
-									<small class="text-soft">Date: </small>
-									<span>@stage.Date.Value.ToString("dd MMM yyyy, hh:mm tt")</span>
-								</div>
-							}
-						</div>
-					</details>
-				}
-			</div>
-		}
+                                <div class="col-md-3">
+                                    <span class="text-soft d-block">PayU Reference ID</span>
+                                    <strong>@(Model.PayUReferenceId ?? "—")</strong>
+                                </div>
 
-	</div>
+                                <div class="col-md-3">
+                                    <span class="text-soft d-block">Payment Date</span>
+                                    <strong>
+                                        @(Model.PaymentProcess_Date?.ToString("dd MMM yyyy, hh:mm tt") ?? "—")
+                                    </strong>
+                                </div>
+                            </div>
+                        }
+                        else if (manualProofPending)
+                        {
+                            <div class="text-warning small">
+                                <em class="icon ni ni-clock me-1"></em>
+                                Payment proof submitted successfully. Awaiting Finance verification.
+                            </div>
+
+                            <div class="row g-2 mt-1 small">
+                                <div class="col-md-6">
+                                    <span class="text-soft d-block">Transaction ID / UTR</span>
+                                    <strong>@(Model.PaymentTransactionId ?? "—")</strong>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <span class="text-soft d-block">Submitted On</span>
+                                    <strong>
+                                        @(Model.PaymentProofSubmittedOn?.ToString("dd MMM yyyy, hh:mm tt") ?? "—")
+                                    </strong>
+                                </div>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(Model.PaymentProofFileName))
+                            {
+                                <div class="mt-2">
+                                    <a asp-area="TP"
+                                       asp-controller="Registration"
+                                       asp-action="ViewPaymentProof"
+                                       asp-route-id="@Model.Id"
+                                       target="_blank"
+                                       rel="noopener"
+                                       class="btn btn-outline-primary btn-sm">
+                                        <em class="icon ni ni-eye me-1"></em>
+                                        View Uploaded Proof
+                                    </a>
+                                </div>
+                            }
+                        }
+                        else if (payPending)
+                        {
+                            <div class="text-warning small">
+                                <em class="icon ni ni-clock me-1"></em>
+                                Your online payment is being processed.
+                                <a asp-area="TP"
+                                   asp-controller="Registration"
+                                   asp-action="PaymentResult"
+                                   asp-route-id="@Model.Id">
+                                    Check status
+                                </a>
+                            </div>
+                        }
+                        else if (isCurrent && Model.OverallApprovalStatus != "Rejected")
+                        {
+                            <div class="text-warning small">
+                                <em class="icon ni ni-info me-1"></em>
+                                Payment is due. Please use the Pay Now option above to make payment or upload payment proof.
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-soft small">
+                                <em class="icon ni ni-clock me-1"></em>
+                                Payment has not yet been initiated.
+                            </div>
+                        }
+                    </div>
+                }
+
+                @* Stage remarks and approval details *@
+
+                @if ((isRejected && !string.IsNullOrWhiteSpace(stage.Remarks)) || stage.Date.HasValue)
+                {
+                    <details class="mt-2">
+                        <summary class="text-soft small" style="cursor:pointer">
+                            View details
+                        </summary>
+
+                        <div class="bg-light rounded p-2 mt-2">
+                            @if (isRejected && !string.IsNullOrWhiteSpace(stage.Remarks))
+                            {
+                                <div class="mb-2">
+                                    <small class="text-soft d-block">Reason</small>
+                                    <span>@stage.Remarks</span>
+                                </div>
+                            }
+
+                            @if (stage.Date.HasValue)
+                            {
+                                <div>
+                                    <small class="text-soft">Date: </small>
+                                    <span>@stage.Date.Value.ToString("dd MMM yyyy, hh:mm tt")</span>
+                                </div>
+                            }
+                        </div>
+                    </details>
+                }
+            </div>
+        }
+
+    </div>
 </div>
+
 
 

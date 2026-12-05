@@ -10,6 +10,8 @@ using TSSC.Unified.Models;
 using TSSC.Unified.ViewModel;
 using System.IO.Compression;
 using ClosedXML.Excel;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using TSSC.Unified.Services;
 
 namespace TSSC.Unified.Areas.HRMS.Controllers.TP
 {
@@ -19,14 +21,17 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
         private readonly AppdbContext _context;
         private readonly UserManager<AppUser> _userManager;
         private readonly IWebHostEnvironment _environment;
+        private readonly ITPNotifier _tpNotifier;
         public TPRegistrationController(
         AppdbContext context,
         UserManager<AppUser> userManager,
-        IWebHostEnvironment environment)
+        IWebHostEnvironment environment,
+        ITPNotifier tpNotifier)
         {
             _context = context;
             _userManager = userManager;
             _environment = environment;
+            _tpNotifier = tpNotifier;
         }
 
         //public async Task<IActionResult> Index(string tab = "pending")
@@ -169,7 +174,6 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
 
         //    return View(query);
         //}
-
         public async Task<IActionResult> Index(string tab = "pending")
         {
             var user = await _userManager.GetUserAsync(User);
@@ -195,6 +199,13 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
                 .Distinct()
                 .ToList();
 
+            // An employee who has been assigned any registration acts as Regional approver
+            bool hasAnyAssignment = await _context.TPRegistrations
+                .AnyAsync(x => x.AssignedRegionalUserId == userId);
+
+            if (hasAnyAssignment && !assignedStageCodes.Contains("REGIONAL"))
+                assignedStageCodes.Add("REGIONAL");
+
             if (!assignedStageCodes.Any())
                 return Forbid();
 
@@ -202,67 +213,45 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
 
             if (tab == "pending")
             {
+                // Regional is special: only registrations assigned to this user
                 bool hasRegional = assignedStageCodes.Contains("REGIONAL");
-                bool hasAffil = assignedStageCodes.Contains("AFFILIATIONS");
-                bool hasFinance = assignedStageCodes.Contains("FINANCE");
-                bool hasVertical = assignedStageCodes.Contains("VERTICAL_HEAD");
-                bool hasSenior1 = assignedStageCodes.Contains("SENIOR_REVIEWER_1");
-                bool hasSenior2 = assignedStageCodes.Contains("SENIOR_REVIEWER_2");
-                bool hasCeo = assignedStageCodes.Contains("CEO");
-                bool hasPayment = assignedStageCodes.Contains("PAYMENT_PROCESS");
-                bool hasFinCert = assignedStageCodes.Contains("FINANCE_CERTIFICATE");
-                bool hasCertIssue = assignedStageCodes.Contains("CERTIFICATE_ISSUANCE");
+                var otherStages = assignedStageCodes.Where(c => c != "REGIONAL").ToList();
 
                 query = query.Where(x =>
                     x.OverallApprovalStatus != "Approved" &&
                     x.OverallApprovalStatus != "Rejected" &&
                     (
-                        (hasRegional && x.CurrentStage == "REGIONAL") ||
-                        (hasAffil && x.CurrentStage == "AFFILIATIONS") ||
-                        (hasFinance && x.CurrentStage == "FINANCE") ||
-                        (hasVertical && x.CurrentStage == "VERTICAL_HEAD") ||
-                        (hasSenior1 && x.CurrentStage == "SENIOR_REVIEWER_1") ||
-                        (hasSenior2 && x.CurrentStage == "SENIOR_REVIEWER_2") ||
-                        (hasCeo && x.CurrentStage == "CEO") ||
-                        (hasPayment && x.CurrentStage == "PAYMENT_PROCESS") ||
-                        (hasFinCert && x.CurrentStage == "FINANCE_CERTIFICATE") ||
-                        (hasCertIssue && x.CurrentStage == "CERTIFICATE_ISSUANCE")
+                        (x.CurrentStage != null && otherStages.Contains(x.CurrentStage)) ||
+                        (hasRegional && x.CurrentStage == "REGIONAL"
+                            && x.AssignedRegionalUserId == userId)
                     ));
             }
             else
             {
                 var status = tab == "approved" ? "Approved" : "Rejected";
 
+                bool hasAffilAssign = assignedStageCodes.Contains("AFFILIATIONS_ASSIGN");
                 bool hasRegional = assignedStageCodes.Contains("REGIONAL");
-                bool hasAffil = assignedStageCodes.Contains("AFFILIATIONS");
                 bool hasFinance = assignedStageCodes.Contains("FINANCE");
                 bool hasVertical = assignedStageCodes.Contains("VERTICAL_HEAD");
                 bool hasSenior1 = assignedStageCodes.Contains("SENIOR_REVIEWER_1");
                 bool hasSenior2 = assignedStageCodes.Contains("SENIOR_REVIEWER_2");
                 bool hasCeo = assignedStageCodes.Contains("CEO");
-                bool hasPayment = assignedStageCodes.Contains("PAYMENT_PROCESS");
                 bool hasFinCert = assignedStageCodes.Contains("FINANCE_CERTIFICATE");
-                bool hasCertIssue = assignedStageCodes.Contains("CERTIFICATE_ISSUANCE");
+                bool hasAffilVerify = assignedStageCodes.Contains("AFFILIATIONS_VERIFY");
+                //bool hasCertIssue = assignedStageCodes.Contains("CERTIFICATE_ISSUANCE");
 
                 query = query.Where(x =>
-                    (hasRegional && x.Regional_Head_Status == status) ||
-                    (hasAffil && x.Affiliations_Status == status) ||
+                    (hasAffilAssign && x.Affiliations_Status == status) ||
+                    (hasRegional && x.Regional_Head_Status == status && x.AssignedRegionalUserId == userId)||
                     (hasFinance && x.Finance_Status == status) ||
                     (hasVertical && x.Vertical_Head_Status == status) ||
                     (hasSenior1 && x.SeniorReviewer1_Status == status) ||
                     (hasSenior2 && x.SeniorReviewer2_Status == status) ||
                     (hasCeo && x.CEO_Status == status) ||
-                    (hasPayment && x.PaymentProcess_Status == status) ||
                     (hasFinCert && x.FinanceCertificate_Status == status) ||
-                    (hasCertIssue && x.CertificateIssuance_Status == status));
+                    (hasAffilVerify && x.AffiliationsVerify_Status == status));
             }
-
-            //var registrations = await query
-            //    .OrderByDescending(x => x.CreatedOn)
-            //    .ToListAsync();
-
-            //ViewBag.CurrentTab = tab;
-            //return View(registrations);
 
             var registrations = await query
     .AsNoTracking()
@@ -270,540 +259,447 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
     .Select(x => new TPRegistrationListVM
     {
         Id = x.Id,
-
         OrganizationName = x.OrganizationName,
         OrganizationType = x.OrganizationType,
         RegistrationNumber = x.RegistrationNumber,
-
         AuthorizedSignatoryName = x.AuthorizedSignatoryName,
         Designation = x.Designation,
-
         Email = x.Email,
         MobileNumber = x.MobileNumber,
         CreatedOn = x.CreatedOn,
+        Status = x.Status,
 
-        Status= x.Status,   
-
-        Regional_Head_Status = x.Regional_Head_Status,
-        Regional_Head_Date = x.Regional_Head_Date,
+        AssignedRegionalUserId = x.AssignedRegionalUserId,
 
         Affiliations_Status = x.Affiliations_Status,
         Affiliations_Date = x.Affiliations_Date,
-
+        Regional_Head_Status = x.Regional_Head_Status,
+        Regional_Head_Date = x.Regional_Head_Date,
         Finance_Status = x.Finance_Status,
         Finance_Date = x.Finance_Date,
-
         Vertical_Head_Status = x.Vertical_Head_Status,
         Vertical_Head_Date = x.Vertical_Head_Date,
-
         SeniorReviewer1_Status = x.SeniorReviewer1_Status,
         SeniorReviewer1_Date = x.SeniorReviewer1_Date,
-
         SeniorReviewer2_Status = x.SeniorReviewer2_Status,
         SeniorReviewer2_Date = x.SeniorReviewer2_Date,
-
         CEO_Status = x.CEO_Status,
         CEO_Date = x.CEO_Date,
-
         PaymentProcess_Status = x.PaymentProcess_Status,
         PaymentProcess_Date = x.PaymentProcess_Date,
-
         FinanceCertificate_Status = x.FinanceCertificate_Status,
         FinanceCertificate_Date = x.FinanceCertificate_Date,
-
+        AffiliationsVerify_Status = x.AffiliationsVerify_Status,
+        AffiliationsVerify_Date = x.AffiliationsVerify_Date,
         CertificateIssuance_Status = x.CertificateIssuance_Status,
         CertificateIssuance_Date = x.CertificateIssuance_Date,
 
         CurrentStage = x.CurrentStage
     })
     .ToListAsync();
+            // NEW: fill assignee names with one query
+            var assignedIds = registrations
+                .Where(r => !string.IsNullOrEmpty(r.AssignedRegionalUserId))
+                .Select(r => r.AssignedRegionalUserId!)
+                .Distinct()
+                .ToList();
+
+            if (assignedIds.Any())
+            {
+                var employees = await _context.Employee
+                    .AsNoTracking()
+                    .Where(e => e.ApplicationUserId != null && assignedIds.Contains(e.ApplicationUserId))
+                    .Select(e => new { e.ApplicationUserId, e.FirstName, e.LastName })
+                    .ToListAsync();
+
+                var names = employees.ToDictionary(
+                    e => e.ApplicationUserId!,
+                    e => $"{e.FirstName} {e.LastName}".Trim());
+
+                // Fallback to the login name if there is no Employee row
+                var missing = assignedIds.Where(i => !names.ContainsKey(i)).ToList();
+                foreach (var uid in missing)
+                {
+                    var u = await _userManager.FindByIdAsync(uid);
+                    names[uid] = u?.UserName ?? "-";
+                }
+
+                foreach (var r in registrations)
+                    if (r.AssignedRegionalUserId != null &&
+                        names.TryGetValue(r.AssignedRegionalUserId, out var n))
+                        r.AssignedRegionalName = n;
+            }
 
             ViewBag.CurrentTab = tab;
             return View(registrations);
         }
+
+
+        private static bool IsAssigned(TPWorkflowApprover a, AppUser user, IList<string> roles) =>
+    (string.Equals(a.ApproverType, "User", StringComparison.OrdinalIgnoreCase)
+        && a.ApplicationUserId == user.Id)
+    || (string.Equals(a.ApproverType, "Role", StringComparison.OrdinalIgnoreCase)
+        && !string.IsNullOrWhiteSpace(a.RoleName) && roles.Contains(a.RoleName));
+
         public async Task<IActionResult> Details(int id)
         {
             var registration = await _context.TPRegistrations
                 .Include(x => x.Documents)
                 .FirstOrDefaultAsync(x => x.Id == id);
-
-            if (registration == null)
-                return NotFound();
+            if (registration == null) return NotFound();
 
             var user = await _userManager.GetUserAsync(User);
-
-            if (user == null)
-                return Unauthorized();
-
-            var roles = await _userManager.GetRolesAsync(user);
+            if (user == null) return Unauthorized();
 
             var employee = await _context.Employee
                 .FirstOrDefaultAsync(x => x.ApplicationUserId == user.Id);
+            if (employee == null) return Forbid();
 
-            if (employee == null)
-                return Forbid();
+            var roles = await _userManager.GetRolesAsync(user);
 
-            ViewBag.UserRole = roles.FirstOrDefault();
+            var userRoles = roles;   // already loaded in Details
+            bool canSeeInvoice =
+                userRoles.Contains("AffiliationTeam")
+                || userRoles.Contains("Finance")
+                || await _context.TPWorkflowApprovers.AnyAsync(a =>
+                       a.IsActive && a.ApproverType == "User" && a.ApplicationUserId == user.Id
+                       && (a.StageCode == "FINANCE" || a.StageCode == "FINANCE_CERTIFICATE"));
 
-            ViewBag.EmployeeName =
-                $"{employee.FirstName} {employee.LastName}".Trim();
+            ViewBag.CanSeeInvoice = canSeeInvoice;
 
-            ViewBag.EmployeeCode = employee.EmployeeCode;
+            var current = await _context.TPWorkflowApprovers
+                .FirstOrDefaultAsync(x => x.StageCode == registration.CurrentStage && x.IsActive);
 
-            ViewBag.ApprovedBy =
-                $"{employee.FirstName} {employee.LastName}".Trim()
-                + $" ({employee.EmployeeCode})";
+            // Regional stage: the assignment itself is the permission.
+            // All other stages: must match the approver row (role or user).
+            bool canAct = current != null
+                && !string.Equals(current.ApproverType, "System", StringComparison.OrdinalIgnoreCase)
+                && (registration.CurrentStage == "REGIONAL"
+                    ? registration.AssignedRegionalUserId == user.Id
+                    : IsAssigned(current, user, roles));
+
+            ViewBag.CanAct = canAct;
+
+            // Dropdown for Affiliations: employees of the Regional department
+            if (canAct && registration.CurrentStage == "AFFILIATIONS_ASSIGN")
+            {
+                ViewBag.RegionalUsers = (await GetRegionalEmployeesAsync())
+                    .Select(x => new SelectListItem(x.Name, x.UserId))
+                    .ToList();
+            }
+
+            // Show who it is assigned to (employee name, falling back to login name)
+            if (!string.IsNullOrEmpty(registration.AssignedRegionalUserId))
+            {
+                var assignee = await _context.Employee
+                    .AsNoTracking()
+                    .Where(e => e.ApplicationUserId == registration.AssignedRegionalUserId)
+                    .Select(e => new { e.FirstName, e.LastName, e.EmployeeCode })
+                    .FirstOrDefaultAsync();
+
+                ViewBag.AssignedRegionalName = assignee != null
+                    ? $"{assignee.FirstName} {assignee.LastName} ({assignee.EmployeeCode})".Trim()
+                    : (await _userManager.FindByIdAsync(registration.AssignedRegionalUserId))?.UserName;
+            }
 
             return View(registration);
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Decide(
-        int id,
-        string decision,
-        string? remarks)
-            {
-                if (decision is not ("Approved" or "Rejected"))
-                    return BadRequest();
+        private async Task<List<(string UserId, string Name)>> GetRegionalEmployeesAsync()
+        {
+            var regionalDeptId = 24;
 
-                var user = await _userManager.GetUserAsync(User);
+            var list = await _context.Employee
+                .AsNoTracking()
+                .Where(e => e.IsActive
+                         && e.DepartmentId == regionalDeptId
+                         && e.ApplicationUserId != null)
+                .OrderBy(e => e.FirstName)
+                .Select(e => new { e.ApplicationUserId, e.FirstName, e.LastName, e.EmployeeCode })
+                .ToListAsync();
 
-                if (user == null)
-                    return Unauthorized();
+            return list
+                .Select(e => (e.ApplicationUserId!, $"{e.FirstName} {e.LastName} ({e.EmployeeCode})".Trim()))
+                .ToList();
+        }
 
-                var registration = await _context.TPRegistrations
-                    .FirstOrDefaultAsync(x => x.Id == id);
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Decide(int id, string decision, string? remarks,
+                                                string? assignedRegionalUserId)
+        {
+            if (decision is not ("Approved" or "Rejected")) return BadRequest();
 
-                if (registration == null)
-                    return NotFound();
+            var user = await _userManager.GetUserAsync(User);
 
-                // Do not allow decisions after rejection or completion.
-                if (registration.OverallApprovalStatus == "Rejected" ||
-                    registration.CurrentStage == "COMPLETED")
-                {
-                    return Forbid();
-                }
+            if (user == null) return Unauthorized();
 
-                var stage = registration.CurrentStage;
+            var reg = await _context.TPRegistrations.FirstOrDefaultAsync(x => x.Id == id);
+            if (reg == null) return NotFound();
 
-                var validStages = new[]
-                {
-            "REGIONAL",
-            "AFFILIATIONS",
-            "FINANCE",
-            "VERTICAL_HEAD",
-            "SENIOR_REVIEWER_1",
-            "SENIOR_REVIEWER_2",
-            "CEO",
-            "PAYMENT_PROCESS",
-            "CERTIFICATE_ISSUANCE"
-        };
+            if (reg.OverallApprovalStatus == "Rejected" || reg.CurrentStage == "COMPLETED")
+                return Forbid();
 
-                if (string.IsNullOrWhiteSpace(stage) ||
-                    !validStages.Contains(stage))
-                {
-                    return Forbid();
-                }
+            var stages = await _context.TPWorkflowApprovers
+                .Where(x => x.IsActive).OrderBy(x => x.SequenceNo).ToListAsync();
 
-                var roles = await _userManager.GetRolesAsync(user);
-
-                // =====================================================
-                // CHECK WHETHER USER IS ASSIGNED TO CURRENT STAGE
-                // =====================================================
-
-                var stageApprovers = await _context.TPWorkflowApprovers
-                    .Where(x => x.StageCode == stage && x.IsActive)
-                    .ToListAsync();
-
-                var isAssigned = stageApprovers.Any(a =>
-                    (
-                        string.Equals(
-                            a.ApproverType,
-                            "User",
-                            StringComparison.OrdinalIgnoreCase)
-                        &&
-                        (
-                            a.ApplicationUserId == user.Id ||
-                            a.ApplicationUserId == user.UserName ||
-                            a.ApplicationUserId == user.Email
-                        )
-                    )
-                    ||
-                    (
-                        string.Equals(
-                            a.ApproverType,
-                            "Role",
-                            StringComparison.OrdinalIgnoreCase)
-                        &&
-                        !string.IsNullOrWhiteSpace(a.RoleName)
-                        &&
-                        roles.Contains(a.RoleName)
-                    )
-                );
-
-                if (!isAssigned)
-                    return Forbid();
-
-                // =====================================================
-                // GET EMPLOYEE DETAILS
-                // =====================================================
-
-                var employee = await _context.Employee
-                    .FirstOrDefaultAsync(x => x.ApplicationUserId == user.Id);
-
-                if (employee == null)
-                    return Forbid();
-
-                var employeeName =
-                    $"{employee.FirstName} {employee.LastName}".Trim();
-
-                var approvedBy =
-                    $"{employeeName} ({employee.EmployeeCode})";
-
-                var now = DateTime.UtcNow;
-
-                // =====================================================
-                // UPDATE CURRENT STAGE
-                // =====================================================
-
-                string? stageStatus = stage switch
-                {
-                    "REGIONAL" => registration.Regional_Head_Status,
-                    "AFFILIATIONS" => registration.Affiliations_Status,
-                    "FINANCE" => registration.Finance_Status,
-                    "VERTICAL_HEAD" => registration.Vertical_Head_Status,
-                    "SENIOR_REVIEWER_1" => registration.SeniorReviewer1_Status,
-                    "SENIOR_REVIEWER_2" => registration.SeniorReviewer2_Status,
-                    "CEO" => registration.CEO_Status,
-                    "PAYMENT_PROCESS" => registration.PaymentProcess_Status,
-                    "CERTIFICATE_ISSUANCE" => registration.CertificateIssuance_Status,
-                    _ => null
-                };
-
-                // Only Pending stages can be processed.
-                if (!string.Equals(
-                    stageStatus,
-                    "Pending",
+            var current = stages.FirstOrDefault(x => x.StageCode == reg.CurrentStage);
+            if (current == null || string.Equals(current.ApproverType, "System",
                     StringComparison.OrdinalIgnoreCase))
-                {
-                    return Forbid();
-                }
+                return Forbid();   // payment is done by the TP, not an approver
 
-                switch (stage)
-                {
-                    case "REGIONAL":
-                        registration.Regional_Head_Status = decision;
-                        registration.Regional_Head_Remarks = remarks;
-                        registration.Regional_Head_ApprovedBy = approvedBy;
-                        registration.Regional_Head_Date = now;
-                        break;
+            var roles = await _userManager.GetRolesAsync(user);
+            var stage = current.StageCode;
 
-                    case "AFFILIATIONS":
-                        registration.Affiliations_Status = decision;
-                        registration.Affiliations_Remarks = remarks;
-                        registration.Affiliations_ApprovedBy = approvedBy;
-                        registration.Affiliations_Date = now;
-                        break;
+            // Regional stage: the assignment itself is the permission.
+            // All other stages: must match the approver row (role or user).
+            bool allowed = stage == "REGIONAL"
+                ? reg.AssignedRegionalUserId == user.Id
+                : IsAssigned(current, user, roles);
 
-                    case "FINANCE":
-                        registration.Finance_Status = decision;
-                        registration.Finance_Remarks = remarks;
-                        registration.Finance_ApprovedBy = approvedBy;
-                        registration.Finance_Date = now;
-                        break;
+            if (!allowed) return Forbid();
 
-                    case "VERTICAL_HEAD":
-                        registration.Vertical_Head_Status = decision;
-                        registration.Vertical_Head_Remarks = remarks;
-                        registration.Vertical_Head_ApprovedBy = approvedBy;
-                        registration.Vertical_Head_Date = now;
-                        break;
+            var employee = await _context.Employee.FirstOrDefaultAsync(x => x.ApplicationUserId == user.Id);
+            if (employee == null) return Forbid();
 
-                    case "SENIOR_REVIEWER_1":
-                        registration.SeniorReviewer1_Status = decision;
-                        registration.SeniorReviewer1_Remarks = remarks;
-                        registration.SeniorReviewer1_ApprovedBy = approvedBy;
-                        registration.SeniorReviewer1_Date = now;
-                        break;
+            var approvedBy = $"{employee.FirstName} {employee.LastName}".Trim() + $" ({employee.EmployeeCode})";
+            var now = DateTime.UtcNow;
 
-                    case "SENIOR_REVIEWER_2":
-                        registration.SeniorReviewer2_Status = decision;
-                        registration.SeniorReviewer2_Remarks = remarks;
-                        registration.SeniorReviewer2_ApprovedBy = approvedBy;
-                        registration.SeniorReviewer2_Date = now;
-                        break;
+            // Only an undecided stage can be processed (null counts as Pending)
+            var existing = GetStageStatus(reg, stage);
+            if (!string.IsNullOrEmpty(existing) &&
+                !string.Equals(existing, "Pending", StringComparison.OrdinalIgnoreCase))
+                return Forbid();
 
-                    case "CEO":
-                        registration.CEO_Status = decision;
-                        registration.CEO_Remarks = remarks;
-                        registration.CEO_ApprovedBy = approvedBy;
-                        registration.CEO_Date = now;
-                        break;
-
-                    case "PAYMENT_PROCESS":
-
-                        // Payment proof must exist before Finance can approve.
-                        if (decision == "Approved" &&
-                            (registration.PaymentProofStatus != "Pending" ||
-                             string.IsNullOrWhiteSpace(registration.PaymentProofFileName)))
-                        {
-                            return BadRequest(
-                                "Payment proof must be submitted before payment can be approved.");
-                        }
-
-                        registration.PaymentProcess_Status = decision;
-                        registration.PaymentProcess_Remarks = remarks;
-                        registration.PaymentProcess_ApprovedBy = approvedBy;
-                        registration.PaymentProcess_Date = now;
-
-                        if (decision == "Approved")
-                        {
-                            registration.PaymentProofStatus = "Verified";
-                            // Mark certificate issuance as approved.
-                            registration.CertificateIssuance_Status = "Approved";
-                            registration.CertificateIssuance_Remarks =
-                                "Certificate issuance approved after payment verification.";
-                            registration.CertificateIssuance_ApprovedBy = approvedBy;
-                            registration.CertificateIssuance_Date = now;
-
-                            // Complete the workflow.
-                            registration.CurrentStage = "COMPLETED";
-                            registration.OverallApprovalStatus = "Approved";
-                            registration.Status = "Approved";
-                            registration.OverallApprovalStatusUpdatedOn = DateTime.UtcNow;
-                        }
-                        else
-                        {
-                            // Reject the proof without rejecting the entire application.
-                            registration.PaymentProofStatus = "Rejected";
-                        }
-
-                        break;
-                    case "CERTIFICATE_ISSUANCE":
-                        registration.CertificateIssuance_Status = decision;
-                        registration.CertificateIssuance_Remarks = remarks;
-                        registration.CertificateIssuance_ApprovedBy = approvedBy;
-                        registration.CertificateIssuance_Date = now;
-                        break;
-                }
-
-                if (decision == "Rejected" && stage == "PAYMENT_PROCESS")
-                {
-                    registration.CurrentStage = "PAYMENT_PROCESS";
-                }
-                else if (decision == "Rejected")
-                {
-                    registration.OverallApprovalStatus = "Rejected";
-                    registration.OverallApprovalStatusUpdatedOn = now;
-                    registration.Status = "Rejected";
-                }
-                else
-                {
-                    if (stage != "PAYMENT_PROCESS")
-                    {
-                        registration.CurrentStage = stage switch
-                        {
-                            "REGIONAL" => "AFFILIATIONS",
-                            "AFFILIATIONS" => "FINANCE",
-                            "FINANCE" => "VERTICAL_HEAD",
-                            "VERTICAL_HEAD" => "SENIOR_REVIEWER_1",
-                            "SENIOR_REVIEWER_1" => "SENIOR_REVIEWER_2",
-                            "SENIOR_REVIEWER_2" => "CEO",
-                            "CEO" => "PAYMENT_PROCESS",
-                            "CERTIFICATE_ISSUANCE" => "COMPLETED",
-                            _ => stage
-                        };
-
-                        if (registration.CurrentStage == "COMPLETED")
-                        {
-                            registration.OverallApprovalStatus = "Approved";
-                            registration.OverallApprovalStatusUpdatedOn = now;
-                            registration.Status = "Approved";
-                        }
-                        else
-                        {
-                            registration.OverallApprovalStatus = "In_Progress";
-                            registration.OverallApprovalStatusUpdatedOn = now;
-                            registration.Status = "Under Review";
-                        }
-                    }
-                }
-
-                registration.UpdatedOn = now;
-
-                await _context.SaveChangesAsync();
-
+            if (decision == "Rejected" && string.IsNullOrWhiteSpace(remarks))
+            {
+                TempData["error"] = "Remarks are required for rejection.";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
-        //[HttpPost]
-        //[ValidateAntiForgeryToken]
-        //[Authorize]
-        //public async Task<IActionResult> BulkDownload(List<int> selectedIds)
-        //{
-        //    if (selectedIds == null || selectedIds.Count == 0)
-        //        return BadRequest("Please select at least one registration.");
+            // ----- stage specific rules -----
+            if (stage == "AFFILIATIONS_ASSIGN" && decision == "Approved")
+            {
+                //if (string.IsNullOrEmpty(assignedRegionalUserId) ||
+                //    !(await _userManager.GetUsersInRoleAsync("RegionalHead"))
+                //        .Any(u => u.Id == assignedRegionalUserId))
+                //{
+                //    TempData["error"] = "Select a valid Regional user.";
+                //    return RedirectToAction(nameof(Details), new { id });
+                //}
+                //reg.AssignedRegionalUserId = assignedRegionalUserId;
+                //reg.AssignedRegionalOn = now;
 
-        //    selectedIds = selectedIds
-        //        .Where(id => id > 0)
-        //        .Distinct()
-        //        .ToList();
+                if (string.IsNullOrEmpty(assignedRegionalUserId) ||
+                !(await GetRegionalEmployeesAsync()).Any(x => x.UserId == assignedRegionalUserId))
+                {
+                    TempData["error"] = "Select a valid Regional employee.";
+                    return RedirectToAction(nameof(Details), new { id });
+                }
+                reg.AssignedRegionalUserId = assignedRegionalUserId;
+                reg.AssignedRegionalOn = now;
+            }
 
-        //    if (selectedIds.Count == 0 || selectedIds.Count > 100)
-        //        return BadRequest("Select between 1 and 100 registrations.");
+            if (stage == "FINANCE_CERTIFICATE")
+            {
+                bool hasPendingManualProof =
+                    !string.IsNullOrWhiteSpace(reg.PaymentProofFileName) &&
+                    string.Equals(reg.PaymentProofStatus, "Pending",
+                        StringComparison.OrdinalIgnoreCase);
 
-        //    // Get selected registrations and organization names.
-        //    var registrations = await _context.TPRegistrations
-        //        .Where(r => selectedIds.Contains(r.Id))
-        //        .Select(r => new
-        //        {
-        //            r.Id,
-        //            r.OrganizationName
-        //        })
-        //        .ToDictionaryAsync(r => r.Id);
+                bool hasSuccessfulOnlinePayment =
+                    string.Equals(reg.PayUStatus, "Success",
+                        StringComparison.OrdinalIgnoreCase);
 
-        //    // Ensure every requested registration exists.
-        //    if (registrations.Count != selectedIds.Count)
-        //        return BadRequest("One or more registrations are invalid.");
+                if (!hasPendingManualProof && !hasSuccessfulOnlinePayment)
+                {
+                    TempData["error"] = "No pending manual payment proof or successful online payment found.";
+                    return RedirectToAction(nameof(Details), new { id });
+                }
+            }
 
-        //    // TODO: Restrict registrations to those the current user is
-        //    // authorized to download before proceeding.
+            SetStageDecision(reg, stage, decision, remarks, approvedBy, now);
 
-        //    // Get documents belonging to the selected registrations.
-        //    var documents = await _context.TPRegistrationDocuments
-        //        .Where(d => selectedIds.Contains(d.TPRegistrationId))
-        //        .OrderBy(d => d.TPRegistrationId)
-        //        .ThenBy(d => d.DocumentType)
-        //        .ToListAsync();
+            if (stage == "AFFILIATIONS_VERIFY" && decision == "Approved")
+            {
+                reg.CertificateIssuance_Status = "Approved";
+                reg.CertificateIssuance_Remarks = "Certificate issued after Affiliations verification.";
+                reg.CertificateIssuance_ApprovedBy = approvedBy;
+                reg.CertificateIssuance_Date = now;
+            }
 
-        //    if (documents.Count == 0)
-        //        return NotFound("No documents were found for the selected registrations.");
+            // ----- move the workflow -----
+            if (decision == "Rejected" && stage == "FINANCE_CERTIFICATE")
+            {
+                // Payment rejected: send back to TP for payment again
+                if (!string.IsNullOrWhiteSpace(reg.PaymentProofFileName))
+                {
+                    reg.PaymentProofStatus = "Rejected";
+                }
 
-        //    // Assumed storage path:
-        //    // wwwroot/uploads/tp-registrations/{TPRegistrationId}/{FileName}
-        //    if (string.IsNullOrWhiteSpace(_environment.WebRootPath))
-        //        return StatusCode(500, "The web root directory is not configured.");
+                reg.FinanceCertificate_Status = "Pending";
+                reg.PaymentProcess_Status = "Pending";
+                reg.CurrentStage = "PAYMENT_PROCESS";
+            }
+            else if (decision == "Rejected")
+            {
+                reg.OverallApprovalStatus = "Rejected";
+                reg.Status = "Rejected";
+                reg.OverallApprovalStatusUpdatedOn = now;
+            }
+            else
+            {
+                if (stage == "FINANCE_CERTIFICATE")
+                {
+                    // Finance has verified the payment
+                    if (!string.IsNullOrWhiteSpace(reg.PaymentProofFileName))
+                    {
+                        reg.PaymentProofStatus = "Verified";
+                    }
 
-        //    var uploadRoot = Path.Combine(
-        //        _environment.WebRootPath,
-        //        "uploads",
-        //        "tp-registrations");
+                    reg.PaymentProcess_Status = "Approved";
+                    reg.PaymentProcess_Date ??= now;
 
-        //    if (!Directory.Exists(uploadRoot))
-        //        return NotFound("The document storage directory was not found.");
+                    await GenerateInvoiceAsync(reg, approvedBy);
+                }
+                if (stage == "AFFILIATIONS_VERIFY")
+                {
+                    reg.CertificateIssuance_Status = "Approved";
+                    reg.CertificateIssuance_Remarks = "Certificate issued after Affiliations verification.";
+                    reg.CertificateIssuance_ApprovedBy = approvedBy;
+                    reg.CertificateIssuance_Date = now;
+                }
+                var next = stage == "AFFILIATIONS_VERIFY"
+                ? "COMPLETED"
+                : stages.FirstOrDefault(x => x.SequenceNo > current.SequenceNo)?.StageCode ?? "COMPLETED";
 
-        //    using var memoryStream = new MemoryStream();
+                reg.CurrentStage = next;
 
-        //    var addedFiles = 0;
+                if (next == "COMPLETED")
+                {
+                    reg.OverallApprovalStatus = "Approved";
+                    reg.Status = "Approved";
+                }
+                else
+                {
+                    reg.OverallApprovalStatus = "In_Progress";
+                    reg.Status = "Under Review";
+                }
 
-        //    using (var archive = new ZipArchive(
-        //        memoryStream,
-        //        ZipArchiveMode.Create,
-        //        leaveOpen: true))
-        //    {
-        //        foreach (var document in documents)
-        //        {
-        //            if (!registrations.TryGetValue(
-        //                    document.TPRegistrationId,
-        //                    out var registration))
-        //            {
-        //                continue;
-        //            }
+                reg.OverallApprovalStatusUpdatedOn = now;
+            }
 
-        //            var fileName = Path.GetFileName(document.FileName ?? string.Empty);
+            reg.UpdatedOn = now;
+            await _context.SaveChangesAsync();
 
-        //            if (string.IsNullOrWhiteSpace(fileName))
-        //                continue;
+            await _tpNotifier.NotifyProgressAsync(reg, stage, decision);
 
-        //            var registrationFolder = Path.GetFullPath(
-        //                Path.Combine(
-        //                    uploadRoot,
-        //                    document.TPRegistrationId.ToString()));
+            string successMessage;
 
-        //            var fullPath = Path.GetFullPath(
-        //                Path.Combine(registrationFolder, fileName));
+            if (decision == "Rejected")
+            {
+                successMessage = stage == "FINANCE_CERTIFICATE"
+                    ? "Payment rejected. The TP can submit payment again."
+                    : "Registration rejected.";
+            }
+            else if (stage == "AFFILIATIONS_ASSIGN")
+            {
+                var regionalName = (await _userManager.FindByIdAsync(reg.AssignedRegionalUserId!))?.UserName;
+                successMessage = $"Registration assigned to {regionalName ?? "the Regional user"} successfully.";
+            }
+            else if (stage == "FINANCE_CERTIFICATE")
+            {
+                successMessage = "Payment verified and invoice generated successfully.";
+            }
+            else if (stage == "AFFILIATIONS_VERIFY")   // <-- NEW
+            {
+                successMessage = "Verified. The certificate is now available to the TP.";
+            }
+            else if (stage == "CERTIFICATE_ISSUANCE")
+            {
+                successMessage = "Certificate issued. The registration is complete.";
+            }
+            else
+            {
+                successMessage = "Approved successfully.";
+            }
 
-        //            // Ensure the resolved file stays inside its registration folder.
-        //            var expectedPrefix = registrationFolder
-        //                .TrimEnd(Path.DirectorySeparatorChar)
-        //                + Path.DirectorySeparatorChar;
+            TempData["success"] = successMessage;
+            return RedirectToAction(nameof(Details), new { id });
+        }
 
-        //            if (!fullPath.StartsWith(
-        //                    expectedPrefix,
-        //                    StringComparison.OrdinalIgnoreCase))
-        //            {
-        //                continue;
-        //            }
+        private static string? GetStageStatus(TPRegistration r, string stage) => stage switch
+        {
+            "AFFILIATIONS_ASSIGN" => r.Affiliations_Status,
+            "REGIONAL" => r.Regional_Head_Status,
+            "FINANCE" => r.Finance_Status,
+            "VERTICAL_HEAD" => r.Vertical_Head_Status,
+            "SENIOR_REVIEWER_1" => r.SeniorReviewer1_Status,
+            "SENIOR_REVIEWER_2" => r.SeniorReviewer2_Status,
+            "CEO" => r.CEO_Status,
+            "FINANCE_CERTIFICATE" => r.FinanceCertificate_Status,
+            "AFFILIATIONS_VERIFY" => r.AffiliationsVerify_Status,
+            "CERTIFICATE_ISSUANCE" => r.CertificateIssuance_Status,
+            _ => null
+        };
 
-        //            if (!System.IO.File.Exists(fullPath))
-        //                continue;
+        private static void SetStageDecision(TPRegistration r, string stage, string d,
+                                             string? remarks, string by, DateTime now)
+        {
+            switch (stage)
+            {
+                case "AFFILIATIONS_ASSIGN": r.Affiliations_Status = d; r.Affiliations_Remarks = remarks; r.Affiliations_ApprovedBy = by; r.Affiliations_Date = now; break;
+                case "REGIONAL": r.Regional_Head_Status = d; r.Regional_Head_Remarks = remarks; r.Regional_Head_ApprovedBy = by; r.Regional_Head_Date = now; break;
+                case "FINANCE": r.Finance_Status = d; r.Finance_Remarks = remarks; r.Finance_ApprovedBy = by; r.Finance_Date = now; break;
+                case "VERTICAL_HEAD": r.Vertical_Head_Status = d; r.Vertical_Head_Remarks = remarks; r.Vertical_Head_ApprovedBy = by; r.Vertical_Head_Date = now; break;
+                case "SENIOR_REVIEWER_1": r.SeniorReviewer1_Status = d; r.SeniorReviewer1_Remarks = remarks; r.SeniorReviewer1_ApprovedBy = by; r.SeniorReviewer1_Date = now; break;
+                case "SENIOR_REVIEWER_2": r.SeniorReviewer2_Status = d; r.SeniorReviewer2_Remarks = remarks; r.SeniorReviewer2_ApprovedBy = by; r.SeniorReviewer2_Date = now; break;
+                case "CEO": r.CEO_Status = d; r.CEO_Remarks = remarks; r.CEO_ApprovedBy = by; r.CEO_Date = now; break;
+                case "FINANCE_CERTIFICATE": r.FinanceCertificate_Status = d; r.FinanceCertificate_Remarks = remarks; r.FinanceCertificate_ApprovedBy = by; r.FinanceCertificate_Date = now; break;
+                case "AFFILIATIONS_VERIFY": r.AffiliationsVerify_Status = d; r.AffiliationsVerify_Remarks = remarks; r.AffiliationsVerify_ApprovedBy = by; r.AffiliationsVerify_Date = now; break;
+                case "CERTIFICATE_ISSUANCE": r.CertificateIssuance_Status = d; r.CertificateIssuance_Remarks = remarks; r.CertificateIssuance_ApprovedBy = by; r.CertificateIssuance_Date = now; break;
+            }
+        }
 
-        //            // Use the organization name as the ZIP folder.
-        //            var organizationName = string.IsNullOrWhiteSpace(
-        //                registration.OrganizationName)
-        //                    ? $"Registration_{document.TPRegistrationId}"
-        //                    : registration.OrganizationName.Trim();
 
-        //            foreach (var invalidChar in Path.GetInvalidFileNameChars())
-        //            {
-        //                organizationName = organizationName.Replace(invalidChar, '_');
-        //            }
+        private async Task GenerateInvoiceAsync(TPRegistration reg, string generatedBy)
+        {
+            // Idempotent: never create a second invoice for the same registration
+            if (reg.InvoiceId != null) return;
+            if (await _context.Invoices.AnyAsync(x => x.TPRegistrationId == reg.Id))
+                return;
 
-        //            //// Include document ID to prevent duplicate ZIP entry names.
-        //            //var entryName =
-        //            //    $"{organizationName}/{document.Id}_{fileName}";
+            var amount = reg.MembershipFee ?? 0m;   // real fee, no GST for now
 
-        //            //archive.CreateEntryFromFile(
-        //            //    fullPath,
-        //            //    entryName,
-        //            //    CompressionLevel.Optimal);
+            var invoice = new Invoice
+            {
+                InvoiceNumber = await NextInvoiceNumberAsync(),
+                TPRegistrationId = reg.Id,
+                BaseAmount = amount,
+                GstRate = 0m,
+                GstAmount = 0m,
+                TotalAmount = amount,
+                PaymentTransactionId = reg.PayUTransactionId ?? reg.PaymentTransactionId,
+                GeneratedOn = DateTime.UtcNow,
+                GeneratedBy = generatedBy
+            };
 
-        //            //addedFiles++;
-        //            // Convert DocumentType into a readable filename
-        //            var documentType = string.IsNullOrWhiteSpace(document.DocumentType)
-        //                ? "Document"
-        //                : document.DocumentType.Trim();
+            _context.Invoices.Add(invoice);
+            reg.Invoice = invoice;   // EF sets InvoiceId on save
+        }
 
-        //            // Replace spaces and invalid filename characters
-        //            foreach (var invalidChar in Path.GetInvalidFileNameChars())
-        //            {
-        //                documentType = documentType.Replace(invalidChar, '_');
-        //            }
+        private async Task<string> NextInvoiceNumberAsync()
+        {
+            // Indian financial year: April to March, e.g. 2026-27
+            var now = DateTime.UtcNow.AddHours(5.5);
+            int startYear = now.Month >= 4 ? now.Year : now.Year - 1;
+            var fy = $"{startYear}-{(startYear + 1) % 100:00}";
+            var prefix = $"TSSC/{fy}/";
 
-        //            documentType = string.Join(
-        //                "_",
-        //                documentType.Split(
-        //                    new[] { ' ', '-', '_' },
-        //                    StringSplitOptions.RemoveEmptyEntries));
+            var count = await _context.Invoices
+                .CountAsync(x => x.InvoiceNumber.StartsWith(prefix));
 
-        //            // Preserve the original file extension
-        //            var extension = Path.GetExtension(fileName);
-
-        //            // Create a meaningful filename
-        //            var originalFileName = Path.GetFileNameWithoutExtension(fileName);
-        //            var renamedFile = $"{documentType}_{originalFileName}{extension}";
-
-        //            // ZIP path: OrganizationName/DocumentType_Id.extension
-        //            var entryName = $"{organizationName}/{renamedFile}";
-
-        //            archive.CreateEntryFromFile(
-        //                fullPath,
-        //                entryName,
-        //                CompressionLevel.Optimal);
-
-        //            addedFiles++;
-        //        }
-        //    }
-
-        //    if (addedFiles == 0)
-        //        return NotFound("No physical documents were found for the selected registrations.");
-
-        //    return File(
-        //        memoryStream.ToArray(),
-        //        "application/zip",
-        //        $"TPRegistrations_{DateTime.Now:yyyyMMdd_HHmmss}.zip");
-        //}
+            return $"{prefix}{count + 1:0000}";   // TSSC/2026-27/0001
+        }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -821,109 +717,21 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
             if (selectedIds.Count == 0 || selectedIds.Count > 100)
                 return BadRequest("Select between 1 and 100 registrations.");
 
-            // 1. Get selected registrations and their Excel details.
-            //var registrations = await _context.TPRegistrations
-            //    .Where(r => selectedIds.Contains(r.Id))
-            //    .Select(r => new
-            //    {
-            //        r.Id,
-            //        r.OrganizationName,
-            //        r.OrganizationType,
-            //        r.RegistrationNumber,
-            //        r.AuthorizedSignatoryName,
-            //        r.Designation,
-            //        r.Email,
-            //        r.MobileNumber,
-            //        r.CreatedOn,
-            //        r.OverallApprovalStatus,
-            //        r.CurrentStage
-            //    })
-            //    .ToDictionaryAsync(r => r.Id);
+            
             var registrations = await _context.TPRegistrations
     .Where(r => selectedIds.Contains(r.Id))
     .ToDictionaryAsync(r => r.Id);
             if (registrations.Count != selectedIds.Count)
                 return BadRequest("One or more registrations are invalid.");
 
-            // IMPORTANT: Apply your Affiliations user's authorization
-            // rules to the selected registrations before downloading.
-
-            // 2. Create Excel workbook.
-            //        using var workbook = new XLWorkbook();
-
-            //        var worksheet = workbook.Worksheets.Add("Registrations");
-
-            //        string[] headers =
-            //        {
-            //    "Registration ID",
-            //    "Organization Name",
-            //    "Organization Type",
-            //    "Registration Number",
-            //    "Applicant / Signatory",
-            //    "Designation",
-            //    "Email",
-            //    "Mobile Number",
-            //    "Submitted On",
-            //    "Overall Approval Status",
-            //    "Current Stage"
-            //};
-
-            //        for (int col = 0; col < headers.Length; col++)
-            //        {
-            //            worksheet.Cell(1, col + 1).Value = headers[col];
-            //        }
-
-            //        var headerRange = worksheet.Range(
-            //            1, 1, 1, headers.Length);
-
-            //        headerRange.Style.Font.Bold = true;
-            //        headerRange.Style.Fill.BackgroundColor =
-            //            XLColor.LightBlue;
-
-            //        int row = 2;
-
-            //        foreach (var registration in registrations.Values
-            //                     .OrderBy(r => r.OrganizationName))
-            //        {
-            //            worksheet.Cell(row, 1).Value = registration.Id;
-            //            worksheet.Cell(row, 2).Value = registration.OrganizationName ?? "";
-            //            worksheet.Cell(row, 3).Value = registration.OrganizationType ?? "";
-            //            worksheet.Cell(row, 4).Value = registration.RegistrationNumber ?? "";
-            //            worksheet.Cell(row, 5).Value = registration.AuthorizedSignatoryName ?? "";
-            //            worksheet.Cell(row, 6).Value = registration.Designation ?? "";
-            //            worksheet.Cell(row, 7).Value = registration.Email ?? "";
-            //            worksheet.Cell(row, 8).Value = registration.MobileNumber ?? "";
-
-            //            worksheet.Cell(row, 9).Value = registration.CreatedOn;
-            //            worksheet.Cell(row, 9).Style.DateFormat.Format = "dd MMM yyyy";
-
-            //            worksheet.Cell(row, 10).Value =
-            //                registration.OverallApprovalStatus ?? "";
-
-            //            worksheet.Cell(row, 11).Value =
-            //                registration.CurrentStage ?? "";
-
-            //            row++;
-            //        }
-
-            //        worksheet.SheetView.FreezeRows(1);
-
-            //        worksheet.Range(
-            //            1, 1, row - 1, headers.Length).SetAutoFilter();
-
-            //        worksheet.Columns().AdjustToContents();
-
-            //        using var excelStream = new MemoryStream();
-
-            //        workbook.SaveAs(excelStream);
-            //        excelStream.Position = 0;
+            
             // Create Excel workbook
             using var workbook = new XLWorkbook();
 
             var worksheet = workbook.Worksheets.Add("Registrations");
 
             string[] baseHeaders =
-            {
+{
     "Registration ID",
     "Organization Name",
     "Organization Type",
@@ -933,20 +741,27 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
     "Email",
     "Mobile Number",
     "Submitted On",
+    "Status",
     "Overall Approval Status",
-    "Current Stage"
+    "Current Stage",
+
+    "PayU Transaction ID",
+    "PayU Reference ID",
+    "PayU Status"
 };
 
             var approvalStages = new[]
-            {
+{
+    "Affiliations (Assign)",
     "Regional Head",
-    "Affiliations",
-    "Finance",
+    "Finance Head",
     "Vertical Head",
     "Senior Reviewer 1",
     "Senior Reviewer 2",
     "CEO",
-    "Payment Process",
+    "Payment by TP",
+    "Finance (Payment Confirmation)",
+    "Affiliations (Verify)",
     "Certificate Issuance"
 };
 
@@ -968,87 +783,127 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
             }
 
             // Populate rows
+
+            // Populate rows
             int row = 2;
 
             foreach (var registration in registrations.Values
                          .OrderBy(r => r.OrganizationName))
             {
-                col = 1;
+                // Always start data from column 1
+                int dataCol = 1;
 
-                worksheet.Cell(row, col++).Value = registration.Id;
-                worksheet.Cell(row, col++).Value = registration.OrganizationName ?? "";
-                worksheet.Cell(row, col++).Value = registration.OrganizationType ?? "";
-                worksheet.Cell(row, col++).Value = registration.RegistrationNumber ?? "";
-                worksheet.Cell(row, col++).Value = registration.AuthorizedSignatoryName ?? "";
-                worksheet.Cell(row, col++).Value = registration.Designation ?? "";
-                worksheet.Cell(row, col++).Value = registration.Email ?? "";
-                worksheet.Cell(row, col++).Value = registration.MobileNumber ?? "";
+                // BASE DETAILS
+                worksheet.Cell(row, dataCol++).Value = registration.Id;
+                worksheet.Cell(row, dataCol++).Value = registration.OrganizationName ?? "";
+                worksheet.Cell(row, dataCol++).Value = registration.OrganizationType ?? "";
+                worksheet.Cell(row, dataCol++).Value = registration.RegistrationNumber ?? "";
+                worksheet.Cell(row, dataCol++).Value = registration.AuthorizedSignatoryName ?? "";
+                worksheet.Cell(row, dataCol++).Value = registration.Designation ?? "";
+                worksheet.Cell(row, dataCol++).Value = registration.Email ?? "";
+                worksheet.Cell(row, dataCol++).Value = registration.MobileNumber ?? "";
 
                 if (registration.CreatedOn != default)
                 {
-                    worksheet.Cell(row, col).Value = registration.CreatedOn;
-                    worksheet.Cell(row, col).Style.DateFormat.Format = "dd MMM yyyy";
+                    worksheet.Cell(row, dataCol).Value = registration.CreatedOn;
+                    worksheet.Cell(row, dataCol).Style.DateFormat.Format = "dd MMM yyyy";
                 }
-                col++;
+                dataCol++;
 
-                worksheet.Cell(row, col++).Value =
-                    registration.OverallApprovalStatus ?? "";
+                worksheet.Cell(row, dataCol++).Value = registration.Status ?? "";
+                worksheet.Cell(row, dataCol++).Value = registration.OverallApprovalStatus ?? "";
+                worksheet.Cell(row, dataCol++).Value = registration.CurrentStage ?? "";
 
-                worksheet.Cell(row, col++).Value =
-                    registration.CurrentStage ?? "";
+                // PAYU DETAILS
+                worksheet.Cell(row, dataCol++).Value = registration.PayUTransactionId ?? "";
+                worksheet.Cell(row, dataCol++).Value = registration.PayUReferenceId ?? "";
+                worksheet.Cell(row, dataCol++).Value = registration.PayUStatus ?? "";
 
-                // All approval details from your database
+                // APPROVAL DETAILS - 11 STAGES
                 var approvals = new (string? Status, DateTime? Date,
                                      string? Remarks, string? ApprovedBy)[]
                 {
-        (
-            registration.Regional_Head_Status,
-            registration.Regional_Head_Date,
-            registration.Regional_Head_Remarks,
-            registration.Regional_Head_ApprovedBy
-        ),
+        // 1. Affiliations (Assign)
         (
             registration.Affiliations_Status,
             registration.Affiliations_Date,
             registration.Affiliations_Remarks,
             registration.Affiliations_ApprovedBy
         ),
+
+        // 2. Regional Head
+        (
+            registration.Regional_Head_Status,
+            registration.Regional_Head_Date,
+            registration.Regional_Head_Remarks,
+            registration.Regional_Head_ApprovedBy
+        ),
+
+        // 3. Finance Head
         (
             registration.Finance_Status,
             registration.Finance_Date,
             registration.Finance_Remarks,
             registration.Finance_ApprovedBy
         ),
+
+        // 4. Vertical Head
         (
             registration.Vertical_Head_Status,
             registration.Vertical_Head_Date,
             registration.Vertical_Head_Remarks,
             registration.Vertical_Head_ApprovedBy
         ),
+
+        // 5. Senior Reviewer 1
         (
             registration.SeniorReviewer1_Status,
             registration.SeniorReviewer1_Date,
             registration.SeniorReviewer1_Remarks,
             registration.SeniorReviewer1_ApprovedBy
         ),
+
+        // 6. Senior Reviewer 2
         (
             registration.SeniorReviewer2_Status,
             registration.SeniorReviewer2_Date,
             registration.SeniorReviewer2_Remarks,
             registration.SeniorReviewer2_ApprovedBy
         ),
+
+        // 7. CEO
         (
             registration.CEO_Status,
             registration.CEO_Date,
             registration.CEO_Remarks,
             registration.CEO_ApprovedBy
         ),
+
+        // 8. Payment by TP
         (
             registration.PaymentProcess_Status,
             registration.PaymentProcess_Date,
             registration.PaymentProcess_Remarks,
             registration.PaymentProcess_ApprovedBy
         ),
+
+        // 9. Finance (Payment Confirmation)
+        (
+            registration.FinanceCertificate_Status,
+            registration.FinanceCertificate_Date,
+            registration.FinanceCertificate_Remarks,
+            registration.FinanceCertificate_ApprovedBy
+        ),
+
+        // 10. Affiliations (Verify)
+        (
+            registration.AffiliationsVerify_Status,
+            registration.AffiliationsVerify_Date,
+            registration.AffiliationsVerify_Remarks,
+            registration.AffiliationsVerify_ApprovedBy
+        ),
+
+        // 11. Certificate Issuance
         (
             registration.CertificateIssuance_Status,
             registration.CertificateIssuance_Date,
@@ -1059,26 +914,28 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
 
                 foreach (var approval in approvals)
                 {
-                    worksheet.Cell(row, col++).Value = approval.Status ?? "";
+                    worksheet.Cell(row, dataCol++).Value = approval.Status ?? "";
 
                     if (approval.Date.HasValue)
                     {
-                        worksheet.Cell(row, col).Value = approval.Date.Value;
-                        worksheet.Cell(row, col).Style.DateFormat.Format =
-                            "dd MMM yyyy";
+                        worksheet.Cell(row, dataCol).Value = approval.Date.Value;
+                        worksheet.Cell(row, dataCol).Style.DateFormat.Format = "dd MMM yyyy";
                     }
-                    col++;
+                    dataCol++;
 
-                    worksheet.Cell(row, col++).Value = approval.Remarks ?? "";
-                    worksheet.Cell(row, col++).Value = approval.ApprovedBy ?? "";
+                    worksheet.Cell(row, dataCol++).Value = approval.Remarks ?? "";
+                    worksheet.Cell(row, dataCol++).Value = approval.ApprovedBy ?? "";
                 }
 
                 row++;
             }
 
+
             // Format the Excel sheet
-            var headerRange = worksheet.Range(
-                1, 1, 1, baseHeaders.Length + approvalStages.Length * 4);
+            // FORMAT EXCEL - ADD THIS HERE
+            int lastColumn = baseHeaders.Length + (approvalStages.Length * 4);
+
+            var headerRange = worksheet.Range(1, 1, 1, lastColumn);
 
             headerRange.Style.Font.Bold = true;
             headerRange.Style.Fill.BackgroundColor = XLColor.LightBlue;
@@ -1086,11 +943,8 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
 
             worksheet.SheetView.FreezeRows(1);
 
-            worksheet.Range(
-                1, 1, row - 1, baseHeaders.Length + approvalStages.Length * 4
-            ).SetAutoFilter();
+            worksheet.Range(1, 1, row - 1, lastColumn).SetAutoFilter();
 
-            // Set reasonable widths so remarks don't make columns excessively wide.
             worksheet.Columns().AdjustToContents(1, 30);
 
             foreach (var column in worksheet.Columns())
@@ -1099,9 +953,8 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
                     column.Width = 35;
             }
 
-            // Generate Excel in memory
+            // SAVE WORKBOOK
             using var excelStream = new MemoryStream();
-
             workbook.SaveAs(excelStream);
             excelStream.Position = 0;
             // 3. Get document metadata for the selected registrations.
@@ -1236,6 +1089,43 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
                 "application/zip",
                 $"TPRegistrations_{DateTime.Now:yyyyMMdd_HHmmss}.zip");
         }
+
+        [Authorize, HttpGet]
+        public async Task<IActionResult> DownloadInvoice(int id)
+        {
+            
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+            var roles = await _userManager.GetRolesAsync(user);
+            bool allowed =
+                roles.Contains("AffiliationTeam")
+                || roles.Contains("Finance")
+                || await _context.TPWorkflowApprovers.AnyAsync(a =>
+                       a.IsActive && a.ApproverType == "User" && a.ApplicationUserId == user.Id
+                       && (a.StageCode == "FINANCE" || a.StageCode == "FINANCE_CERTIFICATE"));
+
+            if (!allowed) return NotFound();
+            
+
+            // Staff only: must have an Employee record
+            var isStaff = await _context.Employee
+                .AnyAsync(e => e.ApplicationUserId == user.Id);
+            if (!isStaff) return NotFound();
+
+            var reg = await _context.TPRegistrations
+                .AsNoTracking()
+                .Include(x => x.Invoice)
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            if (reg?.Invoice == null) return NotFound();
+
+            var logo = Path.Combine(_environment.WebRootPath, "assets/images", "logo.png"); // your real logo path; skipped if missing
+            var bytes = InvoicePdfBuilder.Build(reg.Invoice, reg, logo);
+
+            var fileName = $"Invoice-{reg.Invoice.InvoiceNumber.Replace('/', '-')}.pdf";
+            return File(bytes, "application/pdf", fileName);
+        }
+
 
     }
 }

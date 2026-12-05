@@ -109,6 +109,57 @@
 
 <div class="card card-bordered mt-4">
     <div class="card-inner">
+        <h5 class="title mb-4">Affiliation &amp; Payment</h5>
+        <div class="row g-gs">
+            <div class="col-md-6">
+                <span class="sub-text">Membership Type</span>
+                <p><strong>@Model.MembershipType</strong></p>
+            </div>
+            <div class="col-md-6">
+                <span class="sub-text">Validity</span>
+                <p><strong>@(Model.MembershipDurationYears?.ToString() ?? "-") year(s)</strong></p>
+            </div>
+            <div class="col-md-6">
+                <span class="sub-text">Affiliation Fee</span>
+                <p><strong>@(Model.MembershipFee.HasValue ? "₹" + Model.MembershipFee.Value.ToString("N2", new System.Globalization.CultureInfo("en-IN")) : "-")</strong></p>
+            </div>
+            <div class="col-md-6">
+                <span class="sub-text">Payment</span>
+                <p>
+                    @if (Model.PaymentProcess_Status == "Approved")
+                    {
+                        <span class="badge bg-success">Paid &amp; confirmed</span>
+                    }
+                    else if (Model.PayUStatus == "Success" || Model.PaymentProofStatus == "Pending")
+                    {
+                        <span class="badge bg-info">Paid, awaiting Finance</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-light text-dark">Not paid</span>
+                    }
+                </p>
+            </div>
+            @if (Model.PayUStatus == "Success")
+            {
+                <div class="col-md-6"><span class="sub-text">PayU Transaction ID</span><p><strong>@Model.PayUTransactionId</strong></p></div>
+                <div class="col-md-6"><span class="sub-text">PayU Reference ID</span><p><strong>@Model.PayUReferenceId</strong></p></div>
+            }
+            @if (Model.InvoiceId != null && ViewBag.CanSeeInvoice == true)
+            {
+                <div class="col-12">
+                    <a  asp-controller="TPRegistration" asp-action="DownloadInvoice"
+                       asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+                        <em class="icon ni ni-file-text"></em> <span>Download Invoice</span>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card card-bordered mt-4">
+    <div class="card-inner">
         <h5 class="title mb-4">Organization Profile</h5>
 
         <div class="row g-gs">
@@ -168,6 +219,14 @@
             <div class="col-12">
                 <span class="sub-text">Registered Office Address</span>
                 <p><strong>@Model.RegisteredOfficeAddress</strong></p>
+            </div>
+            <div class="col-md-6">
+                <span class="sub-text">Owner Email ID</span>
+                <p><strong>@(Model.OwnerEmail ?? "Not provided")</strong></p>
+            </div>
+            <div class="col-md-6">
+                <span class="sub-text">Owner Contact Number</span>
+                <p><strong>@(Model.OwnerContactNumber ?? "Not provided")</strong></p>
             </div>
         </div>
     </div>
@@ -296,420 +355,93 @@
 <!-- =========================================================
      APPROVAL STATUS
 ========================================================= -->
+@{
+    var ist = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time"); // "Asia/Kolkata" on Linux
+    string Ist(DateTime d) => TimeZoneInfo.ConvertTimeFromUtc(
+        DateTime.SpecifyKind(d, DateTimeKind.Utc), ist).ToString("dd MMM yyyy, hh:mm tt");
+
+    var steps = new[]
+    {
+        new { No = "1",  Title = "Affiliations: Assign to Regional", Sub = "Initial review and assignment", Code = "AFFILIATIONS_ASSIGN", Status = Model.Affiliations_Status, Remarks = Model.Affiliations_Remarks, By = Model.Affiliations_ApprovedBy, Date = Model.Affiliations_Date, Done = "Assigned" },
+        new { No = "2",  Title = "Regional Team", Sub = "Regional review", Code = "REGIONAL", Status = Model.Regional_Head_Status, Remarks = Model.Regional_Head_Remarks, By = Model.Regional_Head_ApprovedBy, Date = Model.Regional_Head_Date, Done = "Approved" },
+        new { No = "3",  Title = "Finance Head", Sub = "Review by Surender Singh", Code = "FINANCE", Status = Model.Finance_Status, Remarks = Model.Finance_Remarks, By = Model.Finance_ApprovedBy, Date = Model.Finance_Date, Done = "Approved" },
+        new { No = "4",  Title = "Vertical Head", Sub = "Review by Gaurav Sharma", Code = "VERTICAL_HEAD", Status = Model.Vertical_Head_Status, Remarks = Model.Vertical_Head_Remarks, By = Model.Vertical_Head_ApprovedBy, Date = Model.Vertical_Head_Date, Done = "Approved" },
+        new { No = "5",  Title = "Senior Reviewer 1", Sub = "Review by Sumit Munjal", Code = "SENIOR_REVIEWER_1", Status = Model.SeniorReviewer1_Status, Remarks = Model.SeniorReviewer1_Remarks, By = Model.SeniorReviewer1_ApprovedBy, Date = Model.SeniorReviewer1_Date, Done = "Approved" },
+        new { No = "6",  Title = "Senior Reviewer 2", Sub = "Review by Praveen Sirohi", Code = "SENIOR_REVIEWER_2", Status = Model.SeniorReviewer2_Status, Remarks = Model.SeniorReviewer2_Remarks, By = Model.SeniorReviewer2_ApprovedBy, Date = Model.SeniorReviewer2_Date, Done = "Approved" },
+        new { No = "7",  Title = "CEO Approval", Sub = "Final management approval", Code = "CEO", Status = Model.CEO_Status, Remarks = Model.CEO_Remarks, By = Model.CEO_ApprovedBy, Date = Model.CEO_Date, Done = "Approved" },
+        new { No = "8",  Title = "Payment by TP", Sub = "Affiliation fee payment", Code = "PAYMENT_PROCESS", Status = Model.PaymentProcess_Status, Remarks = Model.PaymentProcess_Remarks, By = Model.PaymentProcess_ApprovedBy, Date = Model.PaymentProcess_Date, Done = "Paid" },
+        new { No = "9",  Title = "Finance: Payment Confirmation", Sub = "Verification by Richa Kumari", Code = "FINANCE_CERTIFICATE", Status = Model.FinanceCertificate_Status, Remarks = Model.FinanceCertificate_Remarks, By = Model.FinanceCertificate_ApprovedBy, Date = Model.FinanceCertificate_Date, Done = "Confirmed" },
+        new { No = "10", Title = "Affiliations: Verify", Sub = "Final verification, certificate released", Code = "AFFILIATIONS_VERIFY", Status = Model.AffiliationsVerify_Status, Remarks = Model.AffiliationsVerify_Remarks, By = Model.AffiliationsVerify_ApprovedBy, Date = Model.AffiliationsVerify_Date, Done = "Verified" }
+    };
+}
 
 <div class="card card-bordered mt-4">
     <div class="card-inner">
-
         <h5 class="title mb-4">
-            <em class="icon ni ni-check-circle me-1"></em>
-            Approval Status
+            <em class="icon ni ni-check-circle me-1"></em> Approval Status
         </h5>
 
-        @* ================= 1. REGIONAL HEAD ================= *@
-        <div class="border-bottom pb-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <div>
-                    <h6 class="mb-1">1. Regional Head Approval</h6>
-                    <span class="text-soft small">Regional review of the application</span>
+        @for (var i = 0; i < steps.Length; i++)
+        {
+            var s = steps[i];
+            var isCurrent = Model.CurrentStage == s.Code;
+            var last = i == steps.Length - 1;
+
+            <div class="@(last ? "" : "border-bottom pb-4 mb-4")">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div>
+                        <h6 class="mb-1">@s.No. @s.Title</h6>
+                        <span class="text-soft small">@s.Sub</span>
+                    </div>
+
+                    @if (s.Status == "Approved")
+                    {
+                        <span class="badge bg-success"><em class="icon ni ni-check me-1"></em> @s.Done</span>
+                    }
+                    else if (s.Status == "Rejected")
+                    {
+                        <span class="badge bg-danger"><em class="icon ni ni-cross me-1"></em> Rejected</span>
+                    }
+                    else if (s.Status == "Submitted")
+                    {
+                        <span class="badge bg-info"><em class="icon ni ni-clock me-1"></em> Submitted</span>
+                    }
+                    else if (isCurrent)
+                    {
+                        <span class="badge bg-warning text-dark"><em class="icon ni ni-clock me-1"></em> Current stage</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-light text-dark">Pending</span>
+                    }
                 </div>
 
-                @if (Model.Regional_Head_Status == "Approved")
+                @if (!string.IsNullOrWhiteSpace(s.Remarks) && s.Status != null && s.Status != "Pending")
                 {
-                    <span class="badge bg-success"><em class="icon ni ni-check me-1"></em> Approved</span>
+                    <div class="bg-light rounded p-3 mt-3">
+                        <small class="text-soft d-block mb-1">Remarks</small>
+                        <span>@s.Remarks</span>
+                    </div>
                 }
-                else if (Model.Regional_Head_Status == "Rejected")
+
+                @if (s.Date.HasValue)
                 {
-                    <span class="badge bg-danger"><em class="icon ni ni-cross me-1"></em> Rejected</span>
-                }
-                else
-                {
-                    <span class="badge bg-warning text-dark"><em class="icon ni ni-clock me-1"></em> Pending</span>
+                    <div class="row g-3 mt-1">
+                        @if (!string.IsNullOrWhiteSpace(s.By))
+                        {
+                            <div class="col-md-6">
+                                <small class="text-soft d-block">Reviewed By</small>
+                                <span>@s.By</span>
+                            </div>
+                        }
+                        <div class="col-md-6">
+                            <small class="text-soft d-block">Date</small>
+                            <span>@Ist(s.Date.Value)</span>
+                        </div>
+                    </div>
                 }
             </div>
-
-            @if (!string.IsNullOrWhiteSpace(Model.Regional_Head_Remarks))
-            {
-                <div class="bg-light rounded p-3 mt-3">
-                    <small class="text-soft d-block mb-1">Remarks</small>
-                    <span>@Model.Regional_Head_Remarks</span>
-                </div>
-            }
-
-            @if (Model.Regional_Head_Date.HasValue)
-            {
-                <div class="row g-3 mt-1">
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Reviewed By</small>
-                        <span>@Model.Regional_Head_ApprovedBy</span>
-                    </div>
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Date</small>
-                        <span>@Model.Regional_Head_Date.Value.ToString("dd MMM yyyy, hh:mm tt")</span>
-                    </div>
-                </div>
-            }
-        </div>
-
-        @* ================= 2. AFFILIATIONS ================= *@
-        <div class="border-bottom pb-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <div>
-                    <h6 class="mb-1">2. Affiliations Approval</h6>
-                    <span class="text-soft small">Affiliation document verification</span>
-                </div>
-
-                @if (Model.Affiliations_Status == "Approved")
-                {
-                    <span class="badge bg-success"><em class="icon ni ni-check me-1"></em> Approved</span>
-                }
-                else if (Model.Affiliations_Status == "Rejected")
-                {
-                    <span class="badge bg-danger"><em class="icon ni ni-cross me-1"></em> Rejected</span>
-                }
-                else
-                {
-                    <span class="badge bg-warning text-dark"><em class="icon ni ni-clock me-1"></em> Pending</span>
-                }
-            </div>
-
-            @if (!string.IsNullOrWhiteSpace(Model.Affiliations_Remarks))
-            {
-                <div class="bg-light rounded p-3 mt-3">
-                    <small class="text-soft d-block mb-1">Remarks</small>
-                    <span>@Model.Affiliations_Remarks</span>
-                </div>
-            }
-
-            @if (Model.Affiliations_Date.HasValue)
-            {
-                <div class="row g-3 mt-1">
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Reviewed By</small>
-                        <span>@Model.Affiliations_ApprovedBy</span>
-                    </div>
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Date</small>
-                        <span>@Model.Affiliations_Date.Value.ToString("dd MMM yyyy, hh:mm tt")</span>
-                    </div>
-                </div>
-            }
-        </div>
-
-        @* ================= 3. FINANCE ================= *@
-        <div class="border-bottom pb-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <div>
-                    <h6 class="mb-1">3. Finance Approval</h6>
-                    <span class="text-soft small">Financial review of the application</span>
-                </div>
-
-                @if (Model.Finance_Status == "Approved")
-                {
-                    <span class="badge bg-success"><em class="icon ni ni-check me-1"></em> Approved</span>
-                }
-                else if (Model.Finance_Status == "Rejected")
-                {
-                    <span class="badge bg-danger"><em class="icon ni ni-cross me-1"></em> Rejected</span>
-                }
-                else
-                {
-                    <span class="badge bg-warning text-dark"><em class="icon ni ni-clock me-1"></em> Pending</span>
-                }
-            </div>
-
-            @if (!string.IsNullOrWhiteSpace(Model.Finance_Remarks))
-            {
-                <div class="bg-light rounded p-3 mt-3">
-                    <small class="text-soft d-block mb-1">Remarks</small>
-                    <span>@Model.Finance_Remarks</span>
-                </div>
-            }
-
-            @if (Model.Finance_Date.HasValue)
-            {
-                <div class="row g-3 mt-1">
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Reviewed By</small>
-                        <span>@Model.Finance_ApprovedBy</span>
-                    </div>
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Date</small>
-                        <span>@Model.Finance_Date.Value.ToString("dd MMM yyyy, hh:mm tt")</span>
-                    </div>
-                </div>
-            }
-        </div>
-
-        @* ================= 4. VERTICAL HEAD ================= *@
-        <div class="border-bottom pb-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <div>
-                    <h6 class="mb-1">4. Vertical Head Approval</h6>
-                    <span class="text-soft small">Vertical review of the application</span>
-                </div>
-
-                @if (Model.Vertical_Head_Status == "Approved")
-                {
-                    <span class="badge bg-success"><em class="icon ni ni-check me-1"></em> Approved</span>
-                }
-                else if (Model.Vertical_Head_Status == "Rejected")
-                {
-                    <span class="badge bg-danger"><em class="icon ni ni-cross me-1"></em> Rejected</span>
-                }
-                else
-                {
-                    <span class="badge bg-warning text-dark"><em class="icon ni ni-clock me-1"></em> Pending</span>
-                }
-            </div>
-
-            @if (!string.IsNullOrWhiteSpace(Model.Vertical_Head_Remarks))
-            {
-                <div class="bg-light rounded p-3 mt-3">
-                    <small class="text-soft d-block mb-1">Remarks</small>
-                    <span>@Model.Vertical_Head_Remarks</span>
-                </div>
-            }
-
-            @if (Model.Vertical_Head_Date.HasValue)
-            {
-                <div class="row g-3 mt-1">
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Reviewed By</small>
-                        <span>@Model.Vertical_Head_ApprovedBy</span>
-                    </div>
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Date</small>
-                        <span>@Model.Vertical_Head_Date.Value.ToString("dd MMM yyyy, hh:mm tt")</span>
-                    </div>
-                </div>
-            }
-        </div>
-
-        @* ================= 5. SENIOR REVIEWER 1 ================= *@
-        <div class="border-bottom pb-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <div>
-                    <h6 class="mb-1">5. Senior Reviewer 1</h6>
-                    <span class="text-soft small">Review by Sumit Munjal</span>
-                </div>
-
-                @if (Model.SeniorReviewer1_Status == "Approved")
-                {
-                    <span class="badge bg-success"><em class="icon ni ni-check me-1"></em> Approved</span>
-                }
-                else if (Model.SeniorReviewer1_Status == "Rejected")
-                {
-                    <span class="badge bg-danger"><em class="icon ni ni-cross me-1"></em> Rejected</span>
-                }
-                else
-                {
-                    <span class="badge bg-warning text-dark"><em class="icon ni ni-clock me-1"></em> Pending</span>
-                }
-            </div>
-
-            @if (!string.IsNullOrWhiteSpace(Model.SeniorReviewer1_Remarks))
-            {
-                <div class="bg-light rounded p-3 mt-3">
-                    <small class="text-soft d-block mb-1">Remarks</small>
-                    <span>@Model.SeniorReviewer1_Remarks</span>
-                </div>
-            }
-
-            @if (Model.SeniorReviewer1_Date.HasValue)
-            {
-                <div class="row g-3 mt-1">
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Reviewed By</small>
-                        <span>@Model.SeniorReviewer1_ApprovedBy</span>
-                    </div>
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Date</small>
-                        <span>@Model.SeniorReviewer1_Date.Value.ToString("dd MMM yyyy, hh:mm tt")</span>
-                    </div>
-                </div>
-            }
-        </div>
-
-        @* ================= 6. SENIOR REVIEWER 2 ================= *@
-        <div class="border-bottom pb-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <div>
-                    <h6 class="mb-1">6. Senior Reviewer 2</h6>
-                    <span class="text-soft small">Review by Praveen Sirohi</span>
-                </div>
-
-                @if (Model.SeniorReviewer2_Status == "Approved")
-                {
-                    <span class="badge bg-success"><em class="icon ni ni-check me-1"></em> Approved</span>
-                }
-                else if (Model.SeniorReviewer2_Status == "Rejected")
-                {
-                    <span class="badge bg-danger"><em class="icon ni ni-cross me-1"></em> Rejected</span>
-                }
-                else
-                {
-                    <span class="badge bg-warning text-dark"><em class="icon ni ni-clock me-1"></em> Pending</span>
-                }
-            </div>
-
-            @if (!string.IsNullOrWhiteSpace(Model.SeniorReviewer2_Remarks))
-            {
-                <div class="bg-light rounded p-3 mt-3">
-                    <small class="text-soft d-block mb-1">Remarks</small>
-                    <span>@Model.SeniorReviewer2_Remarks</span>
-                </div>
-            }
-
-            @if (Model.SeniorReviewer2_Date.HasValue)
-            {
-                <div class="row g-3 mt-1">
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Reviewed By</small>
-                        <span>@Model.SeniorReviewer2_ApprovedBy</span>
-                    </div>
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Date</small>
-                        <span>@Model.SeniorReviewer2_Date.Value.ToString("dd MMM yyyy, hh:mm tt")</span>
-                    </div>
-                </div>
-            }
-        </div>
-
-        @* ================= 7. CEO ================= *@
-        <div class="border-bottom pb-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <div>
-                    <h6 class="mb-1">7. CEO Approval</h6>
-                    <span class="text-soft small">Final management approval</span>
-                </div>
-
-                @if (Model.CEO_Status == "Approved")
-                {
-                    <span class="badge bg-success"><em class="icon ni ni-check me-1"></em> Approved</span>
-                }
-                else if (Model.CEO_Status == "Rejected")
-                {
-                    <span class="badge bg-danger"><em class="icon ni ni-cross me-1"></em> Rejected</span>
-                }
-                else
-                {
-                    <span class="badge bg-warning text-dark"><em class="icon ni ni-clock me-1"></em> Pending</span>
-                }
-            </div>
-
-            @if (!string.IsNullOrWhiteSpace(Model.CEO_Remarks))
-            {
-                <div class="bg-light rounded p-3 mt-3">
-                    <small class="text-soft d-block mb-1">Remarks</small>
-                    <span>@Model.CEO_Remarks</span>
-                </div>
-            }
-
-            @if (Model.CEO_Date.HasValue)
-            {
-                <div class="row g-3 mt-1">
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Reviewed By</small>
-                        <span>@Model.CEO_ApprovedBy</span>
-                    </div>
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Date</small>
-                        <span>@Model.CEO_Date.Value.ToString("dd MMM yyyy, hh:mm tt")</span>
-                    </div>
-                </div>
-            }
-        </div>
-
-        @* ================= 8. PAYMENT PROCESS ================= *@
-        <div class="border-bottom pb-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <div>
-                    <h6 class="mb-1">8. Payment Process</h6>
-                    <span class="text-soft small">Payment processing</span>
-                </div>
-
-                @if (Model.PaymentProcess_Status == "Approved")
-                {
-                    <span class="badge bg-success"><em class="icon ni ni-check me-1"></em> Approved</span>
-                }
-                else if (Model.PaymentProcess_Status == "Rejected")
-                {
-                    <span class="badge bg-danger"><em class="icon ni ni-cross me-1"></em> Rejected</span>
-                }
-                else
-                {
-                    <span class="badge bg-warning text-dark"><em class="icon ni ni-clock me-1"></em> Pending</span>
-                }
-            </div>
-
-            @if (!string.IsNullOrWhiteSpace(Model.PaymentProcess_Remarks))
-            {
-                <div class="bg-light rounded p-3 mt-3">
-                    <small class="text-soft d-block mb-1">Remarks</small>
-                    <span>@Model.PaymentProcess_Remarks</span>
-                </div>
-            }
-
-            @if (Model.PaymentProcess_Date.HasValue)
-            {
-                <div class="row g-3 mt-1">
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Processed By</small>
-                        <span>@Model.PaymentProcess_ApprovedBy</span>
-                    </div>
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Date</small>
-                        <span>@Model.PaymentProcess_Date.Value.ToString("dd MMM yyyy, hh:mm tt")</span>
-                    </div>
-                </div>
-            }
-        </div>
-
-        @* ================= 10. CERTIFICATE ISSUANCE ================= *@
-        <div>
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <div>
-                    <h6 class="mb-1">10. Certificate Issuance</h6>
-                    <span class="text-soft small">Final certificate issuance</span>
-                </div>
-
-                @if (Model.CertificateIssuance_Status == "Approved")
-                {
-                    <span class="badge bg-success"><em class="icon ni ni-check me-1"></em> Approved</span>
-                }
-                else if (Model.CertificateIssuance_Status == "Rejected")
-                {
-                    <span class="badge bg-danger"><em class="icon ni ni-cross me-1"></em> Rejected</span>
-                }
-                else
-                {
-                    <span class="badge bg-warning text-dark"><em class="icon ni ni-clock me-1"></em> Pending</span>
-                }
-            </div>
-
-            @if (!string.IsNullOrWhiteSpace(Model.CertificateIssuance_Remarks))
-            {
-                <div class="bg-light rounded p-3 mt-3">
-                    <small class="text-soft d-block mb-1">Remarks</small>
-                    <span>@Model.CertificateIssuance_Remarks</span>
-                </div>
-            }
-
-            @if (Model.CertificateIssuance_Date.HasValue)
-            {
-                <div class="row g-3 mt-1">
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Issued / Reviewed By</small>
-                        <span>@Model.CertificateIssuance_ApprovedBy</span>
-                    </div>
-                    <div class="col-md-6">
-                        <small class="text-soft d-block">Date</small>
-                        <span>@Model.CertificateIssuance_Date.Value.ToString("dd MMM yyyy, hh:mm tt")</span>
-                    </div>
-                </div>
-            }
-        </div>
-
+        }
     </div>
 </div>
 

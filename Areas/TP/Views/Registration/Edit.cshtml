@@ -22,15 +22,12 @@
 <div class="reg-hero">
     <h1 id="formTitle">Edit Training Partner Registration</h1>
 
-    <p>
-        Update the information that was rejected and resubmit your
-        Training Partner application for review.
-    </p>
+    
 </div>
 
 <div class="form-shell">
 
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+   
 
     <form asp-action="Edit"
           method="post"
@@ -41,19 +38,23 @@
 
         <input asp-for="Id" type="hidden" />
 
-        <div asp-validation-summary="All" class="text-danger"></div>
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-        <p class="alert alert-warning">
-            <strong>Correction Required:</strong>
-            Your application was rejected at one or more approval stages.
-            Please update the required information and resubmit the application.
-        </p>
+        <div class="alert alert-danger alert-icon mb-4">
+            <em class="icon ni ni-cross-circle"></em>
+            <strong>Correction Required!</strong>
+            Please update the required information and resubmit your application.
 
-        <p class="alert alert-primary">
-            Note: Fields marked <span class="req">*</span> are mandatory.
-            Existing documents do not need to be uploaded again unless you want
-            to replace them.
-        </p>
+            @if (!string.IsNullOrWhiteSpace(ViewBag.RejectionReason as string))
+            {
+                <div class="mt-2">
+                    <strong>Remarks:</strong>
+                    <span class="text-danger">@ViewBag.RejectionReason</span>
+                </div>
+            }
+        </div>
+
+        
 
         <!-- ========================================================= -->
         <!-- STEP 1 : BASIC DETAILS -->
@@ -69,16 +70,33 @@
             </div>
 
             <div class="acc-body">
-
+               
                 <div class="form-grid">
-                    <div class="field">
-                        <label asp-for="MembershipType">Membership Type</label>
-                        <div class="form-control bg-light">
-                            @(string.IsNullOrWhiteSpace(Model.MembershipType)
-                                ? "N/A"
-                                : Model.MembershipType)
-                        </div>
-                    </div>
+                    
+                            <div class="field">
+                                <label asp-for="MembershipType">Membership Type</label>
+                                <div class="form-control form-control-lg bg-light d-flex align-items-center">
+                                    @(string.IsNullOrWhiteSpace(Model.MembershipType)
+                                        ? "N/A"
+                                        : Model.MembershipType)
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label>Membership Plan</label>
+                                <div class="form-group">
+                                    <input type="text"
+                                           class="form-control form-control-lg"
+                                           value="@(ViewBag.PlanName ?? "N/A")"
+                                           readonly />
+
+                                    <div class="form-note">
+                                        <em class="icon ni ni-info me-1"></em>
+                                        Membership plan cannot be changed after submission.
+                                    </div>
+                                </div>
+                            </div>
+                       
                     <div class="field">
                         <label asp-for="OrganizationName">
                             Organization Name <span class="req">*</span>
@@ -455,6 +473,17 @@
                               class="text-danger"></span>
 
                     </div>
+                    <div class="field">
+                        <label asp-for="OwnerEmail">Owner Email ID (optional)</label>
+                        <input asp-for="OwnerEmail" type="text" />
+                        <span asp-validation-for="OwnerEmail" class="text-danger"></span>
+                    </div>
+
+                    <div class="field">
+                        <label asp-for="OwnerContactNumber">Owner Contact Number (optional)</label>
+                        <input asp-for="OwnerContactNumber" type="text" maxlength="10" inputmode="numeric" />
+                        <span asp-validation-for="OwnerContactNumber" class="text-danger"></span>
+                    </div>
 
                 </div>
 
@@ -479,80 +508,87 @@
 
                 <div class="form-grid">
 
-                   @*  <div class="field full">
+                  
+                    @foreach (var i in new[] { 1, 2, 3 })
+                    {
+                        var docType = $"Financial Document FY{i}";          // must match what Create saves
+                        var existing = documents.FirstOrDefault(x => x.DocumentType == docType);
 
-                        <label asp-for="AnnualTurnoverLast3Years">
-                            Annual Turnover (Last 3 Years)
-                            <span class="req">*</span>
-                        </label>
+                        <div class="field full">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label>Financial Year @i @(i == 1 ? "(Latest)" : i == 3 ? "(Oldest)" : "") <span class="req">*</span></label>
+                                    @switch (i)
+                                    {
+                                        case 1:
+                                            <select asp-for="AnnualTurnoverFY1" asp-items="ViewBag.FinancialYears"><option value="">-- Select Financial Year --</option></select>
+                                            <span asp-validation-for="AnnualTurnoverFY1" class="text-danger"></span>
+                                            break;
+                                        case 2:
+                                            <select asp-for="AnnualTurnoverFY2" asp-items="ViewBag.FinancialYears"><option value="">-- Select Financial Year --</option></select>
+                                            <span asp-validation-for="AnnualTurnoverFY2" class="text-danger"></span>
+                                            break;
+                                        default:
+                                            <select asp-for="AnnualTurnoverFY3" asp-items="ViewBag.FinancialYears"><option value="">-- Select Financial Year --</option></select>
+                                            <span asp-validation-for="AnnualTurnoverFY3" class="text-danger"></span>
+                                            break;
+                                    }
+                                </div>
 
-                        <textarea asp-for="AnnualTurnoverLast3Years"
-                                  placeholder="FY 2023-24: ₹... | FY 2024-25: ₹... | FY 2025-26: ₹...">
-                        </textarea>
+                                <div class="col-md-4">
+                                    <label>Annual Turnover (₹)</label>
+                                    @switch (i)
+                                    {
+                                        case 1:
+                                            <input asp-for="AnnualTurnoverYear1" type="number" step="0.01" min="0" />
+                                            <span asp-validation-for="AnnualTurnoverYear1" class="text-danger"></span>
+                                            break;
+                                        case 2:
+                                            <input asp-for="AnnualTurnoverYear2" type="number" step="0.01" min="0" />
+                                            <span asp-validation-for="AnnualTurnoverYear2" class="text-danger"></span>
+                                            break;
+                                        default:
+                                            <input asp-for="AnnualTurnoverYear3" type="number" step="0.01" min="0" />
+                                            <span asp-validation-for="AnnualTurnoverYear3" class="text-danger"></span>
+                                            break;
+                                    }
+                                </div>
 
-                        <span asp-validation-for="AnnualTurnoverLast3Years"
-                              class="text-danger"></span>
+                                <div class="col-md-4">
+                                    <label>Financial Document FY@i (PDF)</label>
+                                    @if (existing != null)
+                                    {
+                                        <div class="mb-2 d-flex align-items-center gap-2">
+                                            <span class="badge bg-success">✓ Uploaded</span>
+                                            <a href="@Url.Content($"~/uploads/tp-registrations/{Model.Id}/{existing.FileName}")"
+                                               target="_blank" class="text-primary small">View</a>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="mb-2"><span class="badge bg-warning text-dark">Not Uploaded</span></div>
+                                    }
 
-                    </div> *@
-                    <div class="field full">
-                        <label asp-for="AnnualTurnoverFY1">
-                            Financial Year 1 (Latest) <span class="req">*</span>
-                        </label>
-
-                        <select asp-for="AnnualTurnoverFY1"
-                                asp-items="ViewBag.FinancialYears">
-                            <option value="">-- Select Financial Year --</option>
-                        </select>
-                        <span asp-validation-for="AnnualTurnoverFY1"
-                              class="text-danger"></span>
-
-                        <label asp-for="AnnualTurnoverYear1">Annual Turnover (₹)</label>
-                        <input asp-for="AnnualTurnoverYear1"
-                               type="number" step="0.01" min="0"
-                               placeholder="Enter turnover amount" />
-                        <span asp-validation-for="AnnualTurnoverYear1"
-                              class="text-danger"></span>
-                    </div>
-
-                    <div class="field full">
-                        <label asp-for="AnnualTurnoverFY2">
-                            Financial Year 2 <span class="req">*</span>
-                        </label>
-
-                        <select asp-for="AnnualTurnoverFY2"
-                                asp-items="ViewBag.FinancialYears">
-                            <option value="">-- Select Financial Year --</option>
-                        </select>
-                        <span asp-validation-for="AnnualTurnoverFY2"
-                              class="text-danger"></span>
-
-                        <label asp-for="AnnualTurnoverYear2">Annual Turnover (₹)</label>
-                        <input asp-for="AnnualTurnoverYear2"
-                               type="number" step="0.01" min="0"
-                               placeholder="Enter turnover amount" />
-                        <span asp-validation-for="AnnualTurnoverYear2"
-                              class="text-danger"></span>
-                    </div>
-
-                    <div class="field full">
-                        <label asp-for="AnnualTurnoverFY3">
-                            Financial Year 3 (Oldest) <span class="req">*</span>
-                        </label>
-
-                        <select asp-for="AnnualTurnoverFY3"
-                                asp-items="ViewBag.FinancialYears">
-                            <option value="">-- Select Financial Year --</option>
-                        </select>
-                        <span asp-validation-for="AnnualTurnoverFY3"
-                              class="text-danger"></span>
-
-                        <label asp-for="AnnualTurnoverYear3">Annual Turnover (₹)</label>
-                        <input asp-for="AnnualTurnoverYear3"
-                               type="number" step="0.01" min="0"
-                               placeholder="Enter turnover amount" />
-                        <span asp-validation-for="AnnualTurnoverYear3"
-                              class="text-danger"></span>
-                    </div>
+                                    @switch (i)
+                                    {
+                                        case 1:
+                                            <input asp-for="FinancialDocumentFY1" type="file" accept=".pdf" />
+                                            <span asp-validation-for="FinancialDocumentFY1" class="text-danger"></span>
+                                            break;
+                                        case 2:
+                                            <input asp-for="FinancialDocumentFY2" type="file" accept=".pdf" />
+                                            <span asp-validation-for="FinancialDocumentFY2" class="text-danger"></span>
+                                            break;
+                                        default:
+                                            <input asp-for="FinancialDocumentFY3" type="file" accept=".pdf" />
+                                            <span asp-validation-for="FinancialDocumentFY3" class="text-danger"></span>
+                                            break;
+                                    }
+                                    <small class="text-soft">Leave blank to keep the existing document.</small>
+                                </div>
+                            </div>
+                        </div>
+                    }
 
                     <div class="field">
 
@@ -602,62 +638,7 @@
                     </div>
 
 
-                    <!-- FINANCIAL DOCUMENT -->
-
-                    <div class="field">
-
-                        <label asp-for="FinancialDocuments">
-                            Financial Documents
-                        </label>
-
-                        @{
-                            var financialDoc = documents
-                            .FirstOrDefault(x => x.DocumentType == "Financial Documents");
-                        }
-
-                        @if (financialDoc != null)
-                        {
-                            <div class="mb-2 d-flex align-items-center gap-2">
-
-                                <span class="badge bg-success">
-                                    ✓ Document Uploaded
-                                </span>
-
-                                <a href="@Url.Content(
-                                   $"~/uploads/tp-registrations/{Model.Id}/{financialDoc.FileName}")"
-                                   target="_blank"
-                                   class="d-inline-flex align-items-center text-primary small"
-                                   style="height: 30px;">
-
-                                    <em class="icon ni ni-eye me-1"></em>
-                                    View
-
-                                </a>
-
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="mb-2">
-                                <span class="badge bg-warning text-dark">
-                                    Document Not Uploaded
-                                </span>
-                            </div>
-                        }
-
-                        <input asp-for="FinancialDocuments"
-                               type="file"
-                               accept=".pdf" />
-
-                        <small class="text-soft">
-                            Leave blank to keep the existing document.
-                            Upload only if you want to replace it.
-                        </small>
-
-                        <span asp-validation-for="FinancialDocuments"
-                              class="text-danger"></span>
-
-                    </div>
+                   
 
                 </div>
 

@@ -159,83 +159,81 @@
                 return 0;
 
             var appUser = await _userManager.FindByIdAsync(u.ApplicationUserId);
-
             if (appUser == null)
                 return 0;
 
-            var roles = await _userManager.GetRolesAsync(appUser);
-            var roleNames = roles.ToList();
+            var userId = appUser.Id;
+            var roleNames = (await _userManager.GetRolesAsync(appUser)).ToList();
 
+            // Stages this user is an approver for (System stages like payment never count)
             var assignedStages = await _db.TPWorkflowApprovers
                 .AsNoTracking()
                 .Where(a => a.IsActive &&
-                            a.StageCode != "FINANCE_CERTIFICATE" &&
+                            a.ApproverType != "System" &&
                             (
                                 (a.ApproverType == "Role" &&
                                  a.RoleName != null &&
                                  roleNames.Contains(a.RoleName))
                                 ||
                                 (a.ApproverType == "User" &&
-                                 a.ApplicationUserId == u.ApplicationUserId)
+                                 a.ApplicationUserId == userId)
                             ))
                 .Select(a => a.StageCode)
                 .Distinct()
                 .ToListAsync();
 
-            if (assignedStages.Count == 0)
+            // Regional is granted by assignment, not by role
+            var regionalAssigned = await _db.TPRegistrations.AsNoTracking()
+                .AnyAsync(r => r.AssignedRegionalUserId == userId);
+
+            var otherStages = assignedStages.Where(s => s != "REGIONAL").ToList();
+            bool countRegional = regionalAssigned || assignedStages.Contains("REGIONAL");
+
+            if (otherStages.Count == 0 && !countRegional)
                 return 0;
 
-            var registrations = _db.TPRegistrations
-                .AsNoTracking()
-                .Where(r => assignedStages.Contains(r.CurrentStage));
+            var open = _db.TPRegistrations.AsNoTracking()
+                .Where(r => r.OverallApprovalStatus != "Approved" &&
+                            r.OverallApprovalStatus != "Rejected");
 
-            // Count registrations awaiting approval at the assigned current stage.
             int count = 0;
 
-            if (assignedStages.Contains("REGIONAL"))
-                count += await registrations.CountAsync(r =>
-                    r.CurrentStage == "REGIONAL" &&
-                    r.Regional_Head_Status == "Pending");
+            if (otherStages.Contains("AFFILIATIONS_ASSIGN"))
+                count += await open.CountAsync(r => r.CurrentStage == "AFFILIATIONS_ASSIGN" &&
+                    (r.Affiliations_Status == null || r.Affiliations_Status == "Pending"));
 
-            if (assignedStages.Contains("AFFILIATIONS"))
-                count += await registrations.CountAsync(r =>
-                    r.CurrentStage == "AFFILIATIONS" &&
-                    r.Affiliations_Status == "Pending");
+            if (countRegional)
+                count += await open.CountAsync(r => r.CurrentStage == "REGIONAL" &&
+                    r.AssignedRegionalUserId == userId &&
+                    (r.Regional_Head_Status == null || r.Regional_Head_Status == "Pending"));
 
-            if (assignedStages.Contains("FINANCE"))
-                count += await registrations.CountAsync(r =>
-                    r.CurrentStage == "FINANCE" &&
-                    r.Finance_Status == "Pending");
+            if (otherStages.Contains("FINANCE"))
+                count += await open.CountAsync(r => r.CurrentStage == "FINANCE" &&
+                    (r.Finance_Status == null || r.Finance_Status == "Pending"));
 
-            if (assignedStages.Contains("VERTICAL_HEAD"))
-                count += await registrations.CountAsync(r =>
-                    r.CurrentStage == "VERTICAL_HEAD" &&
-                    r.Vertical_Head_Status == "Pending");
+            if (otherStages.Contains("VERTICAL_HEAD"))
+                count += await open.CountAsync(r => r.CurrentStage == "VERTICAL_HEAD" &&
+                    (r.Vertical_Head_Status == null || r.Vertical_Head_Status == "Pending"));
 
-            if (assignedStages.Contains("SENIOR_REVIEWER_1"))
-                count += await registrations.CountAsync(r =>
-                    r.CurrentStage == "SENIOR_REVIEWER_1" &&
-                    r.SeniorReviewer1_Status == "Pending");
+            if (otherStages.Contains("SENIOR_REVIEWER_1"))
+                count += await open.CountAsync(r => r.CurrentStage == "SENIOR_REVIEWER_1" &&
+                    (r.SeniorReviewer1_Status == null || r.SeniorReviewer1_Status == "Pending"));
 
-            if (assignedStages.Contains("SENIOR_REVIEWER_2"))
-                count += await registrations.CountAsync(r =>
-                    r.CurrentStage == "SENIOR_REVIEWER_2" &&
-                    r.SeniorReviewer2_Status == "Pending");
+            if (otherStages.Contains("SENIOR_REVIEWER_2"))
+                count += await open.CountAsync(r => r.CurrentStage == "SENIOR_REVIEWER_2" &&
+                    (r.SeniorReviewer2_Status == null || r.SeniorReviewer2_Status == "Pending"));
 
-            if (assignedStages.Contains("CEO"))
-                count += await registrations.CountAsync(r =>
-                    r.CurrentStage == "CEO" &&
-                    r.CEO_Status == "Pending");
+            if (otherStages.Contains("CEO"))
+                count += await open.CountAsync(r => r.CurrentStage == "CEO" &&
+                    (r.CEO_Status == null || r.CEO_Status == "Pending"));
 
-            if (assignedStages.Contains("PAYMENT_PROCESS"))
-                count += await registrations.CountAsync(r =>
-                    r.CurrentStage == "PAYMENT_PROCESS" &&
-                    r.PaymentProcess_Status == "Pending");
+            if (otherStages.Contains("FINANCE_CERTIFICATE"))
+                count += await open.CountAsync(r => r.CurrentStage == "FINANCE_CERTIFICATE" &&
+                    (r.FinanceCertificate_Status == null || r.FinanceCertificate_Status == "Pending"));
 
-            if (assignedStages.Contains("CERTIFICATE_ISSUANCE"))
-                count += await registrations.CountAsync(r =>
-                    r.CurrentStage == "CERTIFICATE_ISSUANCE" &&
-                    r.CertificateIssuance_Status == "Pending");
+            if (otherStages.Contains("AFFILIATIONS_VERIFY"))
+                count += await open.CountAsync(r => r.CurrentStage == "AFFILIATIONS_VERIFY" &&
+                    (r.AffiliationsVerify_Status == null || r.AffiliationsVerify_Status == "Pending"));
 
             return count;
         }

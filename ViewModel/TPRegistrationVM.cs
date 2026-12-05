@@ -13,6 +13,10 @@ namespace TSSC.Unified.ViewModel
         [Display(Name = "Type of Organization")]
         public string OrganizationType { get; set; } = string.Empty;
 
+        [Required(ErrorMessage = "Select a membership plan.")]
+        [Display(Name = "Membership Plan")]
+        public int? MembershipFeePlanId { get; set; }
+
         [Required, StringLength(100)]
         [Display(Name = "Registration Number")]
         public string RegistrationNumber { get; set; } = string.Empty;
@@ -157,7 +161,25 @@ namespace TSSC.Unified.ViewModel
             ErrorMessage = "You must accept the declaration before submitting.")]
         public bool DeclarationAccepted { get; set; }
 
-        
+        [Required(ErrorMessage = "Financial document for Financial Year 1 is required.")]
+        public IFormFile? FinancialDocumentFY1 { get; set; }
+
+        [Required(ErrorMessage = "Financial document for Financial Year 2 is required.")]
+        public IFormFile? FinancialDocumentFY2 { get; set; }
+
+        [Required(ErrorMessage = "Financial document for Financial Year 3 is required.")]
+        public IFormFile? FinancialDocumentFY3 { get; set; }
+
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        [StringLength(150)]
+        [Display(Name = "Owner Email ID")]
+        public string? OwnerEmail { get; set; }
+
+        [RegularExpression(@"^[6-9]\d{9}$", ErrorMessage = "Enter a valid 10-digit mobile number.")]
+        [Display(Name = "Owner Contact Number")]
+        public string? OwnerContactNumber { get; set; }
+
+
     }
 
     public class TPRegistrationEditVM
@@ -174,6 +196,8 @@ namespace TSSC.Unified.ViewModel
 
         public string? MembershipType { get; set; }
 
+       
+
         [Required]
         [Display(Name = "Type of Organization")]
         public string OrganizationType { get; set; } = string.Empty;
@@ -186,6 +210,10 @@ namespace TSSC.Unified.ViewModel
         [DataType(DataType.Date)]
         [Display(Name = "Date of Incorporation")]
         public DateTime? DateOfIncorporation { get; set; }
+
+        // Display only. Never copied back to the entity in the POST.
+        public string? MembershipPlanName { get; set; }
+        public decimal? MembershipFee { get; set; }
 
         [Required]
         [RegularExpression(
@@ -260,7 +288,14 @@ namespace TSSC.Unified.ViewModel
 
         public string? AlternateContactPerson { get; set; }
 
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        [StringLength(150)]
+        [Display(Name = "Owner Email ID")]
+        public string? OwnerEmail { get; set; }
 
+        [RegularExpression(@"^[6-9]\d{9}$", ErrorMessage = "Enter a valid 10-digit mobile number.")]
+        [Display(Name = "Owner Contact Number")]
+        public string? OwnerContactNumber { get; set; }
         // =====================================================
         // FINANCIAL DETAILS
         // =====================================================
@@ -307,7 +342,9 @@ namespace TSSC.Unified.ViewModel
         // Existing documents can be retained.
         // =====================================================
 
-        public IFormFile? FinancialDocuments { get; set; }
+        public IFormFile? FinancialDocumentFY1 { get; set; }
+        public IFormFile? FinancialDocumentFY2 { get; set; }
+        public IFormFile? FinancialDocumentFY3 { get; set; }
 
         public IFormFile? RegistrationCertificate { get; set; }
 
@@ -421,5 +458,10 @@ namespace TSSC.Unified.ViewModel
 
         // Workflow
         public string? CurrentStage { get; set; }
+
+        public string? AffiliationsVerify_Status { get; set; }
+        public DateTime? AffiliationsVerify_Date { get; set; }
+        public string? AssignedRegionalUserId { get; set; }
+        public string? AssignedRegionalName { get; set; }
     }
 }

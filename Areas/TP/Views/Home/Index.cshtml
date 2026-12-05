@@ -3,6 +3,16 @@
 @{
 	Layout = "_Layout";
 	ViewData["Title"] = "Training Partner Dashboard";
+    var showPay = Model.CurrentStage == "PAYMENT_PROCESS"
+                  && Model.OverallApprovalStatus != "Rejected"
+                  && Model.PaymentProcess_Status != "Approved";
+    var affiliated = string.Equals(Model.CertificateIssuance_Status, "Approved",
+        StringComparison.OrdinalIgnoreCase);
+
+    var paymentDone = !affiliated && (
+        string.Equals(Model.PayUStatus, "Success", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(Model.PaymentProofStatus, "Pending", StringComparison.OrdinalIgnoreCase)
+        || Model.CurrentStage is "FINANCE_CERTIFICATE" or "AFFILIATIONS_VERIFY");
 }
 <style>
     /* Accent bar for KPI cards — deliberately NOT using the `border` property,
@@ -20,39 +30,147 @@
 @section Styles {
     <link rel="stylesheet" href="~/assets/css/EmployeeDashboard.css" asp-append-version="true" />
 }
-<div class="nk-block-head nk-block-head-sm">
-    <div class="nk-block-between align-items-center">
 
-        <!-- Header -->
-        <div class="nk-block-head-content">
-            <h3 class="nk-block-title page-title">
-                <em class="icon ni ni-file-check me-2"></em>
-                Application Status
-            </h3>
 
-            <div class="nk-block-des text-soft">
-                <p>
-                    Track the status of your TP registration application.
-                </p>
-            </div>
-        </div>
+@if (showPay)
+{
+    <div class="text-center mt-4 p-3 rounded-3" style="background:#f0fdf4; border:1px dashed #22c55e;">
+        <p class="mb-2 fw-semibold">
+            Next step: pay affiliation fee of
+            ₹@Model.MembershipFee?.ToString("N0", new System.Globalization.CultureInfo("en-IN"))
+        </p>
 
-        <!-- Application Info -->
-        <div class="nk-block-head-content">
-            <div class="bg-primary-subtle rounded-3 px-3 py-2 text-center">
-                <small class="text-primary fw-semibold d-block">
-                    APPLICATION
-                </small>
-                <strong class="text-primary fs-6">
-                    #@Model.Id
-                </strong>
-            </div>
-        </div>
+        @if (Model.MembershipFee.HasValue && Model.MembershipFee.Value > 0)
+        {
+            <form asp-area="TP" asp-controller="Registration" asp-action="InitiatePayment"
+                  method="post" class="d-inline-block m-0">
+                <input type="hidden" name="Id" value="@Model.Id" />
+                <button type="submit" class="btn btn-success">
+                    <em class="icon ni ni-wallet me-1"></em> Pay Now
+                </button>
+            </form>
+        }
 
+        @* <a asp-area="TP" asp-controller="Registration" asp-action="PayNow"
+           asp-route-id="@Model.Id" class="small d-block mt-2">
+            Prefer to pay by QR / bank transfer?
+        </a> *@
     </div>
-</div>
+}
 
 
+@if (paymentDone)
+{
+    <div class="card border-0 shadow-sm mb-4 pay-banner">
+        <div class="card-inner">
+            <h6 class="text-success mb-3">
+                <em class="icon ni ni-check-circle me-1"></em> Payment received
+            </h6>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <small class="text-soft d-block">Amount paid</small>
+                    <strong>₹@Model.MembershipFee?.ToString("N0", new System.Globalization.CultureInfo("en-IN"))</strong>
+                </div>
+                <div class="col-md-4">
+                    <small class="text-soft d-block">Transaction ID</small>
+                    <strong>@(string.IsNullOrWhiteSpace(Model.PayUTransactionId) ? "—" : Model.PayUTransactionId)</strong>
+                </div>
+                <div class="col-md-4">
+                    <small class="text-soft d-block">Paid on</small>
+                    <strong>@(Model.PaymentProcess_Date?.ToString("dd MMM yyyy, hh:mm tt") ?? "—")</strong>
+                </div>
+            </div>
+
+            <div class="mt-3 small">
+                @if (Model.CurrentStage == "FINANCE_CERTIFICATE")
+                {
+                    <em class="icon ni ni-clock me-1"></em>
+                    <span>Finance is confirming your payment.</span>
+                }
+                else if (Model.CurrentStage == "AFFILIATIONS_VERIFY")
+                {
+                    <em class="icon ni ni-check-circle me-1"></em>
+                    <span>Payment confirmed. Final verification is in progress.</span>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@if (Model.CertificateIssuance_Status == "Approved" && Model.CertificateIssuance_Date.HasValue)
+{
+    var istZone = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time"); // "Asia/Kolkata" on Linux
+    var issuedIst = TimeZoneInfo.ConvertTimeFromUtc(
+        DateTime.SpecifyKind(Model.CertificateIssuance_Date.Value, DateTimeKind.Utc), istZone);
+    var years = Model.MembershipDurationYears is > 0 ? Model.MembershipDurationYears.Value : 1;
+    var start = issuedIst.Date;
+    var end = start.AddYears(years).AddDays(-1);
+    var today = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, istZone).Date;
+    var daysLeft = (end - today).Days;
+
+    var statusText = daysLeft < 0 ? "Expired" : daysLeft <= 60 ? "Expiring soon" : "Active";
+    var statusClass = daysLeft < 0 ? "bg-danger" : daysLeft <= 60 ? "bg-warning text-dark" : "bg-success";
+
+    <div class="card card-bordered mt-4">
+        <div class="card-inner">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="title mb-0">My Membership</h5>
+                <span class="badge @statusClass">@statusText</span>
+            </div>
+
+            <div class="row g-gs">
+                <div class="col-md-4">
+                    <span class="sub-text">Membership</span>
+                    <p><strong>@Model.MembershipType</strong></p>
+                </div>
+                <div class="col-md-4">
+                    <span class="sub-text">Valid from</span>
+                    <p><strong>@start.ToString("dd MMM yyyy")</strong></p>
+                </div>
+                <div class="col-md-4">
+                    <span class="sub-text">Valid until</span>
+                    <p><strong>@end.ToString("dd MMM yyyy")</strong></p>
+                </div>
+                <div class="col-md-4">
+                    <span class="sub-text">Duration</span>
+                    <p><strong>@years year(s)</strong></p>
+                </div>
+                <div class="col-md-4">
+                    <span class="sub-text">Fee paid</span>
+                    <p><strong>@(Model.MembershipFee.HasValue ? "₹" + Model.MembershipFee.Value.ToString("N0", new System.Globalization.CultureInfo("en-IN")) : "-")</strong></p>
+                </div>
+                <div class="col-md-4">
+                    <span class="sub-text">Certificate ID</span>
+                    <p><strong>TP-@Model.Id.ToString("D5")</strong></p>
+                </div>
+                @* Certificate Download Button *@
+                @if (string.Equals(
+               Model.AffiliationsVerify_Status,
+               "Approved",
+               StringComparison.OrdinalIgnoreCase))
+                {
+                    <div class="text-center mt-4">
+                        <a asp-area="TP"
+                           asp-controller="Registration"
+                           asp-action="DownloadCertificate"
+                           asp-route-id="@Model.Id"
+                           class="btn btn-success">
+                            <em class="icon ni ni-file-pdf me-1"></em>
+                            Download Certificate
+                        </a>
+                    </div>
+                }
+
+            </div>
+
+            @if (daysLeft >= 0)
+            {
+                <small class="text-soft">@daysLeft day(s) remaining</small>
+            }
+        </div>
+    </div>
+}
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-inner">
        
@@ -66,17 +184,71 @@
             var rejected = status == "Rejected";
         }
 
-        @if (rejected)
+        @if ( rejected)
         {
-            <!-- Rejected State -->
-            <div class="alert alert-danger d-flex align-items-start gap-3 mb-0">
-                <em class="icon ni ni-cross-circle flex-shrink-0" style="font-size: 20px; margin-top: 2px;"></em>
-                <div>
-                    <strong class="d-block mb-1">Application Rejected</strong>
-                    <small class="text-muted d-block">
-                        Your TP registration application has been rejected.
-                        <a href="#" class="text-danger fw-500">View details</a>
-                    </small>
+            var reason =
+            Model.Affiliations_Status == "Rejected" ? Model.Affiliations_Remarks :
+            Model.Regional_Head_Status == "Rejected" ? Model.Regional_Head_Remarks :
+            Model.Finance_Status == "Rejected" ? Model.Finance_Remarks :
+            Model.Vertical_Head_Status == "Rejected" ? Model.Vertical_Head_Remarks :
+            Model.SeniorReviewer1_Status == "Rejected" ? Model.SeniorReviewer1_Remarks :
+            Model.SeniorReviewer2_Status == "Rejected" ? Model.SeniorReviewer2_Remarks :
+            Model.CEO_Status == "Rejected" ? Model.CEO_Remarks :
+            Model.AffiliationsVerify_Status == "Rejected" ? Model.AffiliationsVerify_Remarks :
+            null;
+
+            <div style="background:#fdecec;
+            border:1px solid #f5c2c2;
+            border-radius:8px;
+            padding:16px 18px;
+            margin-bottom:8px;">
+
+                <div style="display:flex; align-items:flex-start; gap:14px;">
+
+                    <div style="flex-shrink:0; padding-top:1px;">
+                        <em class="icon ni ni-cross-circle text-danger"
+                            style="font-size:26px; line-height:1;">
+                        </em>
+                    </div>
+
+                    <div style="flex:1; min-width:0;">
+
+                        <div style="font-size:16px;font-weight:700;color:#dc3545;margin-bottom:4px;">
+                            Application Rejected
+                        </div>
+
+                        <div style="color:#6c757d;margin-bottom:10px;">
+                            Your TP registration application needs correction before it can proceed.
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(reason))
+                        {
+                            <div style="background:#fff;
+                            border:1px solid #e9d3d3;
+                            border-radius:6px;
+                            padding:10px 12px;
+                            margin-bottom:12px;">
+
+                                <div style="font-size:12px;color:#8091a5;margin-bottom:3px;">
+                                    Reviewer remarks
+                                </div>
+
+                                <div style="color:#526484;">
+                                    @reason
+                                </div>
+                            </div>
+                        }
+
+                        <a asp-area="TP"
+                           asp-controller="Registration"
+                           asp-action="Edit"
+                           asp-route-id="@Model.Id"
+                           class="btn btn-danger btn-sm">
+                            <em class="icon ni ni-edit"></em>
+                            <span>Edit and resubmit</span>
+                        </a>
+
+                    </div>
                 </div>
             </div>
         }
@@ -116,7 +288,7 @@
                             </div>
                             <h6 class="mb-2 fw-bold text-dark">Submitted</h6>
                             <p class="text-success small mb-0 fw-500">
-                                 Application submitted successfully
+                                ✓ Application submitted successfully
                             </p>
                         </div>
                     </div>
@@ -202,24 +374,7 @@
                 </div>
             </div>
         }
-        @* Certificate Download Button *@
-        @if (string.Equals(
-        Model.CertificateIssuance_Status,
-        "Approved",
-        StringComparison.OrdinalIgnoreCase))
-        {
-            <div class="text-center mt-4">
-                <a asp-area="TP"
-                   asp-controller="Registration"
-                   asp-action="DownloadCertificate"
-                   asp-route-id="@Model.Id"
-                   class="btn btn-success">
-                    <em class="icon ni ni-file-pdf me-1"></em>
-                    Download Certificate
-                </a>
-            </div>
-        }
-
+        
         <!-- Footer Info -->
         <div class="mt-5 pt-3 border-top">
             <small class="text-muted d-flex align-items-center gap-2">
@@ -317,251 +472,10 @@
     }
 
     }
+
+    .pay-banner {
+        border-left: 4px solid #22c55e !important;
+        background: #f0fdf4;
+    }
 </style>
-
-@* <!-- Application Status -->
-<div class="card border-0 shadow-sm mb-4">
-
-    <div class="card-inner">
-
-        <div class="d-flex justify-content-between align-items-center mb-4">
-
-            <div>
-                <h3 class="fs-6 text-primary fw-bold mb-1">
-                    <em class="icon ni ni-file-check me-1"></em>
-                    Application Status
-                </h3>
-
-                <p class="text-muted small mb-0">
-                    Track the status of your TP registration application.
-                </p>
-            </div>
-
-            <div class="text-end">
-
-                <span class="badge bg-primary-subtle text-primary">
-                    TP Registration
-                </span>
-
-                <div class="mt-1">
-                    <span class="text-muted small">
-                        Application ID:
-                    </span>
-
-                    <strong class="text-primary">
-                        #@Model.Id
-                    </strong>
-                </div>
-
-            </div>
-
-        </div>
-
-
-        @{
-            var status = Model.Status ?? "Submitted";
-
-            var submittedCompleted = true;
-            var reviewCompleted =
-            status == "Approved";
-
-            var reviewCurrent =
-            status == "Under Review";
-
-            var approvedCurrent =
-            status == "Approved";
-
-            var rejected =
-            status == "Rejected";
-        }
-
-
-        @if (rejected)
-        {
-            <!-- Rejected -->
-            <div class="alert alert-danger d-flex align-items-center mb-0">
-
-                <em class="icon ni ni-cross-circle me-2"
-                    style="font-size:24px;"></em>
-
-                <div>
-                    <strong>Application Rejected</strong>
-
-                    <div class="small mt-1">
-                        Your TP registration application has been rejected.
-                    </div>
-                </div>
-
-            </div>
-        }
-        else
-        {
-            <div class="row g-0">
-
-                <!-- Submitted -->
-                <div class="col-md-4">
-
-                    <div class="text-center p-3">
-
-                        <div class="mb-2">
-
-                            <span class="rounded-circle
-                                         bg-success-subtle
-                                         text-success
-                                         d-inline-flex
-                                         align-items-center
-                                         justify-content-center"
-                                  style="width:50px;height:50px;">
-
-                                <em class="icon ni ni-check-circle"
-                                    style="font-size:24px;"></em>
-
-                            </span>
-
-                        </div>
-
-                        <h6 class="mb-1">
-                            Submitted
-                        </h6>
-
-                        <p class="text-muted small mb-0">
-                            Application submitted successfully
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <!-- Under Review -->
-                <div class="col-md-4">
-
-                    <div class="text-center p-3">
-
-                        <div class="mb-2">
-
-                            <span class="rounded-circle
-                                @(reviewCurrent
-                                    ? "bg-warning-subtle text-warning"
-                                    : reviewCompleted
-                                        ? "bg-success-subtle text-success"
-                                        : "bg-light text-muted")
-                                d-inline-flex
-                                align-items-center
-                                justify-content-center"
-                                  style="width:50px;height:50px;">
-
-                                @if (reviewCompleted)
-                                {
-                                    <em class="icon ni ni-check-circle"
-                                        style="font-size:24px;"></em>
-                                }
-                                else
-                                {
-                                    <em class="icon ni ni-clock"
-                                        style="font-size:24px;"></em>
-                                }
-
-                            </span>
-
-                        </div>
-
-                        <h6 class="mb-1">
-                            Under Review
-                        </h6>
-
-                        <p class="text-muted small mb-0">
-
-                            @if (reviewCurrent)
-                            {
-                                <span>
-                                    Your application is under review
-                                </span>
-                            }
-                            else if (reviewCompleted)
-                            {
-                                <span>
-                                    Review completed
-                                </span>
-                            }
-                            else
-                            {
-                                <span>
-                                    Awaiting review
-                                </span>
-                            }
-
-                        </p>
-
-                    </div>
-
-                </div>
-
-
-                <!-- Approved -->
-                <div class="col-md-4">
-
-                    <div class="text-center p-3">
-
-                        <div class="mb-2">
-
-                            <span class="rounded-circle
-                                @(approvedCurrent
-                                    ? "bg-success-subtle text-success"
-                                    : "bg-light text-muted")
-                                d-inline-flex
-                                align-items-center
-                                justify-content-center"
-                                  style="width:50px;height:50px;">
-
-                                @if (approvedCurrent)
-                                {
-                                    <em class="icon ni ni-check-circle"
-                                        style="font-size:24px;"></em>
-                                }
-                                else
-                                {
-                                    <em class="icon ni ni-check"
-                                        style="font-size:24px;"></em>
-                                }
-
-                            </span>
-
-                        </div>
-
-                        <h6 class="mb-1">
-                            Approved
-                        </h6>
-
-                        <p class="text-muted small mb-0">
-
-                            @if (approvedCurrent)
-                            {
-                                <span class="text-success">
-                                    TP registration approved
-                                </span>
-                            }
-                            else
-                            {
-                                <span>
-                                    Awaiting final approval
-                                </span>
-                            }
-
-                        </p>
-
-                    </div>
-
-                </div>
-
-            </div>
-        }
-
-    </div>
-</div> *@
-
-
-
-
-
 

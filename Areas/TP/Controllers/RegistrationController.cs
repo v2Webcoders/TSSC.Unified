@@ -17,14 +17,11 @@ using iText.Kernel.Font;
 using iText.Kernel.Pdf;
 using ClosedXML.Excel;
 using iText.Barcodes;
-using iText.IO.Font.Constants;
-using iText.IO.Image;
-using iText.Kernel.Colors;
-using iText.Kernel.Font;
-using iText.Kernel.Pdf;
 using iText.Layout.Element;
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Text;
+using iText.IO.Font;
 
 namespace TSSC.Unified.Areas.TP.Controllers
 {
@@ -39,11 +36,13 @@ namespace TSSC.Unified.Areas.TP.Controllers
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly EmailService _emailService;
         private readonly ILogger<RegistrationController> _logger;
+        private readonly IConfiguration _configuration;
+        private readonly ITPNotifier _tpNotifier;
         public RegistrationController(
         AppdbContext context,
         IWebHostEnvironment environment,
         UserManager<AppUser> userManager,
-        RoleManager<IdentityRole> roleManager, EmailService emailService, ILogger<RegistrationController> logger)
+        RoleManager<IdentityRole> roleManager, EmailService emailService, ILogger<RegistrationController> logger, IConfiguration configuration, ITPNotifier tpNotifier)
         {
             _context = context;
             _environment = environment;
@@ -51,17 +50,19 @@ namespace TSSC.Unified.Areas.TP.Controllers
             _roleManager = roleManager;
             _emailService = emailService;
             _logger = logger;
+            _configuration = configuration;
+            _tpNotifier = tpNotifier;
         }
         [HttpGet]
-        public IActionResult Create(string? membershipType)
+        public async Task<IActionResult> Create(string? membershipType, int? planId)
         {
             var allowedTypes = new[]
             {
-                "Associate Member",
-                "Industry Member",
-                "Platinum Industry Member",
-                "Academia Member"
-            };
+        "Associate Member",
+        "Industry Member",
+        "Platinum Industry Member",
+        "Academia Member"
+    };
 
             if (string.IsNullOrWhiteSpace(membershipType) ||
                 !allowedTypes.Contains(membershipType))
@@ -69,14 +70,33 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 return BadRequest("Invalid membership type.");
             }
 
+            var category = CategoryFromType(membershipType);   // Associate / Industry / Academia
+            await LoadPlans(category!);                        // sets ViewBag.Plans
+
             var model = new TPRegistrationVM
             {
-                MembershipType = membershipType
+                MembershipType = membershipType,
+                MembershipFeePlanId = planId                   // only used if an old link passes planId
             };
 
             LoadFinancialYears();
 
             return View(model);
+        }
+        private static string? CategoryFromType(string? membershipType) => membershipType switch
+        {
+            "Associate Member" => "Associate",
+            "Industry Member" or "Platinum Industry Member" => "Industry",
+            "Academia Member" => "Academia",
+            _ => null
+        };
+
+        private async Task LoadPlans(string category)
+        {
+            ViewBag.Plans = await _context.MembershipFeePlans
+                .Where(p => p.IsActive && p.Category == category)
+                .OrderBy(p => p.DisplayOrder)
+                .ToListAsync();
         }
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -101,22 +121,42 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 model.DateOfIncorporation = incorporationDate;
             }
 
+            // Plan list for the view, loaded once so every error return below has it
+            var category = CategoryFromType(model.MembershipType);
+            if (category != null) await LoadPlans(category);
+
+            // Never trust the fee from the form. Read the plan from the database.
+            var plan = category == null ? null : await _context.MembershipFeePlans
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == model.MembershipFeePlanId
+                                       && p.IsActive
+                                       && p.Category == category);
+
+            if (plan == null)
+            {
+                ModelState.Remove(nameof(model.MembershipFeePlanId));   // avoids a duplicate message
+                ModelState.AddModelError(nameof(model.MembershipFeePlanId), "Select a membership plan.");
+            }
+
+
             if (!ModelState.IsValid)
                 return InvalidResult(model);
 
             const long maxPdfSize = 2 * 1024 * 1024; // 2 MB
 
             var uploadedFiles = new (IFormFile? File, string FieldName, string Label)[]
-            {
-        (model.FinancialDocuments, nameof(model.FinancialDocuments), "Financial Documents"),
-        (model.RegistrationCertificate, nameof(model.RegistrationCertificate), "Registration Certificate"),
-        (model.PANCardCopy, nameof(model.PANCardCopy), "PAN Card Copy"),
-        (model.GSTCertificate, nameof(model.GSTCertificate), "GST Certificate"),
-        (model.AddressProof, nameof(model.AddressProof), "Address Proof"),
-        (model.CancelledCheque, nameof(model.CancelledCheque), "Cancelled Cheque"),
-        (model.UndertakingDocument, nameof(model.UndertakingDocument), "Undertaking"),
-        (model.AuthorizedPersonIdProof, nameof(model.AuthorizedPersonIdProof), "Authorized Person ID Proof")
-            };
+{
+    (model.FinancialDocumentFY1,    nameof(model.FinancialDocumentFY1),    "Financial Document FY1"),
+    (model.FinancialDocumentFY2,    nameof(model.FinancialDocumentFY2),    "Financial Document FY2"),
+    (model.FinancialDocumentFY3,    nameof(model.FinancialDocumentFY3),    "Financial Document FY3"),
+    (model.RegistrationCertificate, nameof(model.RegistrationCertificate), "Registration Certificate"),
+    (model.PANCardCopy,             nameof(model.PANCardCopy),             "PAN Card Copy"),
+    (model.GSTCertificate,          nameof(model.GSTCertificate),          "GST Certificate"),
+    (model.AddressProof,            nameof(model.AddressProof),            "Address Proof"),
+    (model.CancelledCheque,         nameof(model.CancelledCheque),         "Cancelled Cheque"),
+    (model.UndertakingDocument,     nameof(model.UndertakingDocument),     "Undertaking"),
+    (model.AuthorizedPersonIdProof, nameof(model.AuthorizedPersonIdProof), "Authorized Person ID Proof")
+};
 
             foreach (var (file, fieldName, label) in uploadedFiles)
             {
@@ -172,9 +212,19 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
             try
             {
+                var firstStage = await _context.TPWorkflowApprovers
+    .Where(x => x.IsActive)
+    .OrderBy(x => x.SequenceNo)
+    .Select(x => x.StageCode)
+    .FirstAsync();
                 application = new TPRegistration
                 {
-                    MembershipType = model.MembershipType,
+                    MembershipType = plan!.PlanName == "Platinum Industry"
+                    ? "Platinum Industry Member"
+                    : category + " Member",
+                    MembershipFeePlanId = plan.Id,
+                    MembershipFee = plan.Fee,
+                    MembershipDurationYears = plan.DurationYears,
                     OrganizationName = model.OrganizationName,
                     OrganizationType = model.OrganizationType,
                     RegistrationNumber = model.RegistrationNumber,
@@ -223,7 +273,9 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
                     Status = "Submitted",
                     OverallApprovalStatus = "In_Progress",
-                    CurrentStage = "REGIONAL",
+                    CurrentStage = firstStage,
+                    OwnerEmail = string.IsNullOrWhiteSpace(model.OwnerEmail) ? null : model.OwnerEmail.Trim(),
+                    OwnerContactNumber = string.IsNullOrWhiteSpace(model.OwnerContactNumber) ? null : model.OwnerContactNumber.Trim(),
 
                     CreatedOn = DateTime.UtcNow
                 };
@@ -287,7 +339,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
                             ["OrganizationName"] = application.OrganizationName,
                             ["UserName"] = user.Email!,
                             ["Password"] = temporaryPassword,
-                            ["ApplicationId"] = application.Id.ToString()
+                            ["ApplicationId"] = application.Id.ToString(),
+                            ["LoginUrl"] = Url.Action("Login", "Account", null, Request.Scheme)
                         });
                 }
                 catch (Exception emailException)
@@ -343,7 +396,10 @@ namespace TSSC.Unified.Areas.TP.Controllers
         private IActionResult InvalidResult(TPRegistrationVM model)
         {
             if (!IsAjax)
+            {
+                LoadFinancialYears();      // add this
                 return View(model);
+            }
 
             var errors = ModelState
                 .Where(kv => kv.Value?.Errors.Count > 0)
@@ -370,226 +426,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
             };
         }
 
-        //[HttpPost]
-        //[RequestFormLimits(MultipartBodyLengthLimit = 104857600)]
-        //public async Task<IActionResult> Create(TPRegistrationVM model)
-        //{
-        //    if (!ModelState.IsValid)
-        //        return View(model);
 
-        //    const long maxPdfSize = 2 * 1024 * 1024; // 2 MB
-
-        //    var uploadedFiles = new (IFormFile? File, string FieldName, string Label)[]
-        //    {
-        //    (model.FinancialDocuments, nameof(model.FinancialDocuments), "Financial Documents"),
-        //    (model.RegistrationCertificate, nameof(model.RegistrationCertificate), "Registration Certificate"),
-        //    (model.PANCardCopy, nameof(model.PANCardCopy), "PAN Card Copy"),
-        //    (model.GSTCertificate, nameof(model.GSTCertificate), "GST Certificate"),
-        //    (model.AddressProof, nameof(model.AddressProof), "Address Proof"),
-        //    (model.CancelledCheque, nameof(model.CancelledCheque), "Cancelled Cheque"),
-        //    (model.UndertakingDocument, nameof(model.UndertakingDocument), "Undertaking"),
-        //    (model.AuthorizedPersonIdProof, nameof(model.AuthorizedPersonIdProof), "Authorized Person ID Proof")
-        //    };
-
-        //    foreach (var uploadedFile in uploadedFiles)
-        //    {
-        //        if (uploadedFile.File == null || uploadedFile.File.Length == 0)
-        //            continue;
-
-        //        var extension = Path.GetExtension(uploadedFile.File.FileName);
-
-        //        if (extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase) &&
-        //            uploadedFile.File.Length > maxPdfSize)
-        //        {
-        //            ModelState.AddModelError(
-        //                uploadedFile.FieldName,
-        //                $"{uploadedFile.Label} PDF must not exceed 2 MB.");
-        //        }
-        //    }
-
-        //    if (!ModelState.IsValid)
-        //        return View(model);
-
-        //    if (!await _roleManager.RoleExistsAsync("TrainingPartner"))
-        //    {
-        //        ModelState.AddModelError("", "TrainingPartner role is not configured.");
-        //        return View(model);
-        //    }
-
-        //    var existingUser = await _userManager.FindByEmailAsync(model.Email);
-        //    if (existingUser != null)
-        //    {
-        //        ModelState.AddModelError(nameof(model.Email),
-        //            "An account already exists with this email address.");
-        //        return View(model);
-        //    }
-
-        //    TPRegistration? application = null;
-
-        //    await using var transaction = await _context.Database.BeginTransactionAsync();
-
-        //    try
-        //    {
-        //        application = new TPRegistration
-        //        {
-        //            OrganizationName = model.OrganizationName,
-        //            OrganizationType = model.OrganizationType,
-        //            RegistrationNumber = model.RegistrationNumber,
-        //            DateOfIncorporation = model.DateOfIncorporation,
-        //            PANNumber = model.PANNumber.ToUpperInvariant(),
-        //            // GST
-        //            IsGSTAvailable = model.IsGSTAvailable,
-        //            GSTNumber = model.IsGSTAvailable
-        //? model.GSTNumber?.Trim().ToUpperInvariant()
-        //: null,
-
-        //            SectorExperience = model.SectorExperience,
-        //            YearsOfExperience = model.YearsOfExperience,
-        //            PreviousProjects = model.PreviousProjects,
-        //            TrainingCentersCount = model.TrainingCentersCount,
-        //            TrainersAvailableCount = model.TrainersAvailableCount,
-
-        //            RegisteredOfficeAddress = model.RegisteredOfficeAddress,
-        //            State = model.State,
-        //            District = model.District,
-        //            City = model.City,
-        //            PinCode = model.PinCode,
-        //            Email = model.Email,
-        //            MobileNumber = model.MobileNumber,
-        //            AlternateContactPerson = model.AlternateContactPerson,
-
-        //            AnnualTurnoverLast3Years = model.AnnualTurnoverLast3Years,
-        //            BankAccountNumber = model.BankAccountNumber,
-        //            IFSCCode = model.IFSCCode,
-        //            BankName = model.BankName,
-
-        //            AuthorizedSignatoryName = model.AuthorizedSignatoryName,
-        //            Designation = model.Designation,
-        //            AuthorizedPersonEmail = model.AuthorizedPersonEmail,
-        //            AuthorizedPersonMobile = model.AuthorizedPersonMobile,
-
-        //            DeclarationAccepted = model.DeclarationAccepted,
-        //            Status = "Submitted",
-        //            CreatedOn = DateTime.UtcNow
-        //        };
-
-        //        _context.TPRegistrations.Add(application);
-        //        await _context.SaveChangesAsync();
-
-        //        var documents = new List<(IFormFile? File, string DocumentType)>
-        //{
-        //    (model.FinancialDocuments, "Financial Documents"),
-        //    (model.RegistrationCertificate, "Registration Certificate"),
-        //    (model.PANCardCopy, "PAN Card Copy"),
-        //    (model.GSTCertificate, "GST Certificate"),
-        //    (model.AddressProof, "Address Proof"),
-        //    (model.CancelledCheque, "Cancelled Cheque"),
-        //    (model.UndertakingDocument, "Undertaking"),
-        //    (model.AuthorizedPersonIdProof, "Authorized Person ID Proof")
-        //};
-
-        //        foreach (var document in documents.Where(x => x.File != null))
-        //        {
-        //            var savedFileName = await SaveFileAsync(
-        //                document.File!,
-        //                application.Id,
-        //                document.DocumentType);
-
-        //            _context.TPRegistrationDocuments.Add(new TPRegistrationDocument
-        //            {
-        //                TPRegistrationId = application.Id,
-        //                DocumentType = document.DocumentType,
-        //                FileName = savedFileName,
-        //                UploadedOn = DateTime.UtcNow
-        //            });
-        //        }
-
-        //        await _context.SaveChangesAsync();
-
-        //        // Generate a secure temporary password, then send a password-set/reset link.
-        //        var temporaryPassword = GenerateTemporaryPassword();
-        //        var user = new AppUser
-        //        {
-        //            UserName = model.Email,
-        //            Email = model.Email,
-        //            PhoneNumber = model.MobileNumber,
-        //            EmailConfirmed = false,
-        //            Password=temporaryPassword
-        //        };
-
-
-        //        var createUserResult = await _userManager.CreateAsync(user, temporaryPassword);
-        //        if (!createUserResult.Succeeded)
-        //            throw new InvalidOperationException(
-        //                string.Join(" ", createUserResult.Errors.Select(x => x.Description)));
-
-        //        var addRoleResult = await _userManager.AddToRoleAsync(user, "TrainingPartner");
-        //        if (!addRoleResult.Succeeded)
-        //            throw new InvalidOperationException(
-        //                string.Join(" ", addRoleResult.Errors.Select(x => x.Description)));
-
-        //        application.ApplicationUserId = user.Id;
-        //        await _context.SaveChangesAsync();
-
-        //        await transaction.CommitAsync();
-
-
-        //        // Send only after registration, documents, account, and role are committed.
-        //        try
-        //        {
-        //            var templatePath = Path.Combine(
-        //                _environment.WebRootPath,
-        //                "email-templates",
-        //                "tp_registration-submitted.html");
-
-        //            await _emailService.SendEmailAsync(
-        //                user.Email!,
-        //                "TSSC TP Registration Submitted Successfully",
-        //                templatePath,
-        //                new Dictionary<string, string>
-        //                {
-        //                    ["Name"] = application.AuthorizedSignatoryName,
-        //                    ["OrganizationName"] = application.OrganizationName,
-        //                    ["UserName"] = user.Email!,
-        //                    ["Password"] = temporaryPassword,
-        //                    ["ApplicationId"] = application.Id.ToString()
-        //                });
-        //        }
-        //        catch (Exception emailException)
-        //        {
-        //            // Do not roll back the successfully committed registration because SMTP failed.
-        //            //_logger.LogError(
-        //            //    emailException,
-        //            //    "TP Registration {ApplicationId} completed, but the acknowledgement email failed.",
-        //            //    application.Id);
-        //        }
-
-        //        TempData["Success"] =
-        //            "TP registration submitted successfully. Your account has been created.";
-
-        //        return RedirectToAction(nameof(Confirmation));
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        await transaction.RollbackAsync();
-
-        //        // Uploaded files are outside the database transaction, so remove them manually.
-        //        if (application != null)
-        //        {
-        //            var uploadFolder = Path.Combine(
-        //                _environment.WebRootPath,
-        //                "uploads",
-        //                "tp-registrations",
-        //                application.Id.ToString());
-
-        //            if (Directory.Exists(uploadFolder))
-        //                Directory.Delete(uploadFolder, recursive: true);
-        //        }
-
-        //        ModelState.AddModelError("", $"Registration could not be submitted: {ex.Message}");
-        //        return View(model);
-        //    }
-        //}
 
         public IActionResult Confirmation()
         {
@@ -678,59 +515,80 @@ namespace TSSC.Unified.Areas.TP.Controllers
             return Ok($"Test email sent successfully to {application.Email}");
         }
 
+        [Authorize]
         public async Task<IActionResult> Details(int id)
         {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+                return Challenge();
+
+            // Only the TP who owns this registration can open it
             var registration = await _context.TPRegistrations
+                .AsNoTracking()
                 .Include(x => x.Documents)
-                .FirstOrDefaultAsync(x => x.Id == id);
+                .Include(x => x.Invoice)
+                .FirstOrDefaultAsync(x => x.Id == id && x.ApplicationUserId == user.Id);
 
             if (registration == null)
-                return NotFound();
-
-            var user = await _userManager.GetUserAsync(User);
-
-            if (user == null)
-                return Unauthorized();
-
-            var roles = await _userManager.GetRolesAsync(user);
-
-
-
-            ViewBag.UserRole = roles.FirstOrDefault();
-
+                return NotFound();   // same response for "not found" and "not yours"
 
             return View(registration);
         }
 
+        [Authorize]
         [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
             var userId = _userManager.GetUserId(User);
-
             if (string.IsNullOrEmpty(userId))
-                return RedirectToAction("Login", "Account");
+                return Challenge();
 
             var application = await _context.TPRegistrations
-                .FirstOrDefaultAsync(x =>
-                    x.Id == id &&
-                    x.ApplicationUserId == userId);
+                .FirstOrDefaultAsync(x => x.Id == id && x.ApplicationUserId == userId);
 
             if (application == null)
                 return NotFound();
 
-            var canEdit =
-            application.Regional_Head_Status == "Rejected" ||
-            application.Affiliations_Status == "Rejected" ||
-            application.Finance_Status == "Rejected" ||
-            application.Vertical_Head_Status == "Rejected" ||
-            application.SeniorReviewer1_Status == "Rejected" ||
-            application.SeniorReviewer2_Status == "Rejected" ||
-            application.CEO_Status == "Rejected" ||
-            application.PaymentProcess_Status == "Rejected" ||
-            application.CertificateIssuance_Status == "Rejected";
+            // Editable only when the application was rejected at an approval stage
+            bool canEdit = string.Equals(application.OverallApprovalStatus, "Rejected",
+                StringComparison.OrdinalIgnoreCase);
+
+            // Locked once money has been paid (online or manual proof)
+            bool paid =
+                string.Equals(application.PayUStatus, "Success", StringComparison.OrdinalIgnoreCase)
+                || !string.IsNullOrWhiteSpace(application.PaymentProofFileName)
+                || application.PaymentProcess_Status is "Submitted" or "Approved";
+
+            if (paid)
+            {
+                TempData["ErrorMessage"] = "This application cannot be edited after payment has been received.";
+                return RedirectToAction("Details", new { id });
+            }
 
             if (!canEdit)
-                return Forbid();
+            {
+                TempData["ErrorMessage"] = "This application is not open for editing.";
+                return RedirectToAction("Details", new { id });
+            }
+
+            ViewBag.PlanName = application.MembershipFeePlanId.HasValue
+                ? await _context.MembershipFeePlans
+                    .Where(p => p.Id == application.MembershipFeePlanId.Value)
+                    .Select(p => p.PlanName + " · " + p.DurationYears + " years")
+                    .FirstOrDefaultAsync()
+                : null;
+
+            // Show the TP why it was rejected (first rejected stage's remarks)
+            ViewBag.RejectionReason =
+                application.Affiliations_Status == "Rejected" ? application.Affiliations_Remarks :
+                application.Regional_Head_Status == "Rejected" ? application.Regional_Head_Remarks :
+                application.Finance_Status == "Rejected" ? application.Finance_Remarks :
+                application.Vertical_Head_Status == "Rejected" ? application.Vertical_Head_Remarks :
+                application.SeniorReviewer1_Status == "Rejected" ? application.SeniorReviewer1_Remarks :
+                application.SeniorReviewer2_Status == "Rejected" ? application.SeniorReviewer2_Remarks :
+                application.CEO_Status == "Rejected" ? application.CEO_Remarks :
+                application.AffiliationsVerify_Status == "Rejected" ? application.AffiliationsVerify_Remarks :
+                null;
 
             var model = new TPRegistrationEditVM
             {
@@ -758,16 +616,13 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 Email = application.Email,
                 MobileNumber = application.MobileNumber,
                 AlternateContactPerson = application.AlternateContactPerson,
+                OwnerEmail = application.OwnerEmail,                    // NEW
+                OwnerContactNumber = application.OwnerContactNumber,    // NEW
 
-                //AnnualTurnoverLast3Years = application.AnnualTurnoverLast3Years,
-                
-                // Annual Turnover - Last 3 Financial Years
                 AnnualTurnoverFY1 = application.AnnualTurnoverFY1,
                 AnnualTurnoverYear1 = application.AnnualTurnoverYear1,
-
                 AnnualTurnoverFY2 = application.AnnualTurnoverFY2,
                 AnnualTurnoverYear2 = application.AnnualTurnoverYear2,
-
                 AnnualTurnoverFY3 = application.AnnualTurnoverFY3,
                 AnnualTurnoverYear3 = application.AnnualTurnoverYear3,
 
@@ -782,6 +637,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
                 DeclarationAccepted = application.DeclarationAccepted
             };
+
             LoadFinancialYears();
             ViewBag.Documents = await _context.TPRegistrationDocuments
                 .Where(x => x.TPRegistrationId == application.Id)
@@ -816,19 +672,33 @@ namespace TSSC.Unified.Areas.TP.Controllers
             // EDIT ONLY IF ANY STAGE IS REJECTED
             // =====================================================
 
-            var canEdit =
-            application.Regional_Head_Status == "Rejected" ||
-            application.Affiliations_Status == "Rejected" ||
-            application.Finance_Status == "Rejected" ||
-            application.Vertical_Head_Status == "Rejected" ||
-            application.SeniorReviewer1_Status == "Rejected" ||
-            application.SeniorReviewer2_Status == "Rejected" ||
-            application.CEO_Status == "Rejected" ||
-            application.PaymentProcess_Status == "Rejected" ||
-            application.CertificateIssuance_Status == "Rejected";
+            // =====================================================
+            // EDIT ONLY IF ANY OF THE 11 STAGES IS REJECTED
+            // =====================================================
+
+            var canEdit = string.Equals(application.OverallApprovalStatus, "Rejected",
+            StringComparison.OrdinalIgnoreCase);
+            bool paid =
+                string.Equals(application.PayUStatus, "Success",
+                    StringComparison.OrdinalIgnoreCase)
+                || !string.IsNullOrWhiteSpace(application.PaymentProofFileName)
+                || application.PaymentProcess_Status is "Submitted" or "Approved";
+
+            if (paid)
+            {
+                TempData["ErrorMessage"] =
+                    "This application cannot be edited after payment has been received.";
+
+                return RedirectToAction("Details", new { id = application.Id });
+            }
 
             if (!canEdit)
-                return Forbid();
+            {
+                TempData["ErrorMessage"] =
+                    "This application is not open for editing.";
+
+                return RedirectToAction("Details", new { id = application.Id });
+            }
 
             // =====================================================
             // MODEL VALIDATION
@@ -836,11 +706,12 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
             if (!ModelState.IsValid)
             {
-                ViewBag.Documents = await _context.TPRegistrationDocuments
-                    .Where(x => x.TPRegistrationId == application.Id)
-                    .ToListAsync();
+                //ViewBag.Documents = await _context.TPRegistrationDocuments
+                //    .Where(x => x.TPRegistrationId == application.Id)
+                //    .ToListAsync();
 
-                return View(model);
+                //return View(model);
+                return await EditViewWithErrorsAsync(model, application.Id);
             }
 
 
@@ -849,12 +720,12 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 ModelState.AddModelError(
                     nameof(model.DateOfIncorporation),
                     "Please enter a valid date of incorporation.");
+                return await EditViewWithErrorsAsync(model, application.Id);
+                //ViewBag.Documents = await _context.TPRegistrationDocuments
+                //    .Where(x => x.TPRegistrationId == application.Id)
+                //    .ToListAsync();
 
-                ViewBag.Documents = await _context.TPRegistrationDocuments
-                    .Where(x => x.TPRegistrationId == application.Id)
-                    .ToListAsync();
-
-                return View(model);
+                //return View(model);
             }
 
             const long maxPdfSize = 2 * 1024 * 1024; // 2 MB
@@ -865,11 +736,9 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
             var uploadedFiles = new (IFormFile? File, string FieldName, string Label)[]
             {
-        (
-            model.FinancialDocuments,
-            nameof(model.FinancialDocuments),
-            "Financial Documents"
-        ),
+                (model.FinancialDocumentFY1, nameof(model.FinancialDocumentFY1), "Financial Document FY1"),
+                (model.FinancialDocumentFY2, nameof(model.FinancialDocumentFY2), "Financial Document FY2"),
+                (model.FinancialDocumentFY3, nameof(model.FinancialDocumentFY3), "Financial Document FY3"),
         (
             model.RegistrationCertificate,
             nameof(model.RegistrationCertificate),
@@ -907,33 +776,64 @@ namespace TSSC.Unified.Areas.TP.Controllers
         )
             };
 
-            foreach (var uploadedFile in uploadedFiles)
+            //foreach (var uploadedFile in uploadedFiles)
+            //{
+            //    if (uploadedFile.File == null ||
+            //        uploadedFile.File.Length == 0)
+            //        continue;
+
+            //    var extension =
+            //        Path.GetExtension(uploadedFile.File.FileName);
+
+            //    if (extension.Equals(
+            //            ".pdf",
+            //            StringComparison.OrdinalIgnoreCase) &&
+            //        uploadedFile.File.Length > maxPdfSize)
+            //    {
+            //        ModelState.AddModelError(
+            //            uploadedFile.FieldName,
+            //            $"{uploadedFile.Label} PDF must not exceed 2 MB.");
+            //    }
+            //}
+            foreach (var (file, fieldName, label) in uploadedFiles)
             {
-                if (uploadedFile.File == null ||
-                    uploadedFile.File.Length == 0)
+                if (file == null || file.Length == 0)
                     continue;
 
-                var extension =
-                    Path.GetExtension(uploadedFile.File.FileName);
+                var extension = Path.GetExtension(file.FileName);
 
-                if (extension.Equals(
-                        ".pdf",
-                        StringComparison.OrdinalIgnoreCase) &&
-                    uploadedFile.File.Length > maxPdfSize)
+                // Cancelled cheque and ID proof may be images; everything else is PDF only
+                var allowed = fieldName is nameof(model.CancelledCheque)
+                                        or nameof(model.AuthorizedPersonIdProof)
+                    ? new[] { ".pdf", ".jpg", ".jpeg", ".png" }
+                    : new[] { ".pdf" };
+
+                if (!allowed.Contains(extension, StringComparer.OrdinalIgnoreCase))
                 {
-                    ModelState.AddModelError(
-                        uploadedFile.FieldName,
-                        $"{uploadedFile.Label} PDF must not exceed 2 MB.");
+                    ModelState.AddModelError(fieldName, $"{label}: file type not allowed.");
+                    continue;
+                }
+
+                if (!await HasValidSignatureAsync(file, extension))
+                {
+                    ModelState.AddModelError(fieldName, $"{label}: file content does not match its type.");
+                    continue;
+                }
+
+                if (extension.Equals(".pdf", StringComparison.OrdinalIgnoreCase) &&
+                    file.Length > maxPdfSize)
+                {
+                    ModelState.AddModelError(fieldName, $"{label} PDF must not exceed 2 MB.");
                 }
             }
-
             if (!ModelState.IsValid)
             {
-                ViewBag.Documents = await _context.TPRegistrationDocuments
-                    .Where(x => x.TPRegistrationId == application.Id)
-                    .ToListAsync();
+                return await EditViewWithErrorsAsync(model, application.Id);
+                //ViewBag.Documents = await _context.TPRegistrationDocuments
+                //    .Where(x => x.TPRegistrationId == application.Id)
+                //    .ToListAsync();
 
-                return View(model);
+                //return View(model);
             }
 
             // =====================================================
@@ -970,10 +870,10 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     existingDocument));
             }
 
-            AddDocumentForReplacement(
-                model.FinancialDocuments,
-                "Financial Documents");
 
+            AddDocumentForReplacement(model.FinancialDocumentFY1, "Financial Document FY1");
+            AddDocumentForReplacement(model.FinancialDocumentFY2, "Financial Document FY2");
+            AddDocumentForReplacement(model.FinancialDocumentFY3, "Financial Document FY3");
             AddDocumentForReplacement(
                 model.RegistrationCertificate,
                 "Registration Certificate");
@@ -1075,17 +975,19 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 application.PinCode =
                     model.PinCode;
 
-                application.Email =
-                    model.Email;
-
+                //application.Email =    model.Email;
+                
+                application.IsGSTAvailable = model.IsGSTAvailable; 
+                application.GSTNumber = model.IsGSTAvailable ? model.GSTNumber?.Trim().ToUpperInvariant() : null;
+                
                 application.MobileNumber =
                     model.MobileNumber;
 
                 application.AlternateContactPerson =
                     model.AlternateContactPerson;
 
-                //application.AnnualTurnoverLast3Years =
-                //    model.AnnualTurnoverLast3Years;
+                application.OwnerEmail = model.OwnerEmail;
+                application.OwnerContactNumber = model.OwnerContactNumber;
 
                 // =================================================
                 // UPDATE FINANCIAL DETAILS
@@ -1136,112 +1038,46 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 // RESET ALL APPROVAL WORKFLOW STAGES
                 // =====================================================
 
-                // =====================================================
-                // RESET CURRENT STAGE AND ALL FOLLOWING STAGES
-                // =====================================================
+                // =================================================
+                // RESUBMIT: stay on the same stage, reset it and the stages after it
+                // =================================================
 
-                switch (application.CurrentStage?.Trim().ToUpperInvariant())
+                var stageOrder = new[]
                 {
-                    case "REGIONAL":
-                        application.Regional_Head_Status = "Pending";
-                        application.Regional_Head_Remarks = null;
-                        application.Regional_Head_ApprovedBy = null;
-                        application.Regional_Head_Date = null;
+    "AFFILIATIONS_ASSIGN", "REGIONAL", "FINANCE", "VERTICAL_HEAD",
+    "SENIOR_REVIEWER_1", "SENIOR_REVIEWER_2", "CEO",
+    "PAYMENT_PROCESS", "FINANCE_CERTIFICATE", "AFFILIATIONS_VERIFY"
+};
 
-                        goto case "AFFILIATIONS";
+                var stage = application.CurrentStage?.Trim().ToUpperInvariant();
+                var startIndex = Array.IndexOf(stageOrder, stage);
 
-                    case "AFFILIATIONS":
-
-                        application.Affiliations_Status = "Pending";
-                        application.Affiliations_Remarks = null;
-                        application.Affiliations_ApprovedBy = null;
-                        application.Affiliations_Date = null;
-
-                        goto case "FINANCE";
-
-                    case "FINANCE":
-
-                        application.Finance_Status = "Pending";
-                        application.Finance_Remarks = null;
-                        application.Finance_ApprovedBy = null;
-                        application.Finance_Date = null;
-
-                        goto case "VERTICAL_HEAD";
-
-                    case "VERTICAL_HEAD":
-
-                        application.Vertical_Head_Status = "Pending";
-                        application.Vertical_Head_Remarks = null;
-                        application.Vertical_Head_ApprovedBy = null;
-                        application.Vertical_Head_Date = null;
-
-                        goto case "SENIOR_REVIEWER1";
-
-                    case "SENIOR_REVIEWER1":
-
-                        application.SeniorReviewer1_Status = "Pending";
-                        application.SeniorReviewer1_Remarks = null;
-                        application.SeniorReviewer1_ApprovedBy = null;
-                        application.SeniorReviewer1_Date = null;
-
-                        goto case "SENIOR_REVIEWER2";
-
-                    case "SENIOR_REVIEWER2":
-
-                        application.SeniorReviewer2_Status = "Pending";
-                        application.SeniorReviewer2_Remarks = null;
-                        application.SeniorReviewer2_ApprovedBy = null;
-                        application.SeniorReviewer2_Date = null;
-
-                        goto case "CEO";
-
-                    case "CEO":
-
-                        application.CEO_Status = "Pending";
-                        application.CEO_Remarks = null;
-                        application.CEO_ApprovedBy = null;
-                        application.CEO_Date = null;
-
-                        goto case "PAYMENT_PROCESS";
-
-                    case "PAYMENT_PROCESS":
-
-                        application.PaymentProcess_Status = "Pending";
-                        application.PaymentProcess_Remarks = null;
-                        application.PaymentProcess_ApprovedBy = null;
-                        application.PaymentProcess_Date = null;
-
-                        goto case "CERTIFICATE_ISSUANCE";
-
-                    case "CERTIFICATE_ISSUANCE":
-
-                        application.CertificateIssuance_Status = "Pending";
-                        application.CertificateIssuance_Remarks = null;
-                        application.CertificateIssuance_ApprovedBy = null;
-                        application.CertificateIssuance_Date = null;
-
-                        break;
-
-                    default:
-
-                        ModelState.AddModelError(
-                            "",
-                            $"Unknown current stage: {application.CurrentStage}");
-
-                        ViewBag.Documents = await _context.TPRegistrationDocuments
-                            .Where(x => x.TPRegistrationId == application.Id)
-                            .ToListAsync();
-
-                        return View(model);
+                if (startIndex < 0)
+                {
+                    ModelState.AddModelError("", $"Unknown current stage: {application.CurrentStage}");
+                    ViewBag.Documents = await _context.TPRegistrationDocuments
+                        .Where(x => x.TPRegistrationId == application.Id).ToListAsync();
+                    return View(model);
                 }
 
-                // =====================================================
-                // RESET OVERALL APPLICATION STATUS
-                // =====================================================
+                for (var i = startIndex; i < stageOrder.Length; i++)
+                    ResetStage(application, stageOrder[i]);
 
-                application.Status = "Submitted";
-                application.OverallApprovalStatus = "Pending";
+                // The certificate is stamped by the Verify stage, so clear it too
+                application.CertificateIssuance_Status = "Pending";
+                application.CertificateIssuance_Remarks = null;
+                application.CertificateIssuance_ApprovedBy = null;
+                application.CertificateIssuance_Date = null;
+
+                // CurrentStage is deliberately NOT changed.
+                // AssignedRegionalUserId is deliberately NOT cleared, so the same Regional user gets it back.
+
+                application.Status = "Under Review";
+                application.OverallApprovalStatus = "In_Progress";
+                application.OverallApprovalStatusUpdatedOn = DateTime.UtcNow;
                 application.UpdatedOn = DateTime.UtcNow;
+
+
                 // =================================================
                 // REPLACE DOCUMENTS
                 // =================================================
@@ -1287,6 +1123,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
+
+                await _tpNotifier.NotifyProgressAsync(application, null, "Resubmitted");
 
                 // =================================================
                 // DELETE OLD PHYSICAL FILES
@@ -1362,15 +1200,90 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     .Where(x => x.TPRegistrationId == application.Id)
                     .ToListAsync();
 
-                ModelState.AddModelError(
-                    "",
-                    $"Application could not be resubmitted: {ex.Message}");
+                _logger.LogError(ex, "TP registration {Id} resubmission failed.", application.Id);
+
+                var message = _environment.IsDevelopment()
+                    ? (ex.InnerException?.Message ?? ex.Message)
+                    : "Your application could not be resubmitted. Please try again.";
+
+                ModelState.AddModelError("", message);
 
                 return View(model);
             }
         }
+        private async Task<IActionResult> EditViewWithErrorsAsync(TPRegistrationEditVM model, int applicationId)
+        {
+            LoadFinancialYears();   // refill the FY dropdowns
 
+            ViewBag.Documents = await _context.TPRegistrationDocuments
+                .Where(x => x.TPRegistrationId == applicationId)
+                .ToListAsync();
 
+            // Also refill the read-only values the GET puts in ViewBag
+            var app = await _context.TPRegistrations.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == applicationId);
+
+            if (app != null)
+            {
+                model.MembershipType = app.MembershipType;
+                model.Email = app.Email;
+
+                ViewBag.PlanName = app.MembershipFeePlanId.HasValue
+                    ? await _context.MembershipFeePlans
+                        .Where(p => p.Id == app.MembershipFeePlanId.Value)
+                        .Select(p => p.PlanName + " · " + p.DurationYears + " years")
+                        .FirstOrDefaultAsync()
+                    : null;
+
+                ViewBag.RejectionReason =
+                    app.Affiliations_Status == "Rejected" ? app.Affiliations_Remarks :
+                    app.Regional_Head_Status == "Rejected" ? app.Regional_Head_Remarks :
+                    app.Finance_Status == "Rejected" ? app.Finance_Remarks :
+                    app.Vertical_Head_Status == "Rejected" ? app.Vertical_Head_Remarks :
+                    app.SeniorReviewer1_Status == "Rejected" ? app.SeniorReviewer1_Remarks :
+                    app.SeniorReviewer2_Status == "Rejected" ? app.SeniorReviewer2_Remarks :
+                    app.CEO_Status == "Rejected" ? app.CEO_Remarks :
+                    app.AffiliationsVerify_Status == "Rejected" ? app.AffiliationsVerify_Remarks : null;
+            }
+
+            return View(model);
+        }
+        private static void ResetStage(TPRegistration r, string stage)
+        {
+            switch (stage)
+            {
+                case "AFFILIATIONS_ASSIGN":
+                    r.Affiliations_Status = "Pending"; r.Affiliations_Remarks = null;
+                    r.Affiliations_ApprovedBy = null; r.Affiliations_Date = null; break;
+                case "REGIONAL":
+                    r.Regional_Head_Status = "Pending"; r.Regional_Head_Remarks = null;
+                    r.Regional_Head_ApprovedBy = null; r.Regional_Head_Date = null; break;
+                case "FINANCE":
+                    r.Finance_Status = "Pending"; r.Finance_Remarks = null;
+                    r.Finance_ApprovedBy = null; r.Finance_Date = null; break;
+                case "VERTICAL_HEAD":
+                    r.Vertical_Head_Status = "Pending"; r.Vertical_Head_Remarks = null;
+                    r.Vertical_Head_ApprovedBy = null; r.Vertical_Head_Date = null; break;
+                case "SENIOR_REVIEWER_1":
+                    r.SeniorReviewer1_Status = "Pending"; r.SeniorReviewer1_Remarks = null;
+                    r.SeniorReviewer1_ApprovedBy = null; r.SeniorReviewer1_Date = null; break;
+                case "SENIOR_REVIEWER_2":
+                    r.SeniorReviewer2_Status = "Pending"; r.SeniorReviewer2_Remarks = null;
+                    r.SeniorReviewer2_ApprovedBy = null; r.SeniorReviewer2_Date = null; break;
+                case "CEO":
+                    r.CEO_Status = "Pending"; r.CEO_Remarks = null;
+                    r.CEO_ApprovedBy = null; r.CEO_Date = null; break;
+                case "PAYMENT_PROCESS":
+                    r.PaymentProcess_Status = "Pending"; r.PaymentProcess_Remarks = null;
+                    r.PaymentProcess_ApprovedBy = null; r.PaymentProcess_Date = null; break;
+                case "FINANCE_CERTIFICATE":
+                    r.FinanceCertificate_Status = "Pending"; r.FinanceCertificate_Remarks = null;
+                    r.FinanceCertificate_ApprovedBy = null; r.FinanceCertificate_Date = null; break;
+                case "AFFILIATIONS_VERIFY":
+                    r.AffiliationsVerify_Status = "Pending"; r.AffiliationsVerify_Remarks = null;
+                    r.AffiliationsVerify_ApprovedBy = null; r.AffiliationsVerify_Date = null; break;
+            }
+        }
         [Authorize]
         [HttpGet]
         public async Task<IActionResult> PayNow(int id)
@@ -1411,7 +1324,9 @@ namespace TSSC.Unified.Areas.TP.Controllers
             {
                 Id = application.Id,
                 OrganizationName = application.OrganizationName,
-                PaymentProofStatus = application.PaymentProofStatus
+                PaymentProofStatus = application.PaymentProofStatus,
+                Amount = application.MembershipFee,
+                DurationYears = application.MembershipDurationYears
             };
 
             return View(model);
@@ -1516,36 +1431,33 @@ namespace TSSC.Unified.Areas.TP.Controllers
             try
             {
                 await using (var stream = new FileStream(
-                    fullPath,
-                    FileMode.CreateNew,
-                    FileAccess.Write,
-                    FileShare.None))
+                    fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
                     await model.PaymentScreenshot.CopyToAsync(stream);
                 }
 
-                // Store only the generated filename, never the client filename/path.
-                application.PaymentTransactionId =
-                    model.PaymentTransactionId.Trim();
+                var now = DateTime.UtcNow;
 
+                application.PaymentTransactionId = model.PaymentTransactionId.Trim();
                 application.PaymentProofFileName = safeFileName;
                 application.PaymentProofStatus = "Pending";
-                application.PaymentProofSubmittedOn = DateTime.UtcNow;
+                application.PaymentProofSubmittedOn = now;
 
-                // IMPORTANT:
-                // Do NOT set PaymentProcess_Status = "Approved".
-                // Do NOT advance CurrentStage here.
+                // NEW FLOW: hand over to Finance (Richa) for payment confirmation
+                application.PaymentProcess_Status = "Submitted";
+                application.PaymentProcess_Date = now;
+                application.CurrentStage = "FINANCE_CERTIFICATE";
+                application.FinanceCertificate_Status = "Pending";
+                application.UpdatedOn = now;
+
                 await _context.SaveChangesAsync();
             }
             catch
             {
-                // Avoid leaving an orphaned upload if saving the database fails.
                 if (System.IO.File.Exists(fullPath))
                     System.IO.File.Delete(fullPath);
-
                 throw;
             }
-
             TempData["SuccessMessage"] =
                 "Payment proof submitted successfully. Finance will verify your payment.";
 
@@ -1587,73 +1499,80 @@ namespace TSSC.Unified.Areas.TP.Controllers
         }
 
 
-        [Authorize]
-        [HttpGet]
-        public async Task<IActionResult> DownloadCertificate(int id)
-        {
-            var user = await _userManager.GetUserAsync(User);
+        //[Authorize]
+        //[HttpGet]
+        //public async Task<IActionResult> DownloadCertificate(int id)
+        //{
+        //    var user = await _userManager.GetUserAsync(User);
 
-            if (user == null)
-                return Unauthorized();
+        //    if (user == null)
+        //        return Unauthorized();
 
-            // Get only the registration belonging to the logged-in TP.
-            var registration = await _context.TPRegistrations
-                .FirstOrDefaultAsync(x =>
-                    x.Id == id &&
-                    x.ApplicationUserId == user.Id);
+        //    // Get only the registration belonging to the logged-in TP.
+        //    var registration = await _context.TPRegistrations
+        //        .FirstOrDefaultAsync(x =>
+        //            x.Id == id &&
+        //            x.ApplicationUserId == user.Id);
 
-            if (registration == null)
-                return NotFound("TP registration not found.");
+        //    if (registration == null)
+        //        return NotFound("TP registration not found.");
 
-            // Certificate must be approved before download.
-            if (!string.Equals(
-                    registration.CertificateIssuance_Status,
-                    "Approved",
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                return Forbid();
-            }
+        //    // Certificate must be approved before download.
+        //    if (!string.Equals(
+        //            registration.AffiliationsVerify_Status,
+        //            "Approved",
+        //            StringComparison.OrdinalIgnoreCase))
+        //    {
+        //        return Forbid();
+        //    }
 
-            // Configure this path to match your actual certificate template.
-            var templatePath = Path.Combine(
-             _environment.WebRootPath,
-             "uploads",
-             "certificates",
-             "templates",
-             "TP_certificate.png");
+        //    // Configure this path to match your actual certificate template.
+        //    var templatePath = Path.Combine(
+        //     _environment.WebRootPath,
+        //     "uploads",
+        //     "certificates",
+        //     "templates",
+        //     "TP_certificate.png");
 
-            if (!System.IO.File.Exists(templatePath))
-                return NotFound("Certificate template file was not found.");
+        //    if (!System.IO.File.Exists(templatePath))
+        //        return NotFound("Certificate template file was not found.");
 
-            var certificateNo = $"TP-{registration.Id:D5}";
-            var companyName = registration.OrganizationName ?? "Training Partner";
-            var membershipType = registration.MembershipType ?? "Certificate";
+        //    var certificateNo = $"TP-{registration.Id:D5}";
+        //    var companyName = registration.OrganizationName ?? "Training Partner";
+        //    var membershipType = registration.MembershipType ?? "Certificate";
 
-            var description =
-                "is hereby recognized as an affiliated Training Partner.";
+        //    var description =
+        //        "is hereby recognized as an affiliated Training Partner.";
 
-            var issuanceDate =
-                registration.CertificateIssuance_Date ?? DateTime.UtcNow;
+        //    var issuanceDate =
+        //        registration.CertificateIssuance_Date ?? DateTime.UtcNow;
 
-            var startDate = issuanceDate.ToString("dd MMM yyyy");
-            var endDate = issuanceDate.AddYears(1).ToString("dd MMM yyyy");
+        //    var startDate = issuanceDate.ToString("dd MMM yyyy");
+        //    var endDate = issuanceDate.AddYears(1).ToString("dd MMM yyyy");
 
-            var pdfBytes = GenerateCertificatePdf(
-                membershipType,
-                certificateNo,
-                companyName,
-                description,
-                startDate,
-                endDate,
-                templatePath);
+        //    var pdfBytes = GenerateCertificatePdf(
+        //        membershipType,
+        //        certificateNo,
+        //        companyName,
+        //        description,
+        //        startDate,
+        //        endDate,
+        //        templatePath);
 
-            var fileName = $"TP-Certificate-{registration.Id}.pdf";
+        //    var fileName = $"TP-Certificate-{registration.Id}.pdf";
 
-            return File(
-                pdfBytes,
-                "application/pdf",
-                fileName);
-        }
+        //    return File(
+        //        pdfBytes,
+        //        "application/pdf",
+        //        fileName);
+        //}
+
+
+
+
+
+
+
         //    private byte[] GenerateCertificatePdf(
         //        string certificateNo,
         //        string companyName,
@@ -1904,6 +1823,69 @@ namespace TSSC.Unified.Areas.TP.Controllers
         //        }
         //    }
 
+
+        [Authorize]
+        [HttpGet]
+        public async Task<IActionResult> DownloadCertificate(int id)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+                return Challenge();
+
+            // Only the TP who owns this registration
+            var registration = await _context.TPRegistrations
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == id && x.ApplicationUserId == user.Id);
+
+            if (registration == null)
+                return NotFound();
+
+            // Same field the dashboard button uses (stamped when Affiliations Verify is approved)
+            if (!string.Equals(registration.CertificateIssuance_Status, "Approved",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return NotFound();
+            }
+
+            var templatePath = Path.Combine(
+                _environment.WebRootPath, "uploads", "certificates", "templates", "TP_certificate.png");
+
+            if (!System.IO.File.Exists(templatePath))
+                return NotFound("Certificate template file was not found.");
+
+            // ---- Membership type heading ----
+            // Stored value is e.g. "Industry Member" / "Platinum Industry Member"
+            var membershipType = string.IsNullOrWhiteSpace(registration.MembershipType)
+                ? "Training Partner"
+                : registration.MembershipType.Trim();
+
+            // ---- Validity: start = issue date (IST), end = start + plan years - 1 day ----
+            var istZone = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time"); // "Asia/Kolkata" on Linux
+            var issuedUtc = registration.CertificateIssuance_Date ?? registration.UpdatedOn ?? registration.CreatedOn;
+            var issuedIst = TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.SpecifyKind(issuedUtc, DateTimeKind.Utc), istZone);
+
+            var years = registration.MembershipDurationYears is > 0
+                ? registration.MembershipDurationYears.Value
+                : 1;
+
+            var start = issuedIst.Date;
+            var end = start.AddYears(years).AddDays(-1);
+
+            var startDate = start.ToString("dd MMM yyyy");
+            var endDate = end.ToString("dd MMM yyyy");
+
+            var certificateNo = $"TP-{registration.Id:D5}";
+            var companyName = registration.OrganizationName ?? "Training Partner";
+            var description = "is hereby recognized as an affiliated Training Partner.";
+
+            var pdfBytes = GenerateCertificatePdf(
+                membershipType, certificateNo, companyName, description,
+                startDate, endDate, templatePath);
+
+            return File(pdfBytes, "application/pdf", $"TP-Certificate-{registration.Id}.pdf");
+        }
+
         private byte[] GenerateCertificatePdf(
         string membershipType,
         string certificateNo,
@@ -1966,26 +1948,33 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     PdfFontFactory.CreateFont(StandardFonts.TIMES_ROMAN);
 
 
+                string webRootPath = _environment.WebRootPath
+                ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
+
                 string mariageFontPath = Path.Combine(
-                    _environment.WebRootPath,
+                    webRootPath,
                     "Fonts",
                     "Old English Text MT Regular.ttf"
                 );
 
-
                 if (!System.IO.File.Exists(mariageFontPath))
                 {
                     throw new FileNotFoundException(
-                        "Mariage font file not found.",
+                        "Marriage font file not found.",
                         mariageFontPath
                     );
                 }
 
+
                 PdfFont mariageFont = PdfFontFactory.CreateFont(
-                    mariageFontPath,
-                    iText.IO.Font.PdfEncodings.WINANSI,
-                    PdfFontFactory.EmbeddingStrategy.PREFER_EMBEDDED
-                );
+                mariageFontPath,
+                PdfFontFactory.EmbeddingStrategy.FORCE_EMBEDDED);
+
+                //PdfFont mariageFont = PdfFontFactory.CreateFont(
+                //    mariageFontPath,
+                //    iText.IO.Font.PdfEncodings.WINANSI,
+                //    PdfFontFactory.EmbeddingStrategy.PREFER_EMBEDDED
+                //);
                 // =================================================
                 // BACKGROUND IMAGE
                 // =================================================
@@ -2034,9 +2023,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
                 document.Add(membershipHeading);
 
-                document.Add(membershipHeading);
-                document.Add(membershipHeading);
-
+                
                 // =================================================
                 // COMPANY NAME
                 // =================================================
@@ -2168,6 +2155,303 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     };
                 })
                 .ToList();
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> InitiatePayment(int Id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            // Verify application ownership
+            var registration = await _context.TPRegistrations
+                .FirstOrDefaultAsync(x =>
+                    x.Id == Id &&
+                    x.ApplicationUserId == userId);
+
+            if (registration == null)
+                return NotFound();
+
+            // Payment allowed only after CEO approval
+            if (!string.Equals(
+                registration.CEO_Status,
+                "Approved",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = "Payment is available only after CEO approval.";
+                return RedirectToAction("PayNow", new { id = Id });
+            }
+
+            // Always retrieve amount from database
+            if (!registration.MembershipFee.HasValue ||
+                registration.MembershipFee.Value <= 0)
+            {
+                TempData["Error"] = "Invalid membership fee.";
+                return RedirectToAction("PayNow", new { id = Id });
+            }
+
+            var key = _configuration["PayU:Key"];
+            var salt = _configuration["PayU:Salt"];
+            var paymentUrl = _configuration["PayU:PaymentUrl"];
+
+            if (string.IsNullOrWhiteSpace(key) ||
+                string.IsNullOrWhiteSpace(salt) ||
+                string.IsNullOrWhiteSpace(paymentUrl))
+            {
+                throw new Exception("PayU configuration is missing.");
+            }
+
+            var amount = registration.MembershipFee.Value
+                .ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+            // Unique transaction ID (maximum 25 characters)
+            var txnid = "TSSC" + Guid.NewGuid().ToString("N")[..20];
+
+            var productInfo = "TSSC Affiliation Fee";
+
+            var firstName = !string.IsNullOrWhiteSpace(registration.SpocName)
+                ? registration.SpocName.Trim()
+                : registration.AuthorizedSignatoryName?.Trim() ?? "Applicant";
+
+            var email = registration.Email;
+            var phone = registration.MobileNumber;
+
+            if (string.IsNullOrWhiteSpace(email) ||
+                string.IsNullOrWhiteSpace(phone))
+            {
+                TempData["Error"] = "Applicant email or mobile number is missing.";
+                return RedirectToAction("PayNow", new { id = Id });
+            }
+
+            var successUrl = Url.Action(
+                "PayUResponse", "Registration",
+                new { area = "TP" }, Request.Scheme)!;
+
+            var failureUrl = successUrl;
+
+            var udf1 = registration.Id.ToString();
+            var udf2 = "";
+            var udf3 = "";
+            var udf4 = "";
+            var udf5 = "";
+
+            // PayU SHA-512 request hash
+            var hashString =
+                $"{key}|{txnid}|{amount}|{productInfo}|{firstName}|{email}|" +
+                $"{udf1}|{udf2}|{udf3}|{udf4}|{udf5}||||||{salt}";
+
+            var hash = Convert.ToHexString(
+                SHA512.HashData(Encoding.UTF8.GetBytes(hashString)))
+                .ToLowerInvariant();
+
+            // Store merchant transaction ID for callback verification
+            registration.PayUTransactionId = txnid;
+            await _context.SaveChangesAsync();
+
+            var model = new PayUCheckoutViewModel
+            {
+                PaymentUrl = paymentUrl,
+                Parameters = new Dictionary<string, string>
+                {
+                    ["key"] = key,
+                    ["txnid"] = txnid,
+                    ["amount"] = amount,
+                    ["productinfo"] = productInfo,
+                    ["firstname"] = firstName,
+                    ["email"] = email,
+                    ["phone"] = phone,
+                    ["surl"] = successUrl,
+                    ["furl"] = failureUrl,
+                    ["udf1"] = udf1,
+                    ["udf2"] = udf2,
+                    ["udf3"] = udf3,
+                    ["udf4"] = udf4,
+                    ["udf5"] = udf5,
+                    ["hash"] = hash
+                }
+            };
+
+            return View("PayUCheckout", model);
+        }
+        //[AllowAnonymous]
+        //[HttpPost]
+        //[IgnoreAntiforgeryToken]
+        //public async Task<IActionResult> PayUResponse()
+        //{
+        //    var form = await Request.ReadFormAsync();
+
+        //    var txnid = form["txnid"].ToString();
+        //    var status = form["status"].ToString();
+        //    var referenceId = form["mihpayid"].ToString();
+
+        //    ViewBag.TransactionId = txnid;
+        //    ViewBag.ReferenceId = referenceId;
+
+        //    var application = await _context.TPRegistrations
+        //        .FirstOrDefaultAsync(x => x.PayUTransactionId == txnid);
+
+        //    if (application == null)
+        //    {
+        //        ViewBag.PaymentStatus = "Failed";
+        //        ViewBag.PaymentMessage = "Transaction not found.";
+        //        return View("PayUResponse");
+        //    }
+
+        //    // IMPORTANT: Perform PayU response hash validation here
+        //    // and server-side transaction verification before confirming payment.
+
+        //    if (status.Equals("success", StringComparison.OrdinalIgnoreCase))
+        //    {
+        //        // Set Success only after validating the PayU response.
+        //        application.PayUReferenceId = referenceId;
+        //        application.PayUStatus = "Success";
+
+        //        application.PaymentProcess_Status = "Submitted";
+        //        application.PaymentProcess_Date = DateTime.Now;
+        //        application.CurrentStage = "FINANCE_CERTIFICATE";
+        //        application.FinanceCertificate_Status = "Pending";
+        //        application.UpdatedOn = DateTime.Now;
+
+        //        await _context.SaveChangesAsync();
+
+        //        ViewBag.PaymentStatus = "Success";
+        //        ViewBag.PaymentMessage = "Your payment response has been received.";
+        //    }
+        //    else
+        //    {
+        //        application.PayUReferenceId = referenceId;
+        //        application.PayUStatus = "Failed";
+
+        //        await _context.SaveChangesAsync();
+
+        //        ViewBag.PaymentStatus = "Failed";
+        //        ViewBag.PaymentMessage = "Your payment could not be completed.";
+        //    }
+
+        //    ViewBag.RegistrationId = application.Id;
+
+        //    return View("PayUResponse");
+        //}
+        [AllowAnonymous]
+        [HttpPost]
+        [IgnoreAntiforgeryToken]
+        public async Task<IActionResult> PayUResponse()
+        {
+            var form = await Request.ReadFormAsync();
+            var txnid = form["txnid"].ToString();
+            var status = form["status"].ToString();
+            var referenceId = form["mihpayid"].ToString();
+
+            var application = await _context.TPRegistrations
+                .FirstOrDefaultAsync(x => x.PayUTransactionId == txnid);
+
+            // Unknown txn or bad hash: don't touch any record
+            if (application == null || !IsValidPayUHash(form))
+            {
+                TempData["ErrorMessage"] = "Payment could not be verified. Please contact support if money was deducted.";
+                return RedirectToAction("Index", "Home", new { area = "TP" });
+            }
+
+            // Repeat callback or page refresh: never undo a success
+            if (application.PayUStatus == "Success")
+                return RedirectToAction("PaymentResult", new { id = application.Id });
+
+            var amountOk = decimal.TryParse(form["amount"], NumberStyles.Number,
+                               CultureInfo.InvariantCulture, out var paid)
+                           && paid == application.MembershipFee;
+
+            if (status.Equals("success", StringComparison.OrdinalIgnoreCase) && amountOk)
+            {
+                application.PayUReferenceId = referenceId;
+                application.PayUStatus = "Success";
+                application.PaymentProcess_Status = "Submitted";
+                application.PaymentProcess_Date = DateTime.Now;
+                application.CurrentStage = "FINANCE_CERTIFICATE";
+                application.FinanceCertificate_Status = "Pending";
+                application.UpdatedOn = DateTime.Now;
+            }
+            else
+            {
+                application.PayUReferenceId = referenceId;
+                application.PayUStatus = status.Equals("pending", StringComparison.OrdinalIgnoreCase)
+                                         ? "Pending" : "Failed";
+            }
+
+            await _context.SaveChangesAsync();
+            await _tpNotifier.NotifyProgressAsync(application, "PAYMENT_PROCESS", "Approved");
+            return RedirectToAction("PaymentResult", new { id = application.Id });
+        }
+        private bool IsValidPayUHash(IFormCollection form)
+        {
+            var salt = _configuration["PayU:Salt"];
+            var key = _configuration["PayU:Key"];
+
+            string F(string n) => form[n].ToString();
+
+            var sb = new StringBuilder();
+            if (!string.IsNullOrEmpty(F("additionalCharges")))
+                sb.Append(F("additionalCharges")).Append('|');
+
+            sb.Append(salt).Append('|').Append(F("status")).Append('|');
+            for (int i = 10; i >= 1; i--)          // udf10 ... udf1
+                sb.Append(F($"udf{i}")).Append('|');
+
+            sb.Append(F("email")).Append('|')
+              .Append(F("firstname")).Append('|')
+              .Append(F("productinfo")).Append('|')
+              .Append(F("amount")).Append('|')
+              .Append(F("txnid")).Append('|')
+              .Append(key);
+
+            var computed = Convert.ToHexString(
+                SHA512.HashData(Encoding.UTF8.GetBytes(sb.ToString()))).ToLowerInvariant();
+
+            return string.Equals(computed, F("hash").ToLowerInvariant(),
+                                 StringComparison.Ordinal);
+        }
+        [Authorize]
+        [HttpGet]
+        public async Task<IActionResult> PaymentResult(int id)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            var app = await _context.TPRegistrations
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == id && x.ApplicationUserId == userId);
+
+            if (app == null) return NotFound();
+
+            ViewBag.PaymentStatus = app.PayUStatus;
+            ViewBag.TransactionId = app.PayUTransactionId;
+            ViewBag.ReferenceId = app.PayUReferenceId;
+            ViewBag.RegistrationId = app.Id;
+            ViewBag.PaymentMessage = app.PayUStatus switch
+            {
+                "Success" => "Your payment has been received.",
+                "Failed" => "Your payment could not be completed.",
+                _ => "Your payment is being processed."
+            };
+
+            return View("PaymentResult");
+        }
+
+        [Authorize, HttpGet]
+        public async Task<IActionResult> DownloadInvoice(int id)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
+
+            // Ownership filter is part of the query
+            var reg = await _context.TPRegistrations
+                .AsNoTracking()
+                .Include(x => x.Invoice)
+                .FirstOrDefaultAsync(x => x.Id == id && x.ApplicationUserId == user.Id);
+
+            if (reg?.Invoice == null) return NotFound();
+            var logo = Path.Combine(_environment.WebRootPath, "assets/images", "logo.png"); // your real logo path; skipped if missing
+            var bytes = InvoicePdfBuilder.Build(reg.Invoice, reg, logo);
+            var fileName = $"Invoice-{reg.Invoice.InvoiceNumber.Replace('/', '-')}.pdf";
+
+            return File(bytes, "application/pdf", fileName);
         }
     }
 }

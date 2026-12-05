@@ -110,6 +110,10 @@ namespace QUIZAPP
 
         public DbSet<KpiMaster> KpiMasters { get; set; }
         public DbSet<StandardsHeadApproval> StandardsHeadApprovals { get; set; }
+        public DbSet<MembershipFeePlan> MembershipFeePlans { get; set; }
+        public DbSet<Invoice> Invoices { get; set; }
+        public DbSet<TPEmailLog> TPEmailLogs { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

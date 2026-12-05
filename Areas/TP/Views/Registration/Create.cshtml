@@ -1,5 +1,15 @@
-﻿@using TSSC.Unified.ViewModel
+﻿@using TSSC.Unified.Models
+@using TSSC.Unified.ViewModel
 @model TPRegistrationVM
+@* =====================================================================
+   PART A: top of the form view (after your @model line)
+   ===================================================================== *@
+@{
+	var inr = new System.Globalization.CultureInfo("en-IN");
+	var plans = (ViewBag.Plans as List<MembershipFeePlan>) ?? new List<MembershipFeePlan>();
+	var singlePlan = plans.Count == 1;
+	var isAcademia = plans.Any() && plans[0].Category == "Academia";
+}
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
 	Layout = "~/Views/Shared/_RegistrationLayout.cshtml";
@@ -22,6 +32,52 @@
 		transform: rotate(360deg);
 	}
 
+	}
+</style>
+<style>
+	.plan-help {
+		font-size: 13px;
+		color: #6b7785;
+		margin: 0 0 8px;
+	}
+
+	.plan-row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		border: 1px solid #dfe5ec;
+		border-radius: 8px;
+		padding: 10px 12px;
+		margin-bottom: 8px;
+		cursor: pointer;
+		background: #fff;
+	}
+
+		.plan-row.on {
+			border-color: #0d6efd;
+			background: #f0f6ff;
+		}
+
+		.plan-row input[type=radio] {
+			width: auto;
+			margin: 0;
+			flex: 0 0 auto;
+		}
+
+		.plan-row .name {
+			flex: 1;
+			font-size: 14px;
+		}
+
+		.plan-row .amt {
+			font-weight: 600;
+			font-size: 14px;
+		}
+
+	.plan-group {
+		font-size: 12px;
+		color: #6b7785;
+		margin: 10px 0 6px;
 	}
 </style>
 <div class="reg-hero">
@@ -54,6 +110,53 @@
 						<p class="form-control-plaintext fw-bold">
 							@Model.MembershipType
 						</p>
+					</div>
+
+					@* =====================================================================
+					   PART B: inside Step 1, directly after the "Membership Type" field
+					   (the <div class="field"> that shows @Model.MembershipType)
+					   ===================================================================== *@
+
+					<div class="field full">
+						<label>Membership Plan <span class="req">*</span></label>
+
+						@if (!plans.Any())
+						{
+							<div class="alert alert-warning mb-0">
+								No plans are available for this category. Go back and choose a category again.
+							</div>
+						}
+						else if (singlePlan)
+						{
+							var p = plans[0];
+							<input type="hidden" name="MembershipFeePlanId" value="@p.Id" />
+							<div class="plan-row on">
+								<span class="name">@p.PlanName · @p.DurationYears years</span>
+								<span class="amt">₹@p.Fee.ToString("N0", inr)</span>
+							</div>
+						}
+						else
+						{
+							<p class="plan-help">Select one plan. Your fee depends on the plan you choose.</p>
+							string lastGroup = null;
+							foreach (var p in plans)
+							{
+								if (isAcademia && p.PlanName != lastGroup)
+								{
+									<div class="plan-group">@p.PlanName</div>
+									lastGroup = p.PlanName;
+								}
+								<label class="plan-row @(Model.MembershipFeePlanId == p.Id ? "on" : "")">
+									<input type="radio" name="MembershipFeePlanId" value="@p.Id"
+									@(Model.MembershipFeePlanId == p.Id ? "checked" : "") />
+									<span class="name">
+										@(isAcademia ? $"{p.DurationYears} years" : $"{p.PlanName} · {p.DurationYears} years")
+									</span>
+									<span class="amt">₹@p.Fee.ToString("N0", inr)</span>
+								</label>
+							}
+						}
+						<span asp-validation-for="MembershipFeePlanId" class="text-danger"></span>
 					</div>
 					<div class="field">
 						<label asp-for="OrganizationName">Organization Name <span class="req">*</span></label>
@@ -213,6 +316,16 @@
 					<div class="field full"><label asp-for="AlternateContactPerson">Alternate Contact Person</label><input asp-for="AlternateContactPerson" type="text" />
 						<span asp-validation-for="AlternateContactPerson" class="text-danger"></span>
 					</div>
+					<div class="field">
+						<label asp-for="OwnerEmail">Owner Email ID (optional)</label>
+						<input asp-for="OwnerEmail" type="text" />
+						<span asp-validation-for="OwnerEmail" class="text-danger"></span>
+					</div>
+					<div class="field">
+						<label asp-for="OwnerContactNumber">Owner Contact Number (optional)</label>
+						<input asp-for="OwnerContactNumber" type="text" maxlength="10" inputmode="numeric" />
+						<span asp-validation-for="OwnerContactNumber" class="text-danger"></span>
+					</div>
 				</div>
 			</div>
 		</div>
@@ -226,72 +339,71 @@
 				<div class="form-grid">
 					<div class="field full">
 						<div class="row g-3">
-							<div class="col-md-6">
-								<label asp-for="AnnualTurnoverFY1">
-									Financial Year 1 (Latest) <span class="req">*</span>
-								</label>
-								<select asp-for="AnnualTurnoverFY1"
-										asp-items="ViewBag.FinancialYears">
+							<div class="col-md-4">
+								<label asp-for="AnnualTurnoverFY1">Financial Year 1 (Latest) <span class="req">*</span></label>
+								<select asp-for="AnnualTurnoverFY1" asp-items="ViewBag.FinancialYears">
 									<option value="">-- Select Financial Year --</option>
 								</select>
 								<span asp-validation-for="AnnualTurnoverFY1" class="text-danger"></span>
 							</div>
-
-							<div class="col-md-6">
+							<div class="col-md-4">
 								<label asp-for="AnnualTurnoverYear1">Annual Turnover (₹)</label>
-								<input asp-for="AnnualTurnoverYear1"
-									   type="number" step="0.01" min="0"
-									   placeholder="Enter turnover amount" />
+								<input asp-for="AnnualTurnoverYear1" type="number" step="0.01" min="0" placeholder="Enter turnover amount" />
 								<span asp-validation-for="AnnualTurnoverYear1" class="text-danger"></span>
+							</div>
+							<div class="col-md-4">
+								<label asp-for="FinancialDocumentFY1">Financial Document FY1 (PDF) <span class="req">*</span></label>
+								<input asp-for="FinancialDocumentFY1" type="file" accept=".pdf" />
+								<span asp-validation-for="FinancialDocumentFY1" class="text-danger"></span>
 							</div>
 						</div>
 					</div>
 
 					<div class="field full">
 						<div class="row g-3">
-							<div class="col-md-6">
-								<label asp-for="AnnualTurnoverFY2">
-									Financial Year 2 <span class="req">*</span>
-								</label>
-								<select asp-for="AnnualTurnoverFY2"
-										asp-items="ViewBag.FinancialYears">
+							<div class="col-md-4">
+								<label asp-for="AnnualTurnoverFY2">Financial Year 2 <span class="req">*</span></label>
+								<select asp-for="AnnualTurnoverFY2" asp-items="ViewBag.FinancialYears">
 									<option value="">-- Select Financial Year --</option>
 								</select>
 								<span asp-validation-for="AnnualTurnoverFY2" class="text-danger"></span>
 							</div>
-
-							<div class="col-md-6">
+							<div class="col-md-4">
 								<label asp-for="AnnualTurnoverYear2">Annual Turnover (₹)</label>
-								<input asp-for="AnnualTurnoverYear2"
-									   type="number" step="0.01" min="0"
-									   placeholder="Enter turnover amount" />
+								<input asp-for="AnnualTurnoverYear2" type="number" step="0.01" min="0" placeholder="Enter turnover amount" />
 								<span asp-validation-for="AnnualTurnoverYear2" class="text-danger"></span>
+							</div>
+							<div class="col-md-4">
+								<label asp-for="FinancialDocumentFY2">Financial Document FY2 (PDF) <span class="req">*</span></label>
+								<input asp-for="FinancialDocumentFY2" type="file" accept=".pdf" />
+								<span asp-validation-for="FinancialDocumentFY2" class="text-danger"></span>
 							</div>
 						</div>
 					</div>
 
 					<div class="field full">
 						<div class="row g-3">
-							<div class="col-md-6">
-								<label asp-for="AnnualTurnoverFY3">
-									Financial Year 3 (Oldest) <span class="req">*</span>
-								</label>
-								<select asp-for="AnnualTurnoverFY3"
-										asp-items="ViewBag.FinancialYears">
+							<div class="col-md-4">
+								<label asp-for="AnnualTurnoverFY3">Financial Year 3 (Oldest) <span class="req">*</span></label>
+								<select asp-for="AnnualTurnoverFY3" asp-items="ViewBag.FinancialYears">
 									<option value="">-- Select Financial Year --</option>
 								</select>
 								<span asp-validation-for="AnnualTurnoverFY3" class="text-danger"></span>
 							</div>
-
-							<div class="col-md-6">
+							<div class="col-md-4">
 								<label asp-for="AnnualTurnoverYear3">Annual Turnover (₹)</label>
-								<input asp-for="AnnualTurnoverYear3"
-									   type="number" step="0.01" min="0"
-									   placeholder="Enter turnover amount" />
+								<input asp-for="AnnualTurnoverYear3" type="number" step="0.01" min="0" placeholder="Enter turnover amount" />
 								<span asp-validation-for="AnnualTurnoverYear3" class="text-danger"></span>
+							</div>
+							<div class="col-md-4">
+								<label asp-for="FinancialDocumentFY3">Financial Document FY3 (PDF) <span class="req">*</span></label>
+								<input asp-for="FinancialDocumentFY3" type="file" accept=".pdf" />
+								<span asp-validation-for="FinancialDocumentFY3" class="text-danger"></span>
 							</div>
 						</div>
 					</div>
+
+
 					<div class="field"><label asp-for="BankAccountNumber">Bank Account Number <span class="req">*</span></label><input asp-for="BankAccountNumber" type="text" />
 						<span asp-validation-for="BankAccountNumber" class="text-danger"></span>
 					</div>
@@ -686,8 +798,16 @@
 
 		function showErrors(errors) {
 			tpForm.querySelectorAll('[data-valmsg-for]').forEach(s => s.textContent = '');
-			let list = tpForm.querySelector('[data-valmsg-summary] ul');
-			if (list) list.innerHTML = '';
+
+	const summary = tpForm.querySelector('[data-valmsg-summary]');
+	let list = summary?.querySelector('ul');
+	if (summary && !list) {
+		list = document.createElement('ul');
+		summary.appendChild(list);
+	}
+	if (list) list.innerHTML = '';
+	summary?.classList.remove('validation-summary-valid');
+	summary?.classList.add('validation-summary-errors');
 
 			let first = null;
 			for (const [key, msgs] of Object.entries(errors)) {
@@ -706,5 +826,12 @@
 		}
 	});
 </script>
-
+<script>
+	document.querySelectorAll('.plan-row input[type=radio]').forEach(function (r) {
+		r.addEventListener('change', function () {
+			document.querySelectorAll('.plan-row').forEach(function (x) { x.classList.remove('on'); });
+			r.closest('.plan-row').classList.add('on');
+		});
+	});
+</script>
 
