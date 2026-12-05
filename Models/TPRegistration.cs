@@ -340,6 +340,13 @@ namespace TSSC.Unified.Models
         public string? AffiliationsVerify_ApprovedBy { get; set; }
 
         public DateTime? AffiliationsVerify_Date { get; set; }
+        public int? InvoiceId { get; set; }
+
+        [ForeignKey(nameof(InvoiceId))]
+        public Invoice? Invoice { get; set; }
+        public string? PayUTransactionId { get; set; }
+        public string? PayUReferenceId { get; set; }
+        public string? PayUStatus { get; set; }
 
         // =====================================================
         // DOCUMENTS
@@ -368,11 +375,5 @@ namespace TSSC.Unified.Models
         public string FileName { get; set; } = string.Empty;
 
         public DateTime UploadedOn { get; set; } = DateTime.UtcNow;
-
-        [StringLength(150)]
-        public string? OwnerEmail { get; set; }
-
-        [StringLength(10)]
-        public string? OwnerContactNumber { get; set; }
     }
 }

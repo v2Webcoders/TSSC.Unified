@@ -37,7 +37,7 @@
 				["CERTIFICATE_ISSUANCE"] = "Certificate Issuance"
 			};
 
-	void StageCell(string? status, DateTime? date)
+	void StageCell(string? status, DateTime? date, string approvedText = "Approved", string? subText = null)
 	{
 		var cls = status switch
 		{
@@ -46,13 +46,26 @@
 			"Submitted" => "bg-info",
 			_ => "bg-warning"
 		};
-		var text = status is "Approved" or "Rejected" or "Submitted" ? status : "Pending";
+		var text = status switch
+		{
+			"Approved" => approvedText,
+			"Rejected" => "Rejected",
+			"Submitted" => "Submitted",
+			_ => "Pending"
+		};
 
 		<td>
 			<span class="badge @cls">@text</span>
+			@if (!string.IsNullOrEmpty(subText))
+			{
+				<br />
+
+				<small class="text-primary">@subText</small>
+			}
 			@if (date.HasValue)
 			{
 				<br />
+
 				<small class="text-soft">@date.Value.ToString("dd MMM yyyy hh:mm:ss tt")</small>
 			}
 		</td>
@@ -110,19 +123,189 @@
 		</button>
 	</div>
 
+	<style>
+		.flow-card {
+			border-radius: 10px;
+		}
+
+		.flow-scroll {
+			overflow-x: auto;
+			padding: 4px 2px 8px;
+		}
+
+		.flow-steps {
+			display: flex;
+			align-items: flex-start;
+			min-width: 860px;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.flow-step {
+			position: relative;
+			flex: 1 1 0;
+			text-align: center;
+			padding: 0 4px;
+		}
+			/* connector line */
+			.flow-step:not(:last-child)::after {
+				content: "";
+				position: absolute;
+				top: 15px;
+				left: calc(50% + 18px);
+				right: calc(-50% + 18px);
+				height: 2px;
+				background: #dfe4ec;
+			}
+
+		.flow-dot {
+			width: 30px;
+			height: 30px;
+			margin: 0 auto 6px;
+			border-radius: 50%;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 12px;
+			font-weight: 700;
+			background: #fff;
+			color: #526484;
+			border: 2px solid #c9d1de;
+			position: relative;
+			z-index: 1;
+		}
+
+		.flow-label {
+			font-size: 11px;
+			font-weight: 600;
+			line-height: 1.25;
+			color: #364a63;
+		}
+
+		.flow-sub {
+			display: block;
+			font-size: 10px;
+			font-weight: 500;
+			color: #8094ae;
+			margin-top: 2px;
+		}
+
+		.flow-step.is-tp .flow-dot {
+			background: #fff4e5;
+			border-color: #f4a62a;
+			color: #c27803;
+		}
+
+		.flow-step.is-done .flow-dot {
+			background: #e6f7ee;
+			border-color: #1ee0ac;
+			color: #0f9d74;
+		}
+
+		@@media (max-width: 767.98px) {
+			.flow-steps {
+				flex-direction: column;
+				min-width: 0;
+			}
+
+			.flow-step {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				text-align: left;
+				padding: 0 0 14px 0;
+			}
+
+				.flow-step:not(:last-child)::after {
+					top: 30px;
+					bottom: -2px;
+					left: 14px;
+					right: auto;
+					width: 2px;
+					height: auto;
+				}
+
+			.flow-dot {
+				margin: 0;
+				flex: 0 0 30px;
+			}
+
+			.flow-sub {
+				display: inline;
+				margin-left: 6px;
+			}
+		}
+	</style>
+
+	<div class="card card-bordered flow-card mb-4">
+		<div class="card-inner py-3">
+
+			<div class="d-flex justify-content-between align-items-center mb-2">
+				<h6 class="title mb-0">Approval flow</h6>
+				<span class="small text-soft">
+					<span class="badge bg-warning text-dark me-1">&nbsp;</span>Done by TP
+				</span>
+			</div>
+
+			<div class="flow-scroll">
+				<ol class="flow-steps">
+					<li class="flow-step">
+						<div class="flow-dot">1</div>
+						<div class="flow-label">Affiliations<span class="flow-sub">Assign</span></div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">2</div>
+						<div class="flow-label">Regional</div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">3</div>
+						<div class="flow-label">Finance Head</div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">4</div>
+						<div class="flow-label">Vertical Head</div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">5</div>
+						<div class="flow-label">Senior Reviewer 1</div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">6</div>
+						<div class="flow-label">Senior Reviewer 2</div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">7</div>
+						<div class="flow-label">CEO</div>
+					</li>
+					<li class="flow-step is-tp">
+						<div class="flow-dot">8</div>
+						<div class="flow-label">Payment<span class="flow-sub">by TP</span></div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">9</div>
+						<div class="flow-label">Finance<span class="flow-sub">Payment confirmation</span></div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">10</div>
+						<div class="flow-label">Affiliations<span class="flow-sub">Verify</span></div>
+					</li>
+					<li class="flow-step is-done">
+						<div class="flow-dot"><em class="icon ni ni-check"></em></div>
+						<div class="flow-label">Certificate<span class="flow-sub">Issued</span></div>
+					</li>
+				</ol>
+			</div>
+
+		</div>
+	</div>
+
 	<!-- YOUR EXISTING CARD STARTS HERE -->
 	<div class="card card-bordered">
+		
 		<div class="card-inner">
-			<p class="mb-3 small">
-				<span class="text-primary fw-semibold">Finance Head:</span> Surender Singh
-				<span class="text-soft mx-2">|</span>
-				<span class="text-primary fw-semibold">Senior Reviewer 1:</span> Sumit Munjal
-				<span class="text-soft mx-2">|</span>
-				<span class="text-primary fw-semibold">Senior Reviewer 2:</span> Praveen Sirohi
-				<span class="text-soft mx-2">|</span>
-				<span class="text-primary fw-semibold">Payment Confirmation:</span> Richa
-			</p>
-
+			
+		
 			<div class="table-responsive">
 				<table class="datatable-init-export table table-tranx table_custom table-bordered" data-auto-responsive="false">
 					<thead>
@@ -203,7 +386,7 @@
 								<td>@item.CreatedOn.ToString("dd MMM yyyy hh:mm:ss tt")</td>
 
 								@{
-									StageCell(item.Affiliations_Status, item.Affiliations_Date);
+									StageCell(item.Affiliations_Status, item.Affiliations_Date, "Assigned to Regional", item.AssignedRegionalName);
 								}
 								@{
 									StageCell(item.Regional_Head_Status, item.Regional_Head_Date);

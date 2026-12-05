@@ -88,6 +88,8 @@ builder.Services.AddScoped<IMenuCountService, MenuCountService>();
 builder.Services.AddScoped<ApprovalService>();
 builder.Services.AddScoped<StandardsHeadApprovalService>();
 builder.Services.AddScoped<SampleEmployeeSeeder>();
+
+builder.Services.AddScoped<ITPNotifier, TPNotifier>();
 builder.Services.AddMemoryCache();
 
 var app = builder.Build();
@@ -99,13 +101,7 @@ var app = builder.Build();
 //    await seeder.SeedAsync();
 //}
 
-//using (var scope = app.Services.CreateScope())
-//{
-//    var seeder = scope.ServiceProvider
-//        .GetRequiredService<SampleEmployeeSeeder>();
 
-//    await seeder.SeedAsync();
-//}
 //using (var scope = app.Services.CreateScope())
 //{
 //    var services = scope.ServiceProvider;

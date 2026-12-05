@@ -196,9 +196,7 @@ namespace TSSC.Unified.ViewModel
 
         public string? MembershipType { get; set; }
 
-        [Required(ErrorMessage = "Select a membership plan.")]
-        [Display(Name = "Membership Plan")]
-        public int? MembershipFeePlanId { get; set; }
+       
 
         [Required]
         [Display(Name = "Type of Organization")]
@@ -212,6 +210,10 @@ namespace TSSC.Unified.ViewModel
         [DataType(DataType.Date)]
         [Display(Name = "Date of Incorporation")]
         public DateTime? DateOfIncorporation { get; set; }
+
+        // Display only. Never copied back to the entity in the POST.
+        public string? MembershipPlanName { get; set; }
+        public decimal? MembershipFee { get; set; }
 
         [Required]
         [RegularExpression(
@@ -286,7 +288,14 @@ namespace TSSC.Unified.ViewModel
 
         public string? AlternateContactPerson { get; set; }
 
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        [StringLength(150)]
+        [Display(Name = "Owner Email ID")]
+        public string? OwnerEmail { get; set; }
 
+        [RegularExpression(@"^[6-9]\d{9}$", ErrorMessage = "Enter a valid 10-digit mobile number.")]
+        [Display(Name = "Owner Contact Number")]
+        public string? OwnerContactNumber { get; set; }
         // =====================================================
         // FINANCIAL DETAILS
         // =====================================================
@@ -333,7 +342,9 @@ namespace TSSC.Unified.ViewModel
         // Existing documents can be retained.
         // =====================================================
 
-        public IFormFile? FinancialDocuments { get; set; }
+        public IFormFile? FinancialDocumentFY1 { get; set; }
+        public IFormFile? FinancialDocumentFY2 { get; set; }
+        public IFormFile? FinancialDocumentFY3 { get; set; }
 
         public IFormFile? RegistrationCertificate { get; set; }
 
@@ -450,5 +461,7 @@ namespace TSSC.Unified.ViewModel
 
         public string? AffiliationsVerify_Status { get; set; }
         public DateTime? AffiliationsVerify_Date { get; set; }
+        public string? AssignedRegionalUserId { get; set; }
+        public string? AssignedRegionalName { get; set; }
     }
 }
