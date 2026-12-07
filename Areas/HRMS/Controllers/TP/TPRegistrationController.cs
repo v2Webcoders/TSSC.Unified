@@ -624,7 +624,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
             }
 
             TempData["success"] = successMessage;
-            return RedirectToAction(nameof(Details), new { id });
+            return Redirect(Url.Action(nameof(Details), new { id }) + "#approval-workflow");
         }
 
         private static string? GetStageStatus(TPRegistration r, string stage) => stage switch

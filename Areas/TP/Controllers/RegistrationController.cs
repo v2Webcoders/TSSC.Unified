@@ -322,7 +322,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
-
+                var baseUrl = _configuration["AppSettings:AbsPath"]!.TrimEnd('/');
+               
                 // Send only after everything is committed.
                 try
                 {
@@ -340,7 +341,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                             ["UserName"] = user.Email!,
                             ["Password"] = temporaryPassword,
                             ["ApplicationId"] = application.Id.ToString(),
-                            ["LoginUrl"] = Url.Action("Login", "Account", null, Request.Scheme)
+                            ["LoginUrl"] = $"{baseUrl}/Account/Login"
                         });
                 }
                 catch (Exception emailException)

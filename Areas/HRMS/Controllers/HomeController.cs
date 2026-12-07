@@ -52,27 +52,27 @@ namespace QUIZAPP.Areas.HRMS.Controllers
 
         public async Task<IActionResult> Index()
         {
-            if (User.IsInRole("CEO"))
-                return RedirectToAction(nameof(CEODashboard));
+            //if (User.IsInRole("CEO"))
+            //    return RedirectToAction(nameof(CEODashboard));
 
             if (User.IsInRole("HR"))
                 return RedirectToAction(nameof(HRDashboard));
 
-            if (User.IsInRole("StandardsTeam"))
-            {
-                var designation = await _db.Employee
-                    .Where(e => e.OfficialEmail == User.Identity.Name)
-                    .Select(e => e.Designation.DesignationName)
-                    .FirstOrDefaultAsync();
+            //if (User.IsInRole("StandardsTeam"))
+            //{
+            //    var designation = await _db.Employee
+            //        .Where(e => e.OfficialEmail == User.Identity.Name)
+            //        .Select(e => e.Designation.DesignationName)
+            //        .FirstOrDefaultAsync();
 
-                if (string.Equals(
-                        designation?.Trim(),
-                        "GM - Head Standards & Technology",
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    return RedirectToAction(nameof(StandardsHeadDashboard));
-                }
-            }
+            //    if (string.Equals(
+            //            designation?.Trim(),
+            //            "GM - Head Standards & Technology",
+            //            StringComparison.OrdinalIgnoreCase))
+            //    {
+            //        return RedirectToAction(nameof(StandardsHeadDashboard));
+            //    }
+            //}
 
             return RedirectToAction(nameof(EmployeeDashboard));
         }

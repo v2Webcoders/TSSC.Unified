@@ -485,7 +485,7 @@
 	}
 }
 
-<div class="card card-bordered mt-4">
+<div id="approval-workflow" class="card card-bordered mt-4">
 	<div class="card-inner">
 		<div class="d-flex justify-content-between align-items-center mb-4">
 			<h5 class="title mb-0">Approval Workflow</h5>
@@ -674,4 +674,33 @@
 		}
 	</div>
 </div>
+
+@{
+	var toastMessage = (TempData["success"] ?? TempData["warning"] ?? TempData["error"]) as string;
+	var toastType = TempData["success"] != null ? "success"
+						: TempData["warning"] != null ? "warning" : "danger";
+}
+
+@if (!string.IsNullOrWhiteSpace(toastMessage))
+{
+	<div id="appToast" role="alert"
+		 style="position:fixed;top:20px;right:20px;z-index:99999;max-width:380px;
+                padding:14px 18px;border-radius:8px;color:#fff;
+                box-shadow:0 6px 20px rgba(0,0,0,.2);
+                background:@(toastType == "success" ? "#1ee0ac" : toastType == "warning" ? "#f4a62a" : "#e85347");">
+		<div style="font-weight:700;margin-bottom:2px;">
+			@(toastType == "success" ? "Success" : toastType == "warning" ? "Rejected" : "Error")
+		</div>
+		<div>@toastMessage</div>
+	</div>
+
+	<script>
+		setTimeout(function () {
+			var t = document.getElementById('appToast');
+			if (t) { t.style.transition = 'opacity .4s'; t.style.opacity = '0';
+					 setTimeout(function () { t.remove(); }, 400); }
+		}, 5000);
+		document.getElementById('appToast').addEventListener('click', function () { this.remove(); });
+	</script>
+}
 
