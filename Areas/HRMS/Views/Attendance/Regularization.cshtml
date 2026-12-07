@@ -7,6 +7,8 @@
 	Layout = "_Layout";
 	ViewData["Title"] = "";
 }
+<link rel="stylesheet" href="~/lib/flatpickr/flatpickr.min.css" />
+<script src="~/lib/flatpickr/flatpickr.min.js"></script>
 
 <div class="nk-block-head nk-block-head-sm">
 	<div class="nk-block-between">
@@ -205,8 +207,11 @@
                                 </label>
 
                                 <input asp-for="RequestedInTime"
-                                       type="time"
-                                       class="form-control" />
+                                       type="text"
+                                       value="@(Model.RequestedInTime.HasValue && Model.RequestedInTime.Value.TimeOfDay != TimeSpan.Zero ? Model.RequestedInTime.Value.ToString("hh:mm tt", System.Globalization.CultureInfo.InvariantCulture) : "")"
+                                       class="form-control reg-time"
+                                       placeholder="hh:mm AM/PM"
+                                       autocomplete="off" />
 
                                 <span asp-validation-for="RequestedInTime"
                                       class="text-danger">
@@ -235,8 +240,11 @@
                                        type="datetime-local"
                                        class="form-control" /> *@
                                 <input asp-for="RequestedOutTime"
-                                       type="time"
-                                       class="form-control" />
+                                       type="text"
+                                       value="@(Model.RequestedOutTime.HasValue && Model.RequestedOutTime.Value.TimeOfDay != TimeSpan.Zero ? Model.RequestedOutTime.Value.ToString("hh:mm tt", System.Globalization.CultureInfo.InvariantCulture) : "")"
+                                       class="form-control reg-time"
+                                       placeholder="hh:mm AM/PM"
+                                       autocomplete="off" />
                                 <span asp-validation-for="RequestedOutTime"
                                       class="text-danger">
                                 </span>
@@ -349,6 +357,29 @@
 <script>
     document.addEventListener("DOMContentLoaded", function () {
 
+                           const timeOptions = {
+        enableTime: true,
+        noCalendar: true,
+        dateFormat: "h:i K",
+        time_24hr: false,
+        minuteIncrement: 1,
+        enableSeconds: false,
+        allowInput: true
+    };
+
+    // In Time: 09:30 AM
+    flatpickr("#RequestedInTime", {
+        ...timeOptions,
+        defaultHour: 9,
+        defaultMinute: 30
+    });
+
+    // Out Time: 06:00 PM (18 in 24-hour numbers)
+    flatpickr("#RequestedOutTime", {
+        ...timeOptions,
+        defaultHour: 18,
+        defaultMinute: 0
+    });
         const type = document.getElementById("regularizationType");
 
         const inContainer =

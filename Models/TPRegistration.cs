@@ -309,6 +309,45 @@ namespace TSSC.Unified.Models
 
         public string? MembershipType { get; set; }
 
+        // ===== Membership plan (fee snapshot at registration time) =====
+        public int? MembershipFeePlanId { get; set; }
+
+        [ForeignKey(nameof(MembershipFeePlanId))]
+        public MembershipFeePlan? MembershipFeePlan { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? MembershipFee { get; set; }
+
+        public int? MembershipDurationYears { get; set; }
+
+        [StringLength(150)]
+        public string? OwnerEmail { get; set; }
+
+        [StringLength(10)]
+        public string? OwnerContactNumber { get; set; }
+
+        [StringLength(450)]
+        public string? AssignedRegionalUserId { get; set; }
+
+        public DateTime? AssignedRegionalOn { get; set; }
+
+        [StringLength(50)]
+        public string? AffiliationsVerify_Status { get; set; } = "Pending";
+
+        public string? AffiliationsVerify_Remarks { get; set; }
+
+        [StringLength(450)]
+        public string? AffiliationsVerify_ApprovedBy { get; set; }
+
+        public DateTime? AffiliationsVerify_Date { get; set; }
+        public int? InvoiceId { get; set; }
+
+        [ForeignKey(nameof(InvoiceId))]
+        public Invoice? Invoice { get; set; }
+        public string? PayUTransactionId { get; set; }
+        public string? PayUReferenceId { get; set; }
+        public string? PayUStatus { get; set; }
+
         // =====================================================
         // DOCUMENTS
         // =====================================================

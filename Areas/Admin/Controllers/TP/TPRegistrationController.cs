@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using QUIZAPP;
 using QUIZAPP.Models;
 using TSSC.Unified.Models;
+using TSSC.Unified.Services;
 using TSSC.Unified.ViewModel;
 
 namespace TSSC.Unified.Areas.Admin.Controllers.TP
@@ -14,10 +15,12 @@ namespace TSSC.Unified.Areas.Admin.Controllers.TP
     {
         private readonly AppdbContext _context;
         private readonly UserManager<AppUser> _userManager;
-        public TPRegistrationController(AppdbContext context, UserManager<AppUser> userManager)
+        private readonly IWebHostEnvironment _environment;
+        public TPRegistrationController(AppdbContext context, UserManager<AppUser> userManager, IWebHostEnvironment environment)
         {
             _context = context;
             _userManager = userManager;
+            _environment = environment;
         }
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Index(bool approvedOnly = false)
@@ -30,8 +33,9 @@ namespace TSSC.Unified.Areas.Admin.Controllers.TP
             if (approvedOnly)
             {
                 query = query.Where(x =>
-                    x.Status == "Approved" &&
-                    x.CEO_Status == "Approved");
+                x.Status == "Approved" &&
+                x.CurrentStage == "COMPLETED" &&
+                x.AffiliationsVerify_Status == "Approved");
             }
 
             // =====================================================
@@ -86,6 +90,9 @@ namespace TSSC.Unified.Areas.Admin.Controllers.TP
         FinanceCertificate_Status = x.FinanceCertificate_Status,
         FinanceCertificate_Date = x.FinanceCertificate_Date,
 
+        AffiliationsVerify_Status = x.AffiliationsVerify_Status,   // NEW
+        AffiliationsVerify_Date = x.AffiliationsVerify_Date,       // NEW
+
         CertificateIssuance_Status = x.CertificateIssuance_Status,
         CertificateIssuance_Date = x.CertificateIssuance_Date,
 
@@ -114,13 +121,33 @@ namespace TSSC.Unified.Areas.Admin.Controllers.TP
                 return Unauthorized();
 
             var roles = await _userManager.GetRolesAsync(user);
-
-
+           
+            ViewBag.CanSeeInvoice =
+                roles.Contains("Admin") || roles.Contains("AffiliationTeam") || roles.Contains("Finance")
+                || await _context.TPWorkflowApprovers.AnyAsync(a =>
+                       a.IsActive && a.ApproverType == "User" && a.ApplicationUserId == user.Id
+                       && (a.StageCode == "FINANCE" || a.StageCode == "FINANCE_CERTIFICATE"));
             ViewBag.UserRole = roles.FirstOrDefault();
 
             return View(registration);
         }
+        [Authorize(Roles = "Admin")]
+        [HttpGet]
+        public async Task<IActionResult> DownloadInvoice(int id)
+        {
+            var reg = await _context.TPRegistrations
+                .AsNoTracking()
+                .Include(x => x.Invoice)
+                .FirstOrDefaultAsync(x => x.Id == id);
 
-        
+            if (reg?.Invoice == null) return NotFound();
+
+            var logo = Path.Combine(_environment.WebRootPath, "assets/images", "logo.png"); // skipped if missing
+            var bytes = InvoicePdfBuilder.Build(reg.Invoice, reg, logo);
+
+            return File(bytes, "application/pdf",
+                $"Invoice-{reg.Invoice.InvoiceNumber.Replace('/', '-')}.pdf");
+        }
+
     }
 }

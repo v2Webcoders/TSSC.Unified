@@ -6,6 +6,7 @@
 @{
 	Layout = "_Layout";
 	ViewData["Title"] = Model.LeaveRequestId == 0 ? "Apply Leave" : "Edit Leave Request";
+	var minLeaveDate = DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd");
 }
 
 
@@ -142,7 +143,7 @@
 					<input asp-for="FromDate"
 						   id="FromDate"
 						   type="date"
-						   class="form-control" />
+						   class="form-control" min="@minLeaveDate" />
 
 					<span asp-validation-for="FromDate"
 						  class="text-danger"></span>
@@ -161,7 +162,7 @@
 					<input asp-for="ToDate"
 						   id="ToDate"
 						   type="date"
-						   class="form-control" />
+						   class="form-control" min="@minLeaveDate" />
 
 					<span asp-validation-for="ToDate"
 						  class="text-danger"></span>
@@ -321,43 +322,112 @@
 
 @section Scripts {
 	<script>
+			// function calculateDays() {
+
+			// 	let from = $("#FromDate").val();
+			// 	let to = $("#ToDate").val();
+
+			// 	// Keep Total Days blank until both dates are selected
+			// 	if (!from || !to) {
+			// 		$("#TotalDays").val("");
+			// 		return;
+			// 	}
+
+			// 	let fromDate = new Date(from);
+			// 	let toDate = new Date(to);
+
+			// 	if (toDate >= fromDate) {
+			// 		let days = Math.floor((toDate - fromDate) / (1000 * 60 * 60 * 24)) + 1;
+			// 		$("#TotalDays").val(days);
+			// 	} else {
+			// 		$("#TotalDays").val("");
+			// 	}
+			// }
+
+
+		// 	$(document).ready(function () {
+		// 	calculateDays();
+		// });
+		// 	$("#FromDate, #ToDate").on("change", function () {
+		// 		calculateDays();
+		// 	});
+
+		// 	$("#AttachmentFile").on("change", function () {
+		// 		if (this.files.length > 0 && this.files[0].size > 5242880) {
+		// 			alert("File size should be less than 5 MB.");
+		// 			this.value = "";
+		// 		}
+		// 	});
+
+			$(document).ready(function () {
+
+			const today = new Date();
+			today.setHours(0, 0, 0, 0);
+
+			const minDate = new Date(today);
+			minDate.setDate(minDate.getDate() - 30);
+
+			const formatDate = date => {
+				const year = date.getFullYear();
+				const month = String(date.getMonth() + 1).padStart(2, '0');
+				const day = String(date.getDate()).padStart(2, '0');
+
+				return `${year}-${month}-${day}`;
+			};
+
+			const minDateString = formatDate(minDate);
+
+			$("#FromDate, #ToDate").attr("min", minDateString);
+
 			function calculateDays() {
 
 				let from = $("#FromDate").val();
 				let to = $("#ToDate").val();
 
-				// Keep Total Days blank until both dates are selected
 				if (!from || !to) {
 					$("#TotalDays").val("");
 					return;
 				}
 
-				let fromDate = new Date(from);
-				let toDate = new Date(to);
+				if (from < minDateString || to < minDateString) {
+					alert("Leave can only be applied for the last 30 days or future dates.");
 
-				if (toDate >= fromDate) {
-					let days = Math.floor((toDate - fromDate) / (1000 * 60 * 60 * 24)) + 1;
-					$("#TotalDays").val(days);
-				} else {
 					$("#TotalDays").val("");
+					return;
 				}
+
+				if (to < from) {
+					alert("To Date cannot be earlier than From Date.");
+
+					$("#TotalDays").val("");
+					return;
+				}
+
+				let fromDate = new Date(from + "T00:00:00");
+				let toDate = new Date(to + "T00:00:00");
+
+				let days = Math.round(
+					(toDate - fromDate) / (1000 * 60 * 60 * 24)
+				) + 1;
+
+				$("#TotalDays").val(days);
 			}
 
-			// $(document).ready(function () {
-			// 	$("#TotalDays").val("");   // Keep blank on page load
-			// });
-					$(document).ready(function () {
+			$("#FromDate, #ToDate").on("change", calculateDays);
+
 			calculateDays();
-		});
-			$("#FromDate, #ToDate").on("change", function () {
-				calculateDays();
-			});
 
 			$("#AttachmentFile").on("change", function () {
-				if (this.files.length > 0 && this.files[0].size > 5242880) {
+
+				if (this.files.length > 0 &&
+					this.files[0].size > 5242880) {
+
 					alert("File size should be less than 5 MB.");
 					this.value = "";
 				}
+
 			});
+
+		});
 	</script>
 }

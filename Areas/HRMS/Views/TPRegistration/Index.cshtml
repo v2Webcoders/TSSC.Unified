@@ -20,6 +20,56 @@
 		pageTitle = "Rejected TP Registrations";
 		pageDescription = "Training Partner registrations rejected by you.";
 	}
+
+
+	var stageNames = new Dictionary<string, string>
+			{
+				["AFFILIATIONS_ASSIGN"] = "Affiliations (Assign)",
+				["REGIONAL"] = "Regional",
+				["FINANCE"] = "Finance Head",
+				["VERTICAL_HEAD"] = "Vertical Head",
+				["SENIOR_REVIEWER_1"] = "Senior Reviewer 1",
+				["SENIOR_REVIEWER_2"] = "Senior Reviewer 2",
+				["CEO"] = "CEO",
+				["PAYMENT_PROCESS"] = "Awaiting TP Payment",
+				["FINANCE_CERTIFICATE"] = "Finance (Payment Confirmation)",
+				["AFFILIATIONS_VERIFY"] = "Affiliations (Verify)",
+				["CERTIFICATE_ISSUANCE"] = "Certificate Issuance"
+			};
+
+	void StageCell(string? status, DateTime? date, string approvedText = "Approved", string? subText = null)
+	{
+		var cls = status switch
+		{
+			"Approved" => "bg-success",
+			"Rejected" => "bg-danger",
+			"Submitted" => "bg-info",
+			_ => "bg-warning"
+		};
+		var text = status switch
+		{
+			"Approved" => approvedText,
+			"Rejected" => "Rejected",
+			"Submitted" => "Submitted",
+			_ => "Pending"
+		};
+
+		<td>
+			<span class="badge @cls">@text</span>
+			@if (!string.IsNullOrEmpty(subText))
+			{
+				<br />
+
+				<small class="text-primary">@subText</small>
+			}
+			@if (date.HasValue)
+			{
+				<br />
+
+				<small class="text-soft">@date.Value.ToString("dd MMM yyyy hh:mm:ss tt")</small>
+			}
+		</td>
+	}
 }
 
 <div class="nk-block-head">
@@ -73,21 +123,191 @@
 		</button>
 	</div>
 
+	<style>
+		.flow-card {
+			border-radius: 10px;
+		}
+
+		.flow-scroll {
+			overflow-x: auto;
+			padding: 4px 2px 8px;
+		}
+
+		.flow-steps {
+			display: flex;
+			align-items: flex-start;
+			min-width: 860px;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		.flow-step {
+			position: relative;
+			flex: 1 1 0;
+			text-align: center;
+			padding: 0 4px;
+		}
+			/* connector line */
+			.flow-step:not(:last-child)::after {
+				content: "";
+				position: absolute;
+				top: 15px;
+				left: calc(50% + 18px);
+				right: calc(-50% + 18px);
+				height: 2px;
+				background: #dfe4ec;
+			}
+
+		.flow-dot {
+			width: 30px;
+			height: 30px;
+			margin: 0 auto 6px;
+			border-radius: 50%;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 12px;
+			font-weight: 700;
+			background: #fff;
+			color: #526484;
+			border: 2px solid #c9d1de;
+			position: relative;
+			z-index: 1;
+		}
+
+		.flow-label {
+			font-size: 11px;
+			font-weight: 600;
+			line-height: 1.25;
+			color: #364a63;
+		}
+
+		.flow-sub {
+			display: block;
+			font-size: 10px;
+			font-weight: 500;
+			color: #8094ae;
+			margin-top: 2px;
+		}
+
+		.flow-step.is-tp .flow-dot {
+			background: #fff4e5;
+			border-color: #f4a62a;
+			color: #c27803;
+		}
+
+		.flow-step.is-done .flow-dot {
+			background: #e6f7ee;
+			border-color: #1ee0ac;
+			color: #0f9d74;
+		}
+
+		@@media (max-width: 767.98px) {
+			.flow-steps {
+				flex-direction: column;
+				min-width: 0;
+			}
+
+			.flow-step {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				text-align: left;
+				padding: 0 0 14px 0;
+			}
+
+				.flow-step:not(:last-child)::after {
+					top: 30px;
+					bottom: -2px;
+					left: 14px;
+					right: auto;
+					width: 2px;
+					height: auto;
+				}
+
+			.flow-dot {
+				margin: 0;
+				flex: 0 0 30px;
+			}
+
+			.flow-sub {
+				display: inline;
+				margin-left: 6px;
+			}
+		}
+	</style>
+
+	<div class="card card-bordered flow-card mb-4">
+		<div class="card-inner py-3">
+
+			<div class="d-flex justify-content-between align-items-center mb-2">
+				<h6 class="title mb-0">Approval flow</h6>
+				<span class="small text-soft">
+					<span class="badge bg-warning text-dark me-1">&nbsp;</span>Done by TP
+				</span>
+			</div>
+
+			<div class="flow-scroll">
+				<ol class="flow-steps">
+					<li class="flow-step">
+						<div class="flow-dot">1</div>
+						<div class="flow-label">Affiliations<span class="flow-sub">Assign</span></div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">2</div>
+						<div class="flow-label">Regional</div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">3</div>
+						<div class="flow-label">Finance Head</div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">4</div>
+						<div class="flow-label">Vertical Head</div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">5</div>
+						<div class="flow-label">Senior Reviewer 1</div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">6</div>
+						<div class="flow-label">Senior Reviewer 2</div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">7</div>
+						<div class="flow-label">CEO</div>
+					</li>
+					<li class="flow-step is-tp">
+						<div class="flow-dot">8</div>
+						<div class="flow-label">Payment<span class="flow-sub">by TP</span></div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">9</div>
+						<div class="flow-label">Finance<span class="flow-sub">Payment confirmation</span></div>
+					</li>
+					<li class="flow-step">
+						<div class="flow-dot">10</div>
+						<div class="flow-label">Affiliations<span class="flow-sub">Verify</span></div>
+					</li>
+					<li class="flow-step is-done">
+						<div class="flow-dot"><em class="icon ni ni-check"></em></div>
+						<div class="flow-label">Certificate<span class="flow-sub">Issued</span></div>
+					</li>
+				</ol>
+			</div>
+
+		</div>
+	</div>
+
 	<!-- YOUR EXISTING CARD STARTS HERE -->
 	<div class="card card-bordered">
+		
 		<div class="card-inner">
-			<p class="mb-3 small">
-				<span class="text-primary fw-semibold">Senior Reviewer 1:</span>
-				Sumit Munjal
-				<span class="text-soft mx-2">|</span>
-				<span class="text-primary fw-semibold">Senior Reviewer 2:</span>
-				Praveen Sirohi
-			</p>
-
+			
+		
 			<div class="table-responsive">
-
 				<table class="datatable-init-export table table-tranx table_custom table-bordered" data-auto-responsive="false">
-
 					<thead>
 						<tr>
 							<th data-orderable="false">
@@ -103,14 +323,16 @@
 							<th>Contact Details</th>
 							<th>Submitted On</th>
 
+							<th>Affiliations (Assign)</th>
 							<th>Regional</th>
-							<th>Affiliations</th>
-							<th>Finance</th>
+							<th>Finance Head</th>
 							<th>Vertical Head</th>
 							<th>Senior Reviewer 1</th>
 							<th>Senior Reviewer 2</th>
 							<th>CEO</th>
-							<th>Payment</th>
+							<th>Payment (TP)</th>
+							<th>Finance (Payment Confirmation)</th>
+							<th>Affiliations (Verify)</th>
 							<th>Certificate</th>
 
 							<th>Current Stage</th>
@@ -163,252 +385,47 @@
 								<!-- Submitted On -->
 								<td>@item.CreatedOn.ToString("dd MMM yyyy hh:mm:ss tt")</td>
 
-								<!-- Regional -->
-								<td>
-									@if (item.Regional_Head_Status == "Approved")
-									{
-										<span class="badge bg-success">Approved</span>
-									}
-									else if (item.Regional_Head_Status == "Rejected")
-									{
-										<span class="badge bg-danger">Rejected</span>
-									}
-									else
-									{
-										<span class="badge bg-warning">Pending</span>
-									}
-
-									@if (item.Regional_Head_Date.HasValue)
-									{
-										<br />
-										<small class="text-soft">
-											@item.Regional_Head_Date.Value.ToString("dd MMM yyyy hh:mm:ss tt")
-										</small>
-									}
-								</td>
-
-								<!-- Affiliations -->
-								<td>
-									@if (item.Affiliations_Status == "Approved")
-									{
-										<span class="badge bg-success">Approved</span>
-									}
-									else if (item.Affiliations_Status == "Rejected")
-									{
-										<span class="badge bg-danger">Rejected</span>
-									}
-									else
-									{
-										<span class="badge bg-warning">Pending</span>
-									}
-
-									@if (item.Affiliations_Date.HasValue)
-									{
-										<br />
-										<small class="text-soft">
-											@item.Affiliations_Date.Value.ToString("dd MMM yyyy hh:mm:ss tt")
-										</small>
-									}
-								</td>
-
-								<!-- Finance -->
-								<td>
-									@if (item.Finance_Status == "Approved")
-									{
-										<span class="badge bg-success">Approved</span>
-									}
-									else if (item.Finance_Status == "Rejected")
-									{
-										<span class="badge bg-danger">Rejected</span>
-									}
-									else
-									{
-										<span class="badge bg-warning">Pending</span>
-									}
-
-									@if (item.Finance_Date.HasValue)
-									{
-										<br />
-										<small class="text-soft">
-											@item.Finance_Date.Value.ToString("dd MMM yyyy hh:mm:ss tt")
-										</small>
-									}
-								</td>
-
-								<!-- Vertical Head -->
-								<td>
-									@if (item.Vertical_Head_Status == "Approved")
-									{
-										<span class="badge bg-success">Approved</span>
-									}
-									else if (item.Vertical_Head_Status == "Rejected")
-									{
-										<span class="badge bg-danger">Rejected</span>
-									}
-									else
-									{
-										<span class="badge bg-warning">Pending</span>
-									}
-
-									@if (item.Vertical_Head_Date.HasValue)
-									{
-										<br />
-										<small class="text-soft">
-											@item.Vertical_Head_Date.Value.ToString("dd MMM yyyy hh:mm:ss tt")
-										</small>
-									}
-								</td>
-
-								<!-- Senior Reviewer 1 -->
-								<td>
-									@if (item.SeniorReviewer1_Status == "Approved")
-									{
-										<span class="badge bg-success">Approved</span>
-									}
-									else if (item.SeniorReviewer1_Status == "Rejected")
-									{
-										<span class="badge bg-danger">Rejected</span>
-									}
-									else
-									{
-										<span class="badge bg-warning">Pending</span>
-									}
-
-									@if (item.SeniorReviewer1_Date.HasValue)
-									{
-										<br />
-										<small class="text-soft">
-											@item.SeniorReviewer1_Date.Value.ToString("dd MMM yyyy hh:mm:ss tt")
-										</small>
-									}
-								</td>
-
-								<!-- Senior Reviewer 2 -->
-								<td>
-									@if (item.SeniorReviewer2_Status == "Approved")
-									{
-										<span class="badge bg-success">Approved</span>
-									}
-									else if (item.SeniorReviewer2_Status == "Rejected")
-									{
-										<span class="badge bg-danger">Rejected</span>
-									}
-									else
-									{
-										<span class="badge bg-warning">Pending</span>
-									}
-
-									@if (item.SeniorReviewer2_Date.HasValue)
-									{
-										<br />
-										<small class="text-soft">
-											@item.SeniorReviewer2_Date.Value.ToString("dd MMM yyyy hh:mm:ss tt")
-										</small>
-									}
-								</td>
-
-								<!-- CEO -->
-								<td>
-									@if (item.CEO_Status == "Approved")
-									{
-										<span class="badge bg-success">Approved</span>
-									}
-									else if (item.CEO_Status == "Rejected")
-									{
-										<span class="badge bg-danger">Rejected</span>
-									}
-									else
-									{
-										<span class="badge bg-warning">Pending</span>
-									}
-
-									@if (item.CEO_Date.HasValue)
-									{
-										<br />
-										<small class="text-soft">
-											@item.CEO_Date.Value.ToString("dd MMM yyyy hh:mm:ss tt")
-										</small>
-									}
-								</td>
-
-								<!-- Payment Process -->
-								<td>
-									@if (item.PaymentProcess_Status == "Approved")
-									{
-										<span class="badge bg-success">Approved</span>
-									}
-									else if (item.PaymentProcess_Status == "Rejected")
-									{
-										<span class="badge bg-danger">Rejected</span>
-									}
-									else
-									{
-										<span class="badge bg-warning">Pending</span>
-									}
-
-									@if (item.PaymentProcess_Date.HasValue)
-									{
-										<br />
-										<small class="text-soft">
-											@item.PaymentProcess_Date.Value.ToString("dd MMM yyyy hh:mm:ss tt")
-										</small>
-									}
-								</td>
-
-								@* <!-- Finance Certificate -->
-        <td>
-            @if (item.FinanceCertificate_Status == "Approved")
-            {
-                <span class="badge bg-success">Approved</span>
-            }
-            else if (item.FinanceCertificate_Status == "Rejected")
-            {
-                <span class="badge bg-danger">Rejected</span>
-            }
-            else
-            {
-                <span class="badge bg-warning">Pending</span>
-            }
-
-            @if (item.FinanceCertificate_Date.HasValue)
-            {
-                <br />
-                <small class="text-soft">
-                    @item.FinanceCertificate_Date.Value.ToString("dd MMM yyyy")
-                </small>
-            }
-        </td>
-        *@
-
-								<!-- Certificate Issuance -->
-								<td>
-									@if (item.CertificateIssuance_Status == "Approved")
-									{
-										<span class="badge bg-success">Approved</span>
-									}
-									else if (item.CertificateIssuance_Status == "Rejected")
-									{
-										<span class="badge bg-danger">Rejected</span>
-									}
-									else
-									{
-										<span class="badge bg-warning">Pending</span>
-									}
-
-									@if (item.CertificateIssuance_Date.HasValue)
-									{
-										<br />
-										<small class="text-soft">
-											@item.CertificateIssuance_Date.Value.ToString("dd MMM yyyy hh:mm:ss tt")
-										</small>
-									}
-								</td>
+								@{
+									StageCell(item.Affiliations_Status, item.Affiliations_Date, "Assigned to Regional", item.AssignedRegionalName);
+								}
+								@{
+									StageCell(item.Regional_Head_Status, item.Regional_Head_Date);
+								}
+								@{
+									StageCell(item.Finance_Status, item.Finance_Date);
+								}
+								@{
+									StageCell(item.Vertical_Head_Status, item.Vertical_Head_Date);
+								}
+								@{
+									StageCell(item.SeniorReviewer1_Status, item.SeniorReviewer1_Date);
+								}
+								@{
+									StageCell(item.SeniorReviewer2_Status, item.SeniorReviewer2_Date);
+								}
+								@{
+									StageCell(item.CEO_Status, item.CEO_Date);
+								}
+								@{
+									StageCell(item.PaymentProcess_Status, item.PaymentProcess_Date);
+								}
+								@{
+									StageCell(item.FinanceCertificate_Status, item.FinanceCertificate_Date);
+								}
+								@{
+									StageCell(item.AffiliationsVerify_Status, item.AffiliationsVerify_Date);
+								}
+								@{
+									StageCell(item.CertificateIssuance_Status, item.CertificateIssuance_Date);
+								}
 
 								<!-- Current Stage -->
 								<td>
 									@if (!string.IsNullOrEmpty(item.CurrentStage))
 									{
-										<span class="badge bg-primary">@item.CurrentStage</span>
+										<span class="badge bg-primary">
+											@(stageNames.TryGetValue(item.CurrentStage, out var n) ? n : item.CurrentStage)
+										</span>
 									}
 									else
 									{

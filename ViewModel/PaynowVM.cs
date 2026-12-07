@@ -10,6 +10,12 @@
 
         public string? PaymentProofStatus { get; set; }
 
+        // Display only (filled from the database, never posted back)
+        public decimal? Amount { get; set; }
+        public int? DurationYears { get; set; }
+        public string? PlanName { get; set; }
+        public string? RejectionRemarks { get; set; }
+
         [Required(ErrorMessage = "Please enter the transaction ID / UTR number.")]
         [StringLength(100, ErrorMessage = "Transaction ID cannot exceed 100 characters.")]
         [Display(Name = "Transaction ID / UTR Number")]
@@ -21,6 +27,5 @@
 
         public string QRCodePath { get; set; } =
             "/assets/images/tssc_qrcode.png";
-
     }
 }

@@ -2,6 +2,7 @@
     For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 *@
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
 @using QUIZAPP
 @using TSSC.Unified.Models
 @using TSSC.Unified.Services
@@ -16,6 +17,21 @@
 		? await UserManager.GetRolesAsync(currentUser)
 		: new List<string>();
 
+
+	var hasTPWorkflowAccess = currentUser != null &&
+	Context.TPWorkflowApprovers.AsNoTracking().Any(x =>
+		x.IsActive &&
+		x.ApproverType != "System" &&
+		(
+			(x.ApproverType == "User" && x.ApplicationUserId == currentUser.Id) ||
+			(x.ApproverType == "Role" && x.RoleName != null && roles.Contains(x.RoleName))
+		));
+
+	if (!hasTPWorkflowAccess && currentUser != null)
+	{
+		hasTPWorkflowAccess = Context.TPRegistrations.AsNoTracking()
+			.Any(r => r.AssignedRegionalUserId == currentUser.Id);
+	}
 	var employee = currentUser != null
 		? Context.Employee.FirstOrDefault(
 			x => x.ApplicationUserId == currentUser.Id)
@@ -67,7 +83,7 @@
 	var counts = employee != null
 	? await MenuCountService.GetAsync(new MenuUser(
 		employee.EmployeeId, isHR, isReportingManager,
-		isFinanceEmployee, isFinanceHead, isCEO))
+		isFinanceEmployee, isFinanceHead, isCEO, employee.ApplicationUserId))
 	: MenuCounts.Empty;
 
 
@@ -169,31 +185,31 @@
 
 <style>
 	.nk-menu-item + .nk-menu-heading {
-		padding-top: 1.0rem;
+	padding-top: 1.0rem;
 	}
 
 	.nk-menu-heading-text {
-		color: #8FA8C2 !important;
-		font-size: 12px;
-		font-weight: 625 !important;
-		letter-spacing: 1px;
-		text-transform: uppercase;
+	color: #8FA8C2 !important;
+	font-size: 12px;
+	font-weight: 625 !important;
+	letter-spacing: 1px;
+	text-transform: uppercase;
 	}
 
 	.nk-menu-heading-content {
-		padding-bottom: 5px;
-		border-bottom: 1px solid #1688B5;
+	padding-bottom: 5px;
+	border-bottom: 1px solid #1688B5;
 	}
 
 	.attendance-attention-dot {
-		position: absolute;
-		right: 34px;
-		top: 50%;
-		transform: translateY(-50%);
-		width: 8px;
-		height: 8px;
-		background: #e85347;
-		border-radius: 50%;
+	position: absolute;
+	right: 34px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 8px;
+	height: 8px;
+	background: #e85347;
+	border-radius: 50%;
 	}
 </style>
 <ul class="nk-menu">
@@ -205,7 +221,7 @@
 	<li class="nk-menu-item ">
 
 		<a href="/HRMS/Home/"
-		   class="nk-menu-link ">
+		class="nk-menu-link ">
 
 			<span class="nk-menu-icon">
 				<em class="icon ni ni-monitor"></em>
@@ -234,7 +250,7 @@
 	<li class="nk-menu-item has-sub">
 
 		<a href="#"
-		   class="nk-menu-link nk-menu-toggle">
+		class="nk-menu-link nk-menu-toggle">
 
 			<span class="nk-menu-icon">
 				<em class="icon ni ni-calendar"></em>
@@ -250,7 +266,7 @@
 			<li class="nk-menu-item">
 
 				<a href="/HRMS/Employee/MarkAttendance"
-				   class="nk-menu-link">
+				class="nk-menu-link">
 
 					<span class="nk-menu-text">
 						Mark Attendance
@@ -260,7 +276,7 @@
 			<li class="nk-menu-item">
 
 				<a href="/HRMS/Attendance/MyAttendance"
-				   class="nk-menu-link">
+				class="nk-menu-link">
 
 					<span class="nk-menu-text">
 						View Attendance
@@ -274,7 +290,7 @@
 			<li class="nk-menu-item">
 
 				<a href="/HRMS/Attendance/MyAttendance?mode=regularization"
-				   class="nk-menu-link">
+				class="nk-menu-link">
 
 					<span class="nk-menu-text">
 						Attendance Regularization
@@ -288,7 +304,7 @@
 			<li class="nk-menu-item">
 
 				<a href="/HRMS/Attendance/MyRegularizations"
-				   class="nk-menu-link">
+				class="nk-menu-link">
 
 					<span class="nk-menu-text">
 						My Regularizations
@@ -302,7 +318,7 @@
 			<li class="nk-menu-item">
 
 				<a href="/HRMS/Attendance/ApplyOD"
-				   class="nk-menu-link">
+				class="nk-menu-link">
 
 					<span class="nk-menu-text">
 						Apply OD
@@ -316,7 +332,7 @@
 			<li class="nk-menu-item">
 
 				<a href="/HRMS/Attendance/MyOD"
-				   class="nk-menu-link">
+				class="nk-menu-link">
 
 					<span class="nk-menu-text">
 						My OD Requests
@@ -336,7 +352,7 @@
 	<li class="nk-menu-item has-sub">
 
 		<a href="#"
-		   class="nk-menu-link nk-menu-toggle">
+		class="nk-menu-link nk-menu-toggle">
 
 			<span class="nk-menu-icon">
 				<em class="icon ni ni-calendar-booking"></em>
@@ -353,7 +369,7 @@
 			<li class="nk-menu-item">
 
 				<a href="/HRMS/LeaveRequest/Create"
-				   class="nk-menu-link">
+				class="nk-menu-link">
 
 					<span class="nk-menu-text">
 						Apply Leave
@@ -367,7 +383,7 @@
 			<li class="nk-menu-item">
 
 				<a href="/HRMS/LeaveRequest/MyLeaves"
-				   class="nk-menu-link">
+				class="nk-menu-link">
 
 					<span class="nk-menu-text">
 						My Leave Requests
@@ -381,7 +397,7 @@
 			<li class="nk-menu-item">
 
 				<a href="/HRMS/LeaveManagement/MyBalance"
-				   class="nk-menu-link">
+				class="nk-menu-link">
 
 					<span class="nk-menu-text">
 						My Leave Balance
@@ -395,13 +411,12 @@
 
 	</li>
 
-
 	<!-- My Tasks -->
 
 	<li class="nk-menu-item">
 
 		<a href="/HRMS/Task/MyTasks"
-		   class="nk-menu-link">
+		class="nk-menu-link">
 
 			<span class="nk-menu-icon">
 				<em class="icon ni ni-table-view"></em>
@@ -410,18 +425,37 @@
 			<span class="nk-menu-text">
 				My Tasks
 			</span>
-
+			@if (counts.Tasks > 0)
+			{
+				<partial name="_MenuBadge" model="counts.Tasks" />
+			}
 		</a>
 
 	</li>
+	@if (hasHandoverLetter)
+	{
+		<li class="nk-menu-item">
 
+			<a href="/HRMS/Letter/EmployeeLetters"
+			class="nk-menu-link">
+
+				<span class="nk-menu-icon">
+					<em class="icon ni ni-mail"></em>
+				</span>
+				<span class="nk-menu-text">
+					My Letters
+				</span>
+
+			</a>
+		</li>
+	}
 
 	@if (!isCEO)
 	{
 		<li class="nk-menu-item has-sub">
 
 			<a href="#"
-			   class="nk-menu-link nk-menu-toggle">
+			class="nk-menu-link nk-menu-toggle">
 
 				<span class="nk-menu-icon">
 					<em class="icon ni ni-check-circle-cut"></em>
@@ -437,9 +471,9 @@
 
 				<li class="nk-menu-item">
 					<a asp-area="HRMS"
-					   asp-controller="Reimbursements"
-					   asp-action="CreateReimbursement"
-					   class="nk-menu-link">
+					asp-controller="Reimbursements"
+					asp-action="CreateReimbursement"
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Apply for Approval
@@ -450,9 +484,9 @@
 
 				<li class="nk-menu-item">
 					<a asp-area="HRMS"
-					   asp-controller="Reimbursements"
-					   asp-action="MyReimbursement"
-					   class="nk-menu-link">
+					asp-controller="Reimbursements"
+					asp-action="MyReimbursement"
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							My Approval Requests
@@ -471,7 +505,7 @@
 		<li class="nk-menu-item has-sub">
 
 			<a href="#"
-			   class="nk-menu-link nk-menu-toggle">
+			class="nk-menu-link nk-menu-toggle">
 
 				<span class="nk-menu-icon">
 					<em class="icon ni ni-wallet"></em>
@@ -487,9 +521,9 @@
 
 				<li class="nk-menu-item">
 					<a asp-area="HRMS"
-					   asp-controller="Reimbursement"
-					   asp-action="Create"
-					   class="nk-menu-link">
+					asp-controller="Reimbursement"
+					asp-action="Create"
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Apply Reimbursement
@@ -500,9 +534,9 @@
 
 				<li class="nk-menu-item">
 					<a asp-area="HRMS"
-					   asp-controller="Reimbursement"
-					   asp-action="MyReimbursement"
-					   class="nk-menu-link">
+					asp-controller="Reimbursement"
+					asp-action="MyReimbursement"
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							My Reimbursements
@@ -516,6 +550,98 @@
 		</li>
 	}
 
+	@if (isStandardEmployee && !isReportingManager)
+	{
+		<li class="nk-menu-item has-sub">
+
+			<a href="#"
+			class="nk-menu-link nk-menu-toggle">
+
+				<span class="nk-menu-icon">
+					<em class="icon ni ni-briefcase"></em>
+				</span>
+
+				<span class="nk-menu-text">
+
+					Manage Job Roles
+				</span>
+
+			</a>
+
+			<ul class="nk-menu-sub">
+
+				<li class="nk-menu-item">
+					<a asp-area="HRMS"
+					asp-controller="JobRoles"
+					asp-action="Index1"
+					class="nk-menu-link">
+
+						<span class="nk-menu-text">
+
+							Job Role List
+						</span>
+
+					</a>
+				</li>
+
+				<li class="nk-menu-item">
+					<a asp-area="HRMS"
+					asp-controller="JobRoles"
+					asp-action="Approved"
+					class="nk-menu-link">
+
+
+
+						<span class="nk-menu-text">
+
+							Approved
+						</span>
+
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a asp-area="HRMS"
+					asp-controller="JobRoles"
+					asp-action="Rejected"
+					class="nk-menu-link">
+
+						<span class="nk-menu-text">
+
+							Rejected
+						</span>
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a asp-area="HRMS"
+					asp-controller="JobRoles"
+					asp-action="ArchivePending"
+					class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Pending Archive
+						</span>
+
+					</a>
+				</li>
+
+				<li class="nk-menu-item">
+					<a asp-area="HRMS"
+					asp-controller="JobRoles"
+					asp-action="Archived"
+					class="nk-menu-link">
+
+						<span class="nk-menu-text">
+
+							Archived
+						</span>
+
+					</a>
+				</li>
+			</ul>
+
+		</li>
+	}
+
 	@if (User.IsInRole("Letter"))
 	{
 		<!-- Letters -->
@@ -523,7 +649,7 @@
 		<li class="nk-menu-item has-sub">
 
 			<a href="#"
-			   class="nk-menu-link nk-menu-toggle">
+			class="nk-menu-link nk-menu-toggle">
 
 				<span class="nk-menu-icon">
 					<em class="icon ni ni-mail"></em>
@@ -539,7 +665,7 @@
 
 				<li class="nk-menu-item">
 					<a href="/HRMS/Letter/LetterReceive"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Receive Letter
@@ -550,7 +676,7 @@
 
 				<li class="nk-menu-item">
 					<a href="/HRMS/Letter/LetterReceiveList"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Received Letter List
@@ -561,7 +687,7 @@
 
 				<li class="nk-menu-item">
 					<a href="/HRMS/Letter/LetterSend"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Send Letter
@@ -572,7 +698,7 @@
 
 				<li class="nk-menu-item">
 					<a href="/HRMS/Letter/LetterSendList"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Sent Letter List
@@ -585,12 +711,12 @@
 
 		</li>
 	}
-	
+
 	<!-- My Profile -->
 
 	<li class="nk-menu-item">
 		<a href="/HRMS/Employee/MyProfile"
-		   class="nk-menu-link">
+		class="nk-menu-link">
 			<span class="nk-menu-icon">
 				<em class="icon ni ni-user-circle"></em>
 			</span>
@@ -600,13 +726,32 @@
 		</a>
 	</li>
 
+	@if (User.IsInRole("Finance") && employee?.EmployeeCode == "C015/82")
+	{
+		<li class="nk-menu-heading">
+			<div class="nk-menu-heading-content">
+				<span class="nk-menu-heading-text">FINANCE MANAGEMENT</span>
+			</div>
+		</li>
+		<li class="nk-menu-item">
+			<a asp-area="HRMS"
+			   asp-controller="KPIMaster"
+			   asp-action="Create"
+			   class="nk-menu-link">
+				<span class="nk-menu-icon">
+					<em class="icon ni ni-growth"></em>
+				</span>
+				<span class="nk-menu-text">Add KPI</span>
+			</a>
+		</li>
+	}
 
 	@if (isCEO)
 	{
 		<li class="nk-menu-heading">
 			<div class="nk-menu-heading-content">
 				<span class="nk-menu-heading-text">
-					
+
 					CEO APPROVALS
 				</span>
 			</div>
@@ -626,10 +771,10 @@
 				<!-- Pending -->
 				<li class="nk-menu-item">
 					<a asp-area="HRMS"
-					   asp-controller="Reimbursement"
-					   asp-action="CEOReimbursement"
-					   asp-route-status="Pending"
-					   class="nk-menu-link">
+					asp-controller="Reimbursement"
+					asp-action="CEOReimbursement"
+					asp-route-status="Pending"
+					class="nk-menu-link">
 						<span class="nk-menu-text">Reimbursement Request</span>
 					</a>
 				</li>
@@ -637,10 +782,10 @@
 				<!-- Approved -->
 				<li class="nk-menu-item">
 					<a asp-area="HRMS"
-					   asp-controller="Reimbursement"
-					   asp-action="CEOReimbursement"
-					   asp-route-status="CEO Approved"
-					   class="nk-menu-link">
+					asp-controller="Reimbursement"
+					asp-action="CEOReimbursement"
+					asp-route-status="CEO Approved"
+					class="nk-menu-link">
 						<span class="nk-menu-text">Approved Reimbursement</span>
 					</a>
 				</li>
@@ -648,10 +793,10 @@
 				<!-- Rejected -->
 				<li class="nk-menu-item">
 					<a asp-area="HRMS"
-					   asp-controller="Reimbursement"
-					   asp-action="CEOReimbursement"
-					   asp-route-status="CEO Rejected"
-					   class="nk-menu-link">
+					asp-controller="Reimbursement"
+					asp-action="CEOReimbursement"
+					asp-route-status="CEO Rejected"
+					class="nk-menu-link">
 						<span class="nk-menu-text">Rejected Reimbursement</span>
 					</a>
 				</li>
@@ -683,31 +828,31 @@
 				<!-- Pending -->
 				<li class="nk-menu-item">
 					<a asp-area="HRMS"
-					   asp-controller="Reimbursement"
-					   asp-action="FinanceHeadReimbursement"
-					   asp-route-status="Pending"
-					   class="nk-menu-link">
+					asp-controller="Reimbursement"
+					asp-action="FinanceHeadReimbursement"
+					asp-route-status="Pending"
+					class="nk-menu-link">
 						<span class="nk-menu-text">Reimbursement Request</span>
 					</a>
 				</li>
 
 				@* <!-- Approved -->
-				<li class="nk-menu-item">
-					<a asp-area="HRMS"
-					   asp-controller="Reimbursement"
-					   asp-action="FinanceHeadReimbursement"
-					   asp-route-status="Approved"
-					   class="nk-menu-link">
-						<span class="nk-menu-text">Approved Reimbursement</span>
-					</a>
-				</li> *@
+                    <li class="nk-menu-item">
+                        <a asp-area="HRMS"
+                           asp-controller="Reimbursement"
+                           asp-action="FinanceHeadReimbursement"
+                           asp-route-status="Approved"
+                           class="nk-menu-link">
+                            <span class="nk-menu-text">Approved Reimbursement</span>
+                        </a>
+                    </li> *@
 				<!-- Approved -->
 				<li class="nk-menu-item">
 					<a asp-area="HRMS"
-					   asp-controller="Reimbursement"
-					   asp-action="FinanceHeadReimbursement"
-					   asp-route-status="Finance Head Approved"
-					   class="nk-menu-link">
+					asp-controller="Reimbursement"
+					asp-action="FinanceHeadReimbursement"
+					asp-route-status="Finance Head Approved"
+					class="nk-menu-link">
 						<span class="nk-menu-text">Approved Reimbursement</span>
 					</a>
 				</li>
@@ -715,10 +860,10 @@
 				<!-- Rejected -->
 				<li class="nk-menu-item">
 					<a asp-area="HRMS"
-					   asp-controller="Reimbursement"
-					   asp-action="FinanceHeadReimbursement"
-					   asp-route-status="Finance Head Rejected"
-					   class="nk-menu-link">
+					asp-controller="Reimbursement"
+					asp-action="FinanceHeadReimbursement"
+					asp-route-status="Finance Head Rejected"
+					class="nk-menu-link">
 						<span class="nk-menu-text">Rejected Reimbursement</span>
 					</a>
 				</li>
@@ -726,6 +871,282 @@
 			</ul>
 		</li>
 	}
+
+	<!-- TOT/TOA - ONLY -->
+	<!-- ===================================================== -->
+	@if (User.IsInRole("TOTTOAADMIN"))
+	{
+		<li class="nk-menu-heading">
+			<div class="nk-menu-heading-content">
+				<span class="nk-menu-heading-text">TOT/TOA</span>
+			</div>
+			
+		</li>
+
+		<!-- TOT/TOA -->
+
+		<li class="nk-menu-item has-sub">
+
+			<a href="#"
+			class="nk-menu-link nk-menu-toggle">
+
+				<span class="nk-menu-icon">
+					<em class="icon ni ni-mail"></em>
+				</span>
+
+				<span class="nk-menu-text">
+					Manage TOT/TOA
+				</span>
+
+			</a>
+
+			<ul class="nk-menu-sub">
+
+				<li class="nk-menu-item">
+					<a href="/HRMS/Trainer/RegistrationList"
+					class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Trainer Registrations
+						</span>
+
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a href="/HRMS/Trainer/CreateBatch"
+					class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Create Batch
+						</span>
+
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a href="/HRMS/Trainer/BatchList"
+					class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Batch List
+						</span>
+
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a href="/HRMS/Trainer/AssignAgencyToBatch"
+					class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Assign Assesment Agency
+						</span>
+
+					</a>
+				</li>
+				@* when manager approved the it direct sent to assessment agency *@
+				@* <li class="nk-menu-item">
+                        <a href="/HRMS/Trainer/SendToAgency"
+                           class="nk-menu-link">
+
+                            <span class="nk-menu-text">
+                                Send to Assesment Agency
+                            </span>
+
+                        </a>
+                    </li> *@
+				<li class="nk-menu-item">
+					<a href="/HRMS/Trainer/UploadCertificate"
+					class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Upload Certificate
+						</span>
+
+					</a>
+				</li>
+
+			</ul>
+
+		</li>
+	}
+
+	@if (User.IsInRole("Finance"))
+	{
+		<li class="nk-menu-heading">
+			<div class="nk-menu-heading-content">
+				<span class="nk-menu-heading-text">
+					<em class="icon ni ni-user-check"></em>
+					TOT/TOA
+				</span>
+			</div>
+		</li>
+		<li class="nk-menu-item has-sub">
+
+			<a href="#"
+			class="nk-menu-link nk-menu-toggle">
+
+				<span class="nk-menu-icon">
+					<em class="icon ni ni-user-check"></em>
+				</span>
+
+				<span class="nk-menu-text">
+					Manage TOT/TOA
+				</span>
+
+			</a>
+
+			<ul class="nk-menu-sub">
+
+				<li class="nk-menu-item">
+					<a href="/HRMS/Trainer/PaymentApproval?tab=Pending"
+					class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Pending Approval
+						</span>
+
+					</a>
+				</li>
+
+				<li class="nk-menu-item">
+					<a href="/HRMS/Trainer/PaymentApproval?tab=Approved"
+					class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Approved
+						</span>
+
+					</a>
+				</li>
+
+			</ul>
+
+		</li>
+		<li class="nk-menu-heading">
+			<div class="nk-menu-heading-content">
+				<span class="nk-menu-heading-text">
+					<em class="icon ni ni-user-check"></em>
+					Training Center
+				</span>
+			</div>
+		</li>
+		<li class="nk-menu-item has-sub">
+
+			<a href="#"
+			class="nk-menu-link nk-menu-toggle">
+
+				<span class="nk-menu-icon">
+					<em class="icon ni ni-user-check"></em>
+				</span>
+
+				<span class="nk-menu-text">
+					Manage Training Center
+				</span>
+
+			</a>
+
+
+			<ul class="nk-menu-sub">
+
+				<li class="nk-menu-item">
+					<a href="/HRMS/TrainingCenter/PaymentApproval?tab=Pending"
+					class="nk-menu-link @(ViewBag.ActiveTab?.ToString() == "Pending" ? "active" : "")">
+
+						<span class="nk-menu-text">
+							Pending
+						</span>
+
+					</a>
+				</li>
+
+				<li class="nk-menu-item">
+					<a href="/HRMS/TrainingCenter/PaymentApproval?tab=Approved"
+					class="nk-menu-link @(ViewBag.ActiveTab?.ToString() == "Approved" ? "active" : "")">
+
+						<span class="nk-menu-text">
+							Approved
+						</span>
+
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a href="/HRMS/TrainingCenter/PaymentApproval?tab=Rejected"
+					class="nk-menu-link @(ViewBag.ActiveTab?.ToString() == "Rejected" ? "active" : "")">
+
+						<span class="nk-menu-text">
+							Rejected
+						</span>
+
+					</a>
+				</li>
+
+			</ul>
+
+		</li>
+	}
+
+	@if (isReportingManager && !isHR && !isCEO)
+	{
+		<li class="nk-menu-heading">
+			<div class="nk-menu-heading-content">
+				<span class="nk-menu-heading-text">
+					
+					TOT/TOA
+				</span>
+			</div>
+		</li>
+		<li class="nk-menu-item has-sub">
+
+			<a href="#"
+			class="nk-menu-link nk-menu-toggle">
+
+				<span class="nk-menu-icon">
+					<em class="icon ni ni-user-check"></em>
+				</span>
+
+				<span class="nk-menu-text">
+					Manage TOT/TOA
+				</span>
+
+			</a>
+
+			<ul class="nk-menu-sub">
+				<li class="nk-menu-item">
+					<a href="/HRMS/Trainer/RegistrationList"
+					class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Screening Result Approval
+						</span>
+
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a href="/HRMS/Trainer/AgencyApprovalByManager"
+					class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Pending Approval
+						</span>
+
+					</a>
+				</li>
+
+				<li class="nk-menu-item">
+					<a href="/HRMS/Trainer/ApprovedAgency"
+					class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Approved
+						</span>
+
+					</a>
+				</li>
+
+			</ul>
+
+		</li>
+	}
+
 
 
 	<!-- ===================================================== -->
@@ -742,7 +1163,7 @@
 		<li class="nk-menu-item has-sub">
 
 			<a href="#"
-			   class="nk-menu-link nk-menu-toggle">
+			class="nk-menu-link nk-menu-toggle">
 
 				<span class="nk-menu-icon">
 					<em class="icon ni ni-setting"></em>
@@ -760,7 +1181,7 @@
 				<li class="nk-menu-item">
 
 					<a href="/HRMS/Department/Index"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Department
@@ -775,7 +1196,7 @@
 				<li class="nk-menu-item">
 
 					<a href="/HRMS/Designation/Index"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Designation
@@ -793,7 +1214,7 @@
 		<li class="nk-menu-item has-sub">
 
 			<a href="#"
-			   class="nk-menu-link nk-menu-toggle">
+			class="nk-menu-link nk-menu-toggle">
 
 				<span class="nk-menu-icon">
 					<em class="icon ni ni-users"></em>
@@ -810,7 +1231,7 @@
 				<li class="nk-menu-item">
 
 					<a href="/HRMS/Employee/Create"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Add Employee
@@ -824,7 +1245,7 @@
 				<li class="nk-menu-item">
 
 					<a href="/HRMS/Employee/EmployeeList"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Employee List
@@ -844,7 +1265,7 @@
 		<li class="nk-menu-item has-sub">
 
 			<a href="#"
-			   class="nk-menu-link nk-menu-toggle">
+			class="nk-menu-link nk-menu-toggle">
 
 				<span class="nk-menu-icon">
 					<em class="icon ni ni-calendar"></em>
@@ -864,7 +1285,7 @@
 				<li class="nk-menu-item">
 
 					<a href="/HRMS/Attendance/ViewAttendance"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Employee Attendance
@@ -878,15 +1299,15 @@
 				<li class="nk-menu-item">
 
 					<a href="/HRMS/Attendance/AllRegularizations"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							All Regularizations
 						</span>
 						<partial name="_MenuBadge" model="counts.AllRegularizations" />
 						@* <span class="badge bg-danger ms-auto">
-							@pendingRegularizationCount
-						</span> *@
+                                @pendingRegularizationCount
+                            </span> *@
 					</a>
 
 				</li>
@@ -895,7 +1316,7 @@
 				<li class="nk-menu-item">
 
 					<a href="/HRMS/Attendance/AllODRequests"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							All OD Requests
@@ -915,7 +1336,7 @@
 		<li class="nk-menu-item has-sub">
 
 			<a href="#"
-			   class="nk-menu-link nk-menu-toggle">
+			class="nk-menu-link nk-menu-toggle">
 
 				<span class="nk-menu-icon">
 					<em class="icon ni ni-calendar-booking"></em>
@@ -935,7 +1356,7 @@
 				<li class="nk-menu-item">
 
 					<a href="/HRMS/LeaveManagement/MyLeaves"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Leave Requests
@@ -949,7 +1370,7 @@
 				<li class="nk-menu-item">
 
 					<a href="/HRMS/LeaveManagement/Balance"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Leave Balance
@@ -963,7 +1384,7 @@
 				<li class="nk-menu-item">
 
 					<a href="/HRMS/LeaveAdjustment/Create"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Leave Credit / Adjustment
@@ -994,10 +1415,10 @@
 				<!-- Pending Request -->
 				<li class="nk-menu-item">
 					<a asp-area="HRMS"
-					   asp-controller="Reimbursement"
-					   asp-action="HRReimbursement"
-					   asp-route-status="Pending"
-					   class="nk-menu-link">
+					asp-controller="Reimbursement"
+					asp-action="HRReimbursement"
+					asp-route-status="Pending"
+					class="nk-menu-link">
 						<span class="nk-menu-text">Reimbursement Request</span>
 					</a>
 				</li>
@@ -1005,10 +1426,10 @@
 				<!-- Approved -->
 				<li class="nk-menu-item">
 					<a asp-area="HRMS"
-					   asp-controller="Reimbursement"
-					   asp-action="HRReimbursement"
-					   asp-route-status="HR Approved"
-					   class="nk-menu-link">
+					asp-controller="Reimbursement"
+					asp-action="HRReimbursement"
+					asp-route-status="HR Approved"
+					class="nk-menu-link">
 						<span class="nk-menu-text">Approved Reimbursement</span>
 					</a>
 				</li>
@@ -1016,10 +1437,10 @@
 				<!-- Rejected -->
 				<li class="nk-menu-item">
 					<a asp-area="HRMS"
-					   asp-controller="Reimbursement"
-					   asp-action="HRReimbursement"
-					   asp-route-status="HR Rejected"
-					   class="nk-menu-link">
+					asp-controller="Reimbursement"
+					asp-action="HRReimbursement"
+					asp-route-status="HR Rejected"
+					class="nk-menu-link">
 						<span class="nk-menu-text">Rejected Reimbursement</span>
 					</a>
 				</li>
@@ -1032,7 +1453,7 @@
 		<li class="nk-menu-item has-sub">
 
 			<a href="#"
-			   class="nk-menu-link nk-menu-toggle">
+			class="nk-menu-link nk-menu-toggle">
 
 				<span class="nk-menu-icon">
 					<em class="icon ni ni-policy-fill"></em>
@@ -1049,7 +1470,7 @@
 				<li class="nk-menu-item">
 
 					<a href="/HRMS/HRPolicy"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Policy List
@@ -1063,7 +1484,7 @@
 				<li class="nk-menu-item">
 
 					<a href="/HRMS/HRPolicy/Create"
-					   class="nk-menu-link">
+					class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Create Policy
@@ -1082,8 +1503,8 @@
 
 		<li class="nk-menu-item">
 
-			<a href="/HRMS/Calendar/Holidays"
-			   class="nk-menu-link">
+			<a href="/HRMS/Calendar/Holidays?mode=manage"
+			class="nk-menu-link">
 
 				<span class="nk-menu-icon">
 					<em class="icon ni ni-calendar-alt"></em>
@@ -1106,7 +1527,7 @@
 		<li class="nk-menu-item">
 
 			<a href="/HRMS/EmployeeHierarchy/EmployeeHierarchy"
-			   class="nk-menu-link">
+			class="nk-menu-link">
 
 				<span class="nk-menu-icon">
 					<em class="icon ni ni-upload"></em>
@@ -1123,6 +1544,131 @@
 	}
 
 
+
+	@if (isHR)
+	{
+		<li class="nk-menu-heading">
+			<div class="nk-menu-heading-content">
+				<span class="nk-menu-heading-text">REPORTS</span>
+			</div>
+		</li>
+		<li class="nk-menu-item has-sub">
+
+			<a href="#"
+			   class="nk-menu-link nk-menu-toggle">
+
+				<span class="nk-menu-icon">
+					<em class="icon ni ni-file-docs"></em>
+				</span>
+
+				<span class="nk-menu-text">
+					Reports
+				</span>
+
+			</a>
+
+			<ul class="nk-menu-sub">
+
+				<!-- Attendance Report -->
+				<li class="nk-menu-item">
+
+					<a href="/HRMS/Reports/Attendance"
+					   class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Attendance Report
+						</span>
+
+					</a>
+
+				</li>
+
+			</ul>
+
+		</li>
+	}
+	
+
+	@if (hasTPWorkflowAccess)
+	{
+		<li class="nk-menu-heading">
+			<div class="nk-menu-heading-content">
+				<span class="nk-menu-heading-text">AFFILIATION</span>
+			</div>
+		</li>
+
+		<li class="nk-menu-item has-sub">
+
+			<a href="#"
+			   class="nk-menu-link nk-menu-toggle">
+
+				<span class="nk-menu-icon">
+					<em class="icon ni ni-building"></em>
+				</span>
+
+				<span class="nk-menu-text">
+					TP Registrations
+				</span>
+				@if (counts.tpPendingApprovals > 0)
+				{
+					<partial name="_MenuBadge" model="counts.tpPendingApprovals" />
+				}
+			</a>
+
+			<ul class="nk-menu-sub">
+
+				<!-- Pending -->
+				<li class="nk-menu-item">
+					<a asp-area="HRMS"
+					   asp-controller="TPRegistration"
+					   asp-action="Index"
+					   asp-route-tab="pending"
+					   class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Pending Approval
+						</span>
+						@if (counts.tpPendingApprovals > 0)
+						{
+							<partial name="_MenuBadge" model="counts.tpPendingApprovals" />
+						}
+					</a>
+				</li>
+
+				<!-- Approved -->
+				<li class="nk-menu-item">
+					<a asp-area="HRMS"
+					   asp-controller="TPRegistration"
+					   asp-action="Index"
+					   asp-route-tab="approved"
+					   class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Approved
+						</span>
+
+					</a>
+				</li>
+
+				<!-- Rejected -->
+				<li class="nk-menu-item">
+					<a asp-area="HRMS"
+					   asp-controller="TPRegistration"
+					   asp-action="Index"
+					   asp-route-tab="rejected"
+					   class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Rejected
+						</span>
+
+					</a>
+				</li>
+
+			</ul>
+		</li>
+	}
+
 	<!-- ===================================================== -->
 	@if (isReportingManager || showReimbursementApproverMenu || isFinanceEmployee || isHR || isFinanceHead || isCEO)
 	{
@@ -1132,7 +1678,7 @@
 			</div>
 		</li>
 
-		
+
 
 		if (!isHR)
 		{
@@ -1320,41 +1866,41 @@
 		}
 		@* Reimbursements — Management (actual expense claims, 5-stage chain) *@
 		@* var reimbursementStages = new List<(bool Show, string Action, string ApprovedStatus, string RejectedStatus)>
-	{
-	(isReportingManager, "ManagerReimbursement", "Manager Approved", "Rejected"),
-	(isFinanceEmployee, "FinanceReimbursement", "Finance Approved", "Finance Rejected"),
-	(isHR, "HRReimbursement", "HR Approved", "HR Rejected"),
-	(isFinanceHead, "FinanceHeadReimbursement", "Finance Head Approved", "Finance Head Rejected"),
-	(isCEO, "CEOReimbursement", "CEO Approved", "CEO Rejected"),
-	};
-		var activeStage = reimbursementStages.FirstOrDefault(s => s.Show);
+            {
+            (isReportingManager, "ManagerReimbursement", "Manager Approved", "Rejected"),
+            (isFinanceEmployee, "FinanceReimbursement", "Finance Approved", "Finance Rejected"),
+            (isHR, "HRReimbursement", "HR Approved", "HR Rejected"),
+            (isFinanceHead, "FinanceHeadReimbursement", "Finance Head Approved", "Finance Head Rejected"),
+            (isCEO, "CEOReimbursement", "CEO Approved", "CEO Rejected"),
+            };
+                var activeStage = reimbursementStages.FirstOrDefault(s => s.Show);
 
-		@if (activeStage.Action != null)
-		{
-			<li class="nk-menu-item has-sub">
-				<a href="#" class="nk-menu-link nk-menu-toggle">
-					<span class="nk-menu-icon"><em class="icon ni ni-wallet"></em></span>
-					<span class="nk-menu-text">Reimbursements</span>
-				</a>
-				<ul class="nk-menu-sub">
-					<li class="nk-menu-item">
-						<a asp-area="HRMS" asp-controller="Reimbursement" asp-action="@activeStage.Action" asp-route-status="Pending" class="nk-menu-link">
-							<span class="nk-menu-text">Reimbursement Request</span>
-						</a>
-					</li>
-					<li class="nk-menu-item">
-						<a asp-area="HRMS" asp-controller="Reimbursement" asp-action="@activeStage.Action" asp-route-status="@activeStage.ApprovedStatus" class="nk-menu-link">
-							<span class="nk-menu-text">Approved Reimbursement</span>
-						</a>
-					</li>
-					<li class="nk-menu-item">
-						<a asp-area="HRMS" asp-controller="Reimbursement" asp-action="@activeStage.Action" asp-route-status="@activeStage.RejectedStatus" class="nk-menu-link">
-							<span class="nk-menu-text">Reject Reimbursement</span>
-						</a>
-					</li>
-				</ul>
-			</li>
-		} *@
+                @if (activeStage.Action != null)
+                {
+                    <li class="nk-menu-item has-sub">
+                        <a href="#" class="nk-menu-link nk-menu-toggle">
+                            <span class="nk-menu-icon"><em class="icon ni ni-wallet"></em></span>
+                            <span class="nk-menu-text">Reimbursements</span>
+                        </a>
+                        <ul class="nk-menu-sub">
+                            <li class="nk-menu-item">
+                                <a asp-area="HRMS" asp-controller="Reimbursement" asp-action="@activeStage.Action" asp-route-status="Pending" class="nk-menu-link">
+                                    <span class="nk-menu-text">Reimbursement Request</span>
+                                </a>
+                            </li>
+                            <li class="nk-menu-item">
+                                <a asp-area="HRMS" asp-controller="Reimbursement" asp-action="@activeStage.Action" asp-route-status="@activeStage.ApprovedStatus" class="nk-menu-link">
+                                    <span class="nk-menu-text">Approved Reimbursement</span>
+                                </a>
+                            </li>
+                            <li class="nk-menu-item">
+                                <a asp-area="HRMS" asp-controller="Reimbursement" asp-action="@activeStage.Action" asp-route-status="@activeStage.RejectedStatus" class="nk-menu-link">
+                                    <span class="nk-menu-text">Reject Reimbursement</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                } *@
 
 		var reimbursementStages =
 		new List<(bool Show, string Action, string StatusColumn, string PendingStatus, string ApprovedStatus, string RejectedStatus)>
@@ -1434,7 +1980,7 @@
 						   class="nk-menu-link">
 
 							<span class="nk-menu-text">
-								Reimbursement Request 
+								Reimbursement Request
 							</span>
 							<partial name="_MenuBadge" model="counts.ReimbursementRequests" />
 						</a>
@@ -1470,6 +2016,90 @@
 
 				</ul>
 			</li>
+		}
+		@if (isReportingManager && isStandardEmployee)
+
+		{
+			<li class="nk-menu-item has-sub">
+				<a href="#" class="nk-menu-link nk-menu-toggle">
+					<span class="nk-menu-icon">
+						<em class="icon ni ni-briefcase"></em>
+					</span>
+
+					<span class="nk-menu-text">
+
+						Manage Job Roles
+					</span>
+				</a>
+
+				<ul class="nk-menu-sub">
+
+					<li class="nk-menu-item">
+						<a href="/HRMS/JobRoles/Approval?status=Pending"
+						   class="nk-menu-link">
+							<span class="nk-menu-text">
+
+								Pending Job Approvals
+							</span>
+						</a>
+					</li>
+
+					<li class="nk-menu-item">
+						<a asp-area="HRMS"
+						   asp-controller="JobRoles"
+						   asp-action="Approval"
+						   asp-route-status="Approved"
+						   class="nk-menu-link">
+
+							<span class="nk-menu-text">
+
+								Approved
+							</span>
+						</a>
+					</li>
+
+					<li class="nk-menu-item">
+						<a asp-area="HRMS"
+						   asp-controller="JobRoles"
+						   asp-action="Approval"
+						   asp-route-status="Rejected"
+						   class="nk-menu-link">
+
+							<span class="nk-menu-text">
+
+								Rejected
+							</span>
+						</a>
+					</li>
+					<li class="nk-menu-item">
+						<a asp-area="HRMS"
+						   asp-controller="JobRoles"
+						   asp-action="Approval"
+						   asp-route-status="ArchivePending"
+						   class="nk-menu-link">
+
+							<span class="nk-menu-text">
+								Pending Archive
+							</span>
+
+						</a>
+					</li>
+					<li class="nk-menu-item">
+						<a asp-area="HRMS"
+						   asp-controller="JobRoles"
+						   asp-action="Approval"
+						   asp-route-status="Archived"
+						   class="nk-menu-link">
+
+							<span class="nk-menu-text">
+								Archived
+							</span>
+
+						</a>
+					</li>
+				</ul>
+			</li>
+
 		}
 
 	}

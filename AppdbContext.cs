@@ -97,13 +97,41 @@ namespace QUIZAPP
         public DbSet<GrievanceEmailVerification> GrievanceEmailVerification { get; set; }
         // ------------------------- JOBROLES AND TC APPROVAL MODULE---------------------------------------
         public DbSet<Scheme> Scheme { get; set; }
+        public DbSet<Project> Project { get; set; }
         public DbSet<TrainingCenter> TrainingCenter { get; set; }
 
         public DbSet<Batch> Batches { get; set; }
         public DbSet<Candidate> Candidates { get; set; }
         public DbSet<BatchCandidate> BatchCandidates { get; set; }
-        public DbSet<Project> Project { get; set; }
         public DbSet<BatchMonitoring> BatchMonitorings { get; set; }
         public DbSet<BatchMonitoringReport> BatchMonitoringReports { get; set; }
+        public DbSet<CEOApproval> CEOApprovals { get; set; }
+        public DbSet<CEODecision> CEODecisions { get; set; }
+
+        public DbSet<KpiMaster> KpiMasters { get; set; }
+        public DbSet<StandardsHeadApproval> StandardsHeadApprovals { get; set; }
+        public DbSet<MembershipFeePlan> MembershipFeePlans { get; set; }
+        public DbSet<Invoice> Invoices { get; set; }
+        public DbSet<TPEmailLog> TPEmailLogs { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<CEOApproval>(entity =>
+        {
+            entity.HasNoKey();
+            entity.ToView("vw_CEOApprovals", "dbo");
+        });
+
+        modelBuilder.Entity<CEODecision>().HasNoKey().ToView("vw_CEODecisions");
+
+        modelBuilder.Entity<StandardsHeadApproval>(entity =>
+        {
+            entity.HasNoKey();
+            entity.ToView("vw_StandardsHeadApprovals", "dbo");
+        });
     }
 }
+    
+    }
