@@ -1,4 +1,5 @@
 ﻿@using TSSC.Unified.Models
+@using TSSC.Unified.Services
 @using TSSC.Unified.ViewModel
 @model TPRegistrationVM
 @* =====================================================================
@@ -117,7 +118,7 @@
 					   (the <div class="field"> that shows @Model.MembershipType)
 					   ===================================================================== *@
 
-					<div class="field full">
+					@* <div class="field full">
 						<label>Membership Plan <span class="req">*</span></label>
 
 						@if (!plans.Any())
@@ -153,6 +154,53 @@
 										@(isAcademia ? $"{p.DurationYears} years" : $"{p.PlanName} · {p.DurationYears} years")
 									</span>
 									<span class="amt">₹@p.Fee.ToString("N0", inr)</span>
+								</label>
+							}
+						}
+						<span asp-validation-for="MembershipFeePlanId" class="text-danger"></span>
+					</div> *@
+					<div class="field full">
+						<label>Membership Plan <span class="req">*</span></label>
+
+						@if (!plans.Any())
+						{
+							<div class="alert alert-warning mb-0">
+								No plans are available for this category. Go back and choose a category again.
+							</div>
+						}
+						else if (singlePlan)
+						{
+							var p = plans[0];
+							var f = FeeCalc.From(p.Fee);
+							<input type="hidden" name="MembershipFeePlanId" value="@p.Id" />
+							<div class="plan-row on">
+								<span class="name">
+									@p.PlanName · @p.DurationYears years
+									<small class="d-block text-soft">₹@f.Base.ToString("N0", inr) + 18% GST (₹@f.Gst.ToString("N0", inr))</small>
+								</span>
+								<span class="amt">₹@f.Total.ToString("N0", inr)</span>
+							</div>
+						}
+						else
+						{
+							<p class="plan-help">Select one plan. Amounts shown include 18% GST.</p>
+							string lastGroup = null;
+							foreach (var p in plans)
+							{
+								var f = FeeCalc.From(p.Fee);
+								if (isAcademia && p.PlanName != lastGroup)
+								{
+									<div class="plan-group">@p.PlanName</div>
+									lastGroup = p.PlanName;
+								}
+								<label class="plan-row @(Model.MembershipFeePlanId == p.Id ? "on" : "")">
+									<input type="radio" name="MembershipFeePlanId" value="@p.Id"
+									@(Model.MembershipFeePlanId == p.Id ? "checked" : "") />
+									<span class="name">
+										@(isAcademia ? $"{p.DurationYears} years" : $"{p.PlanName} · {p.DurationYears} years")
+										<small class="d-block text-soft">₹@f.Base.ToString("N0", inr) + 18% GST (₹@f.Gst.ToString("N0", inr))</small>
+									</span>
+									<span class="amt">₹@f.Total.ToString("N0", inr)</span>
 								</label>
 							}
 						}

@@ -249,7 +249,8 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
                     (hasSenior1 && x.SeniorReviewer1_Status == status) ||
                     (hasSenior2 && x.SeniorReviewer2_Status == status) ||
                     (hasCeo && x.CEO_Status == status) ||
-                    (hasFinCert && x.FinanceCertificate_Status == status) ||
+                    (hasFinCert && (x.FinanceCertificate_Status == status ||
+               (tab == "rejected" && x.FinanceCertificate_Status == "Returned"))) ||
                     (hasAffilVerify && x.AffiliationsVerify_Status == status));
             }
 
@@ -465,9 +466,14 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
             var now = DateTime.UtcNow;
 
             // Only an undecided stage can be processed (null counts as Pending)
+            //var existing = GetStageStatus(reg, stage);
+            //if (!string.IsNullOrEmpty(existing) &&
+            //    !string.Equals(existing, "Pending", StringComparison.OrdinalIgnoreCase))
+            //    return Forbid();
             var existing = GetStageStatus(reg, stage);
             if (!string.IsNullOrEmpty(existing) &&
-                !string.Equals(existing, "Pending", StringComparison.OrdinalIgnoreCase))
+                !string.Equals(existing, "Pending", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(existing, "Returned", StringComparison.OrdinalIgnoreCase))
                 return Forbid();
 
             if (decision == "Rejected" && string.IsNullOrWhiteSpace(remarks))
@@ -535,8 +541,8 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
                 {
                     reg.PaymentProofStatus = "Rejected";
                 }
-
-                reg.FinanceCertificate_Status = "Pending";
+                reg.PayUStatus = "Returned";
+                reg.FinanceCertificate_Status = "Returned";
                 reg.PaymentProcess_Status = "Pending";
                 reg.CurrentStage = "PAYMENT_PROCESS";
             }
@@ -661,6 +667,31 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
         }
 
 
+        //private async Task GenerateInvoiceAsync(TPRegistration reg, string generatedBy)
+        //{
+        //    // Idempotent: never create a second invoice for the same registration
+        //    if (reg.InvoiceId != null) return;
+        //    if (await _context.Invoices.AnyAsync(x => x.TPRegistrationId == reg.Id))
+        //        return;
+
+        //    var amount = reg.MembershipFee ?? 0m;   // real fee, no GST for now
+
+        //    var invoice = new Invoice
+        //    {
+        //        InvoiceNumber = await NextInvoiceNumberAsync(),
+        //        TPRegistrationId = reg.Id,
+        //        BaseAmount = amount,
+        //        GstRate = 0m,
+        //        GstAmount = 0m,
+        //        TotalAmount = amount,
+        //        PaymentTransactionId = reg.PayUTransactionId ?? reg.PaymentTransactionId,
+        //        GeneratedOn = DateTime.UtcNow,
+        //        GeneratedBy = generatedBy
+        //    };
+
+        //    _context.Invoices.Add(invoice);
+        //    reg.Invoice = invoice;   // EF sets InvoiceId on save
+        //}
         private async Task GenerateInvoiceAsync(TPRegistration reg, string generatedBy)
         {
             // Idempotent: never create a second invoice for the same registration
@@ -668,16 +699,18 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
             if (await _context.Invoices.AnyAsync(x => x.TPRegistrationId == reg.Id))
                 return;
 
-            var amount = reg.MembershipFee ?? 0m;   // real fee, no GST for now
+            const decimal gstRate = 18m;
+            var baseAmount = reg.MembershipFee ?? 0m;
+            var gstAmount = Math.Round(baseAmount * gstRate / 100m, 2, MidpointRounding.AwayFromZero);
 
             var invoice = new Invoice
             {
                 InvoiceNumber = await NextInvoiceNumberAsync(),
                 TPRegistrationId = reg.Id,
-                BaseAmount = amount,
-                GstRate = 0m,
-                GstAmount = 0m,
-                TotalAmount = amount,
+                BaseAmount = baseAmount,
+                GstRate = gstRate,
+                GstAmount = gstAmount,
+                TotalAmount = baseAmount + gstAmount,
                 PaymentTransactionId = reg.PayUTransactionId ?? reg.PaymentTransactionId,
                 GeneratedOn = DateTime.UtcNow,
                 GeneratedBy = generatedBy
@@ -686,7 +719,6 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
             _context.Invoices.Add(invoice);
             reg.Invoice = invoice;   // EF sets InvoiceId on save
         }
-
         private async Task<string> NextInvoiceNumberAsync()
         {
             // Indian financial year: April to March, e.g. 2026-27

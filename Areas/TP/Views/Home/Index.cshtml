@@ -1,4 +1,5 @@
-﻿@model TSSC.Unified.Models.TPRegistration
+﻿@using TSSC.Unified.Services
+@model TSSC.Unified.Models.TPRegistration
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
 	Layout = "_Layout";
@@ -13,6 +14,7 @@
         string.Equals(Model.PayUStatus, "Success", StringComparison.OrdinalIgnoreCase)
         || string.Equals(Model.PaymentProofStatus, "Pending", StringComparison.OrdinalIgnoreCase)
         || Model.CurrentStage is "FINANCE_CERTIFICATE" or "AFFILIATIONS_VERIFY");
+    var f = FeeCalc.From(Model.MembershipFee);
 }
 <style>
     /* Accent bar for KPI cards — deliberately NOT using the `border` property,
@@ -34,10 +36,11 @@
 
 @if (showPay)
 {
+    
     <div class="text-center mt-4 p-3 rounded-3" style="background:#f0fdf4; border:1px dashed #22c55e;">
         <p class="mb-2 fw-semibold">
             Next step: pay affiliation fee of
-            ₹@Model.MembershipFee?.ToString("N0", new System.Globalization.CultureInfo("en-IN"))
+            ₹@f.Total.ToString("N0", new System.Globalization.CultureInfo("en-IN"))
         </p>
 
         @if (Model.MembershipFee.HasValue && Model.MembershipFee.Value > 0)
@@ -70,7 +73,7 @@
             <div class="row g-3">
                 <div class="col-md-4">
                     <small class="text-soft d-block">Amount paid</small>
-                    <strong>₹@Model.MembershipFee?.ToString("N0", new System.Globalization.CultureInfo("en-IN"))</strong>
+                    <strong>₹@f.Total.ToString("N0", new System.Globalization.CultureInfo("en-IN"))</strong>
                 </div>
                 <div class="col-md-4">
                     <small class="text-soft d-block">Transaction ID</small>

@@ -2172,6 +2172,15 @@ namespace TSSC.Unified.Areas.TP.Controllers
             if (registration == null)
                 return NotFound();
 
+            // 1. Payment only at the payment stage, never after confirmation or rejection
+            //if (registration.CurrentStage != "PAYMENT_PROCESS" ||
+            //    registration.OverallApprovalStatus == "Rejected" ||
+            //    registration.PaymentProcess_Status == "Approved")
+            //{
+            //    TempData["Error"] = "Payment is not available for this application.";
+            //    return RedirectToAction("Index", "Home");
+            //}
+
             // Payment allowed only after CEO approval
             if (!string.Equals(
                 registration.CEO_Status,
@@ -2179,7 +2188,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 StringComparison.OrdinalIgnoreCase))
             {
                 TempData["Error"] = "Payment is available only after CEO approval.";
-                return RedirectToAction("PayNow", new { id = Id });
+                return RedirectToAction("Index", "Home", new { area = "TP" });
             }
 
             // Always retrieve amount from database
@@ -2187,7 +2196,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 registration.MembershipFee.Value <= 0)
             {
                 TempData["Error"] = "Invalid membership fee.";
-                return RedirectToAction("PayNow", new { id = Id });
+                return RedirectToAction("Index", "Home", new { area = "TP" });
             }
 
             var key = _configuration["PayU:Key"];
@@ -2201,8 +2210,11 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 throw new Exception("PayU configuration is missing.");
             }
 
-            var amount = registration.MembershipFee.Value
-                .ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            //var amount = registration.MembershipFee.Value
+            //    .ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            // Amount = base fee + 18% GST, always calculated on the server
+            var fee = FeeCalc.From(registration.MembershipFee);
+            var amount = fee.Total.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
 
             // Unique transaction ID (maximum 25 characters)
             var txnid = "TSSC" + Guid.NewGuid().ToString("N")[..20];
@@ -2220,7 +2232,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 string.IsNullOrWhiteSpace(phone))
             {
                 TempData["Error"] = "Applicant email or mobile number is missing.";
-                return RedirectToAction("PayNow", new { id = Id });
+                return RedirectToAction("Index", "Home", new { area = "TP" });
             }
 
             var successUrl = Url.Action(
@@ -2273,65 +2285,58 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
             return View("PayUCheckout", model);
         }
+
         //[AllowAnonymous]
         //[HttpPost]
         //[IgnoreAntiforgeryToken]
         //public async Task<IActionResult> PayUResponse()
         //{
         //    var form = await Request.ReadFormAsync();
-
         //    var txnid = form["txnid"].ToString();
         //    var status = form["status"].ToString();
         //    var referenceId = form["mihpayid"].ToString();
 
-        //    ViewBag.TransactionId = txnid;
-        //    ViewBag.ReferenceId = referenceId;
-
         //    var application = await _context.TPRegistrations
         //        .FirstOrDefaultAsync(x => x.PayUTransactionId == txnid);
 
-        //    if (application == null)
+        //    // Unknown txn or bad hash: don't touch any record
+        //    if (application == null || !IsValidPayUHash(form))
         //    {
-        //        ViewBag.PaymentStatus = "Failed";
-        //        ViewBag.PaymentMessage = "Transaction not found.";
-        //        return View("PayUResponse");
+        //        TempData["ErrorMessage"] = "Payment could not be verified. Please contact support if money was deducted.";
+        //        return RedirectToAction("Index", "Home", new { area = "TP" });
         //    }
 
-        //    // IMPORTANT: Perform PayU response hash validation here
-        //    // and server-side transaction verification before confirming payment.
+        //    // Repeat callback or page refresh: never undo a success
+        //    if (application.PayUStatus == "Success")
+        //        return RedirectToAction("PaymentResult", new { id = application.Id });
 
-        //    if (status.Equals("success", StringComparison.OrdinalIgnoreCase))
+        //    var amountOk = decimal.TryParse(form["amount"], NumberStyles.Number,
+        //                       CultureInfo.InvariantCulture, out var paid)
+        //                   && paid == application.MembershipFee;
+
+        //    if (status.Equals("success", StringComparison.OrdinalIgnoreCase) && amountOk)
         //    {
-        //        // Set Success only after validating the PayU response.
         //        application.PayUReferenceId = referenceId;
         //        application.PayUStatus = "Success";
-
         //        application.PaymentProcess_Status = "Submitted";
         //        application.PaymentProcess_Date = DateTime.Now;
         //        application.CurrentStage = "FINANCE_CERTIFICATE";
         //        application.FinanceCertificate_Status = "Pending";
         //        application.UpdatedOn = DateTime.Now;
-
-        //        await _context.SaveChangesAsync();
-
-        //        ViewBag.PaymentStatus = "Success";
-        //        ViewBag.PaymentMessage = "Your payment response has been received.";
         //    }
         //    else
         //    {
         //        application.PayUReferenceId = referenceId;
-        //        application.PayUStatus = "Failed";
-
-        //        await _context.SaveChangesAsync();
-
-        //        ViewBag.PaymentStatus = "Failed";
-        //        ViewBag.PaymentMessage = "Your payment could not be completed.";
+        //        application.PayUStatus = status.Equals("pending", StringComparison.OrdinalIgnoreCase)
+        //                                 ? "Pending" : "Failed";
         //    }
 
-        //    ViewBag.RegistrationId = application.Id;
-
-        //    return View("PayUResponse");
+        //    await _context.SaveChangesAsync();
+        //    await _tpNotifier.NotifyProgressAsync(application, "PAYMENT_PROCESS", "Approved");
+        //    return RedirectToAction("PaymentResult", new { id = application.Id });
         //}
+
+
         [AllowAnonymous]
         [HttpPost]
         [IgnoreAntiforgeryToken]
@@ -2356,29 +2361,57 @@ namespace TSSC.Unified.Areas.TP.Controllers
             if (application.PayUStatus == "Success")
                 return RedirectToAction("PaymentResult", new { id = application.Id });
 
+            // A late or replayed callback must not move a registration that is no longer at payment
+            if (application.CurrentStage != "PAYMENT_PROCESS")
+                return RedirectToAction("PaymentResult", new { id = application.Id });
+
+            // Amount due = base fee + 18% GST (same value InitiatePayment charged)
+            var due = FeeCalc.From(application.MembershipFee).Total;
+
             var amountOk = decimal.TryParse(form["amount"], NumberStyles.Number,
                                CultureInfo.InvariantCulture, out var paid)
-                           && paid == application.MembershipFee;
+                           && paid == due;
 
-            if (status.Equals("success", StringComparison.OrdinalIgnoreCase) && amountOk)
+            bool gatewaySuccess = status.Equals("success", StringComparison.OrdinalIgnoreCase);
+            bool success = gatewaySuccess && amountOk;
+            var now = DateTime.UtcNow;
+
+            application.PayUReferenceId = referenceId;
+
+            if (success)
             {
-                application.PayUReferenceId = referenceId;
                 application.PayUStatus = "Success";
+                //application.PayUAmount = paid;                       // only if you added these columns
+                //application.PayUPaymentMode = form["mode"];
+                //application.PayUBankRefNum = form["bank_ref_num"];
+
                 application.PaymentProcess_Status = "Submitted";
-                application.PaymentProcess_Date = DateTime.Now;
+                application.PaymentProcess_Date = now;
                 application.CurrentStage = "FINANCE_CERTIFICATE";
                 application.FinanceCertificate_Status = "Pending";
-                application.UpdatedOn = DateTime.Now;
+                application.UpdatedOn = now;
+            }
+            else if (gatewaySuccess && !amountOk)
+            {
+                // Money was taken but the amount is wrong: don't move the stage, flag for follow-up
+                application.PayUStatus = "AmountMismatch";
+                //application.PayUAmount = decimal.TryParse(form["amount"], NumberStyles.Number,
+                //    CultureInfo.InvariantCulture, out var p2) ? p2 : null;
+                _logger.LogWarning("PayU amount mismatch for TP {Id}, txn {Txn}: due {Due}, paid {Paid}",
+                    application.Id, txnid, due, form["amount"].ToString());
             }
             else
             {
-                application.PayUReferenceId = referenceId;
                 application.PayUStatus = status.Equals("pending", StringComparison.OrdinalIgnoreCase)
-                                         ? "Pending" : "Failed";
+                    ? "Pending" : "Failed";
             }
 
             await _context.SaveChangesAsync();
-            await _tpNotifier.NotifyProgressAsync(application, "PAYMENT_PROCESS", "Approved");
+
+            // Email only on a real, verified success
+            if (success)
+                await _tpNotifier.NotifyProgressAsync(application, "PAYMENT_PROCESS", "Approved");
+
             return RedirectToAction("PaymentResult", new { id = application.Id });
         }
         private bool IsValidPayUHash(IFormCollection form)
@@ -2409,6 +2442,31 @@ namespace TSSC.Unified.Areas.TP.Controllers
             return string.Equals(computed, F("hash").ToLowerInvariant(),
                                  StringComparison.Ordinal);
         }
+        //[Authorize]
+        //[HttpGet]
+        //public async Task<IActionResult> PaymentResult(int id)
+        //{
+        //    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        //    var app = await _context.TPRegistrations
+        //        .AsNoTracking()
+        //        .FirstOrDefaultAsync(x => x.Id == id && x.ApplicationUserId == userId);
+
+        //    if (app == null) return NotFound();
+
+        //    ViewBag.PaymentStatus = app.PayUStatus;
+        //    ViewBag.TransactionId = app.PayUTransactionId;
+        //    ViewBag.ReferenceId = app.PayUReferenceId;
+        //    ViewBag.RegistrationId = app.Id;
+        //    ViewBag.PaymentMessage = app.PayUStatus switch
+        //    {
+        //        "Success" => "Your payment has been received.",
+        //        "Failed" => "Your payment could not be completed.",
+        //        _ => "Your payment is being processed."
+        //    };
+
+        //    return View("PaymentResult");
+        //}
         [Authorize]
         [HttpGet]
         public async Task<IActionResult> PaymentResult(int id)
@@ -2421,20 +2479,33 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
             if (app == null) return NotFound();
 
+            var due = FeeCalc.From(app.MembershipFee);
+
             ViewBag.PaymentStatus = app.PayUStatus;
             ViewBag.TransactionId = app.PayUTransactionId;
             ViewBag.ReferenceId = app.PayUReferenceId;
             ViewBag.RegistrationId = app.Id;
+            ViewBag.AmountDue = due.Total;
+            //ViewBag.AmountPaid = app.PayUAmount;
+
             ViewBag.PaymentMessage = app.PayUStatus switch
             {
-                "Success" => "Your payment has been received.",
-                "Failed" => "Your payment could not be completed.",
+                "Success" => "Your payment has been received. Finance will confirm it shortly.",
+                "Failed" => "Your payment could not be completed. No amount has been charged, or it will be refunded by your bank.",
+                "AmountMismatch" => "We received a payment that does not match the amount due. Our team is reviewing it. Please contact affiliations@tsscindia.com with your transaction ID.",
+                "Returned" => "Your previous payment was returned by Finance. Please pay again.",
+                "Pending" or "Initiated" => "Your payment is being processed. Please check again in a few minutes.",
                 _ => "Your payment is being processed."
             };
 
+            // Allow "Pay again" only while the registration is still at the payment stage
+            // and the payment did not succeed or is not under review
+            ViewBag.CanRetry =
+                app.CurrentStage == "PAYMENT_PROCESS" &&
+                app.PayUStatus is "Failed" or "Returned" or "Initiated";
+
             return View("PaymentResult");
         }
-
         [Authorize, HttpGet]
         public async Task<IActionResult> DownloadInvoice(int id)
         {
