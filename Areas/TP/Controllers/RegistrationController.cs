@@ -2215,7 +2215,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
             // Amount = base fee + 18% GST, always calculated on the server
             var fee = FeeCalc.From(registration.MembershipFee);
             var amount = fee.Total.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
-
+            //amount = "1";
             // Unique transaction ID (maximum 25 characters)
             var txnid = "TSSC" + Guid.NewGuid().ToString("N")[..20];
 

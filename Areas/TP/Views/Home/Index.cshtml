@@ -141,7 +141,7 @@
                 </div>
                 <div class="col-md-4">
                     <span class="sub-text">Fee paid</span>
-                    <p><strong>@(Model.MembershipFee.HasValue ? "₹" + Model.MembershipFee.Value.ToString("N0", new System.Globalization.CultureInfo("en-IN")) : "-")</strong></p>
+                    <p><strong>@(Model.MembershipFee.HasValue ? "₹" + f.Total.ToString("N0", new System.Globalization.CultureInfo("en-IN")) : "-")</strong></p>
                 </div>
                 <div class="col-md-4">
                     <span class="sub-text">Certificate ID</span>
