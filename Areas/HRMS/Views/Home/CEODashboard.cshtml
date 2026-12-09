@@ -21,6 +21,7 @@
 @section Styles {
     <link rel="stylesheet" href="~/assets/css/base.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/assets/css/dashboard.css" asp-append-version="true" />
+    <link href="~/assets/css/ceomykpis.css" rel="stylesheet" asp-append-version="true" />
 }
 
 
@@ -63,6 +64,7 @@
                                                 </p>
                                             </div>
                                         </div>
+                                        
                                            @*  <section>
 
                                                 <div class="panel bdp">
@@ -279,7 +281,7 @@
                                             double absentWidth = workforce.Absent / wfTotal * 100;
                                             var inv = System.Globalization.CultureInfo.InvariantCulture;
                                         }
-
+                                       
                                         <section>
                                             <div class="sh">
                                                 <div>
@@ -375,6 +377,8 @@
                  
                                             
                                     </div>
+
+                                    
                                     <section>
                                         <div class="sh">
                                             <div>
@@ -792,7 +796,7 @@
                                             </div>
                                         </div>
                                     </section>
-                                        <section class="kpi-off">
+                                        <section class="kpi-off mt-3">
                                         @{
                                             var currentFY = Model.FinancialYears.First();   // first item is the current FY
                                         }
@@ -896,10 +900,288 @@
                                         </div>
                                             
                                     </section>
+
+                                    <!-- START: KPI FY 2026-27 -->
+                                    <section class="ceo-kpi-section mt-3">
+                                        <div class="sh">
+                                            <div>
+                                                <h2>④ MY KPI's</h2>
+                                                <p>Key performance indicators for FY 2026-27 (Current)</p>
+                                            </div>
+                                            <div class="shr">
+                                                <select aria-label="Financial year" class="ctl" data-fysel="">
+                                                    <option selected="selected" value="2026-27">FY 2026-27 (Current)</option>
+                                                    <option value="2025-26">FY 2025-26</option>
+                                                    <option value="2024-25">FY 2024-25</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="ceo-preview-note">Design preview • Sample targets, NAPS and placement figures, previously introduced figures and update timestamps are illustrative. Progress = achieved ÷ target; pending = target − achieved.</div><div class="tabs">
+                                            <button class="tab on" data-tab="fin">Financial KPI</button><button class="tab" data-tab="qual">Qualitative KPI</button>
+                                        </div>
+                                        <div data-pane="fin">
+                                            <div class="kcards ceo-kpi-grid">
+                                                <div class="kc ceo-kpi-card c-orange compact-fin">
+                                                    <div class="kc-t ceo-kpi-head">
+                                                        <div>
+                                                            <span class="kc-n">Gross Revenue (₹ INR)</span>
+                                                            <span class="kc-d" title="Period: 01-11-2026 to 26-11-2026">Period: 01–26 Nov 2026</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="ceo-topline">
+                                                        <span class="kc-v">50,00,001</span>
+                                                        <span class="v7-target-label">Target</span>
+                                                    </div>
+                                                    <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong>1,00,000</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong>49,00,001</strong></div></div></div><div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">2.0%</span></div><div aria-label="Gross Revenue (₹ INR): achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="2.0000" aria-valuetext="2.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="1,00,000 achieved of 50,00,001 target"><span class="received-target-fill" style="width:2.000000%"></span></div></div><span class="ceo-updated" title="Last updated (sample): 26-11-2026, 06:15 PM"><span class="compact-date-label">Last updated</span><span class="compact-date-value">26 Nov 2026 · 6:15 PM</span></span>
+                                                </div>
+                                                <div class="kc ceo-kpi-card c-green compact-fin compact-surplus">
+                                                    <div class="kc-t ceo-kpi-head">
+                                                        <div>
+                                                            <span class="kc-n">Surplus (₹ INR)</span>
+                                                            <span class="kc-d" title="Period: 01-11-2026 to 30-11-2026">Period: 01–30 Nov 2026</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="ceo-topline">
+                                                        <span class="kc-v">10,000</span>
+                                                    </div>
+                                                    <span class="ceo-updated" title="Last updated (sample): 30-11-2026, 05:40 PM"><span class="compact-date-label">Last updated</span><span class="compact-date-value">30 Nov 2026 · 5:40 PM</span></span>
+                                                </div>
+                                                <div class="kc ceo-kpi-card c-blue compact-fin">
+                                                    <div class="kc-t ceo-kpi-head">
+                                                        <div>
+                                                            <span class="kc-n">Govt Business (₹ INR)</span>
+                                                            <span class="kc-d" title="Period: 01-11-2026 to 30-11-2026">Period: 01–30 Nov 2026</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="ceo-topline">
+                                                        <span class="kc-v">20,000</span>
+                                                        <span class="v7-target-label">Target</span>
+                                                    </div>
+                                                    <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong>100</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong>19,900</strong></div></div></div><div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">0.5%</span></div><div aria-label="Govt Business (₹ INR): achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="0.5000" aria-valuetext="0.5% achieved" class="received-target-track" role="progressbar" tabindex="0" title="100 achieved of 20,000 target"><span class="received-target-fill" style="width:0.500000%"></span></div></div><span class="ceo-updated" title="Last updated (sample): 30-11-2026, 04:10 PM"><span class="compact-date-label">Last updated</span><span class="compact-date-value">30 Nov 2026 · 4:10 PM</span></span>
+                                                </div>
+                                                <div class="kc ceo-kpi-card c-purple compact-fin">
+                                                    <div class="kc-t ceo-kpi-head">
+                                                        <div>
+                                                            <span class="kc-n">Non Govt Business (₹ INR)</span>
+                                                            <span class="kc-d" title="Period: 01-11-2026 to 25-11-2026">Period: 01–25 Nov 2026</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="ceo-topline">
+                                                        <span class="kc-v">30,000</span>
+                                                        <span class="v7-target-label">Target</span>
+                                                    </div>
+                                                    <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong>100</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong>29,900</strong></div></div></div><div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">0.3%</span></div><div aria-label="Non Govt Business (₹ INR): achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="0.3333" aria-valuetext="0.3% achieved" class="received-target-track" role="progressbar" tabindex="0" title="100 achieved of 30,000 target"><span class="received-target-fill" style="width:0.333333%"></span></div></div><span class="ceo-updated" title="Last updated (sample): 25-11-2026, 04:25 PM"><span class="compact-date-label">Last updated</span><span class="compact-date-value">25 Nov 2026 · 4:25 PM</span></span>
+                                                </div>
+                                                <div class="kc ceo-kpi-card ceo-kpi-wide c-teal compact-outcome multi-progress-card">
+                                                    <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Total Trained</span></div></div>
+                                                    <div class="mp-stats three"><div class="mp-stat"><span class="mp-label"><i style="--mp-color:#0F8A8A"></i>Total Trained</span><strong>12,500</strong></div><div class="mp-stat"><span class="mp-label"><i style="--mp-color:#2457C5"></i>Total Assessed</span><strong>10,240</strong></div><div class="mp-stat"><span class="mp-label"><i style="--mp-color:#F5821F"></i>Total Certified</span><strong>8,920</strong></div></div>
+                                                    <div class="mp-graph">
+                                                        <div class="mp-heading"><span>Training distribution</span><b></b></div>
+                                                        <div aria-label="Total Trained: 12,500, 39.5%; Total Assessed: 10,240, 32.3%; Total Certified: 8,920, 28.2%" class="mp-track" role="img" tabindex="0" title="Total Trained: 12,500, 39.5%; Total Assessed: 10,240, 32.3%; Total Certified: 8,920, 28.2%"><span class="mp-segment" style="--mp-color:#0F8A8A;width:39.48199621%" title="Total Trained: 12,500 (39.5%)"></span><span class="mp-segment" style="--mp-color:#2457C5;width:32.34365130%" title="Total Assessed: 10,240 (32.3%)"></span><span class="mp-segment" style="--mp-color:#F5821F;width:28.17435250%" title="Total Certified: 8,920 (28.2%)"></span></div>
+                                                        <span class="mp-note">Share of Total Trained, Total Assessed and Total Certified</span>
+                                                    </div>
+                                                    <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">28 Nov 2026 · 11:30 AM</span></span>
+                                                </div>
+                                                <div class="kc ceo-kpi-card c-green compact-outcome kpi-rich-card">
+                                                    <div class="kc-t ceo-kpi-head">
+                                                        <div>
+                                                            <span class="kc-n">NAPS</span>
+                                                            <span class="kpi-rich-sub">Apprenticeship ecosystem snapshot</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="kpi-rich-grid"><div class="kpi-rich-stat"><span>Number of Industries</span><strong>210</strong></div><div class="kpi-rich-stat"><span>Number of TPA</span><strong>18</strong></div><div class="kpi-rich-stat"><span>Central Contracts</span><strong>900</strong></div><div class="kpi-rich-stat"><span>State Controls</span><strong>520</strong></div></div>
+                                                    <div class="kpi-rich-footer">
+                                                        <span class="kpi-rich-note">Four key NAPS indicators</span>
+                                                        <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">29 Nov 2026 · 3:45 PM</span></span>
+                                                    </div>
+                                                </div>
+                                                <div class="kc ceo-kpi-card c-amber compact-outcome multi-progress-card"><div class="kc-t ceo-kpi-head"><div><span class="kc-n">Placement</span></div></div><div class="mp-stats"><div class="mp-stat"><span class="mp-label"><i style="--mp-color:#2457C5"></i>National</span><strong>5,180</strong></div><div class="mp-stat"><span class="mp-label"><i style="--mp-color:#F5821F"></i>International</span><strong>460</strong></div></div><div class="mp-graph"><div class="mp-heading"><span>Placement distribution</span><b></b></div><div aria-label="National: 5,180, 91.8%; International: 460, 8.2%" class="mp-track" role="img" tabindex="0" title="National: 5,180, 91.8%; International: 460, 8.2%"><span class="mp-segment" style="--mp-color:#2457C5;width:91.84397163%" title="National: 5,180 (91.8%)"></span><span class="mp-segment" style="--mp-color:#F5821F;width:8.15602837%" title="International: 460 (8.2%)"></span></div><span class="mp-note">Share of national and international placements</span></div><span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">29 Nov 2026 · 4:10 PM</span></span></div>
+                                            </div>
+                                        </div>
+                                        <div data-pane="qual" hidden="">
+                                            <div class="kcards ceo-kpi-grid ceo-kpi-grid--qual">
+                                                <div class="kc ceo-kpi-card c-orange">
+                                                    <span class="kc-t"><span class="kc-n">Creation of New Courses and Micro Credentials</span></span>
+                                                    <span class="kc-v">NA</span>
+                                                </div>
+                                                <div class="kc ceo-kpi-card c-green">
+                                                    <span class="kc-t"><span class="kc-n">Certified Trainers</span></span>
+                                                    <span class="kc-v">NA</span>
+                                                </div>
+                                                <div class="kc ceo-kpi-card c-blue">
+                                                    <span class="kc-t"><span class="kc-n">Certified Assessors</span></span>
+                                                    <span class="kc-v">NA</span>
+                                                </div>
+                                                <div class="kc ceo-kpi-card c-purple">
+                                                    <span class="kc-t"><span class="kc-n">Digital Content</span></span>
+                                                    <span class="kc-v">NA</span>
+                                                </div>
+                                                <div class="kc ceo-kpi-card c-teal">
+                                                    <span class="kc-t"><span class="kc-n">E-Book and Regional Book</span></span>
+                                                    <span class="kc-v">NA</span>
+                                                </div>
+                                                <div class="kc ceo-kpi-card c-amber">
+                                                    <span class="kc-t"><span class="kc-n">International Engagement with Placement</span></span>
+                                                    <span class="kc-v">NA</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </section>
+                                    <section aria-label="VH's KPI's" class="ceo-kpi-section vh-kpi-section">
+                                        <div class="sh"><div><h2>VH's KPI's</h2><p>Key performance indicators for FY 2026-27 (Current)</p></div><div class="shr vh-selector-wrap"><label class="vh-selector-label">Vertical Head <select aria-label="Vertical Head" class="ctl vh-select"><option value="0">Praveen Sirohi</option><option value="1">Sumit Munjal</option><option value="2">Gaurav Sharma</option><option value="3">Sanjay Mehrotra</option><option value="4">Ketki Seth</option><option value="5">Surendar Singh</option></select></label></div></div>
+                                        <div class="ceo-preview-note">Design preview • Illustrative targets, achieved figures and measurement units only. Last updated dates are unavailable.</div>
+                                        <div class="kcards ceo-kpi-grid vh-kpi-grid" data-vh-count="6">
+                                            <div class="kc ceo-kpi-card c-orange vh-card" data-vh-kpi="1" data-vh-owners="0" data-vh-span="4" data-vh-unit="₹ lakh">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Govt Business</span><span class="kc-d">₹ lakh</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">100</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">68</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">32</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">68.0%</span></div><div aria-label="Govt Business: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="68.0000" aria-valuetext="68.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="68 achieved of 100 target"><span class="received-target-fill" style="width:68.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-amber vh-card" data-vh-kpi="6" data-vh-owners="1" data-vh-unit="₹ lakh" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Non Gov Business</span><span class="kc-d">₹ lakh</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">80</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">54</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">26</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">67.5%</span></div><div aria-label="Non Gov Business: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="67.5000" aria-valuetext="67.5% achieved" class="received-target-track" role="progressbar" tabindex="0" title="54 achieved of 80 target"><span class="received-target-fill" style="width:67.50000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-purple vh-card" data-vh-kpi="10" data-vh-owners="2" data-vh-unit="₹ lakh" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Non Govt Business (CSR)</span><span class="kc-d">₹ lakh</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">60</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">42</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">18</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">70.0%</span></div><div aria-label="Non Govt Business (CSR): achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="70.0000" aria-valuetext="70.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="42 achieved of 60 target"><span class="received-target-fill" style="width:70.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-blue vh-card" data-vh-kpi="3" data-vh-owners="0,1,2,4" data-vh-span="4" data-vh-unit="Initiatives" data-vh-values='{"0":[8,5],"1":[12,7],"2":[10,8],"4":[6,4]}'>
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">New Stream/Other</span><span class="kc-d">Initiatives</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">8</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">5</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">3</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">62.5%</span></div><div aria-label="New Stream/Other: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="62.5000" aria-valuetext="62.5% achieved" class="received-target-track" role="progressbar" tabindex="0" title="5 achieved of 8 target"><span class="received-target-fill" style="width:62.50000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-green vh-card" data-vh-kpi="27" data-vh-owners="1" data-vh-span="4" data-vh-unit="Candidates" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Total Trained (Paid/Corporate/LMS)</span><span class="kc-d">Candidates</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">8,000</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">5,800</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">2,200</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">72.5%</span></div><div aria-label="Total Trained (Paid/Corporate/LMS): achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="72.5000" aria-valuetext="72.5% achieved" class="received-target-track" role="progressbar" tabindex="0" title="5,800 achieved of 8,000 target"><span class="received-target-fill" style="width:72.50000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-green vh-card" data-vh-kpi="22" data-vh-owners="0" data-vh-span="4" data-vh-unit="Candidates">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Total Trained (All Govt Schemes)</span><span class="kc-d">Candidates</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">15,000</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">11,200</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">3,800</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">74.7%</span></div><div aria-label="Total Trained (All Govt Schemes): achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="74.6667" aria-valuetext="74.7% achieved" class="received-target-track" role="progressbar" tabindex="0" title="11,200 achieved of 15,000 target"><span class="received-target-fill" style="width:74.66666667%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-purple vh-card" data-vh-kpi="4" data-vh-owners="0" data-vh-span="4" data-vh-unit="Centres">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Training Centres Accreditation and Verification</span><span class="kc-d">Centres</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">120</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">84</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">36</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">70.0%</span></div><div aria-label="Training Centres Accreditation and Verification: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="70.0000" aria-valuetext="70.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="84 achieved of 120 target"><span class="received-target-fill" style="width:70.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-amber vh-card" data-vh-kpi="23" data-vh-owners="0" data-vh-span="4" data-vh-unit="Studies">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">State level Skill Gap Study</span><span class="kc-d">Studies</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">12</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">7</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">5</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">58.3%</span></div><div aria-label="State level Skill Gap Study: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="58.3333" aria-valuetext="58.3% achieved" class="received-target-track" role="progressbar" tabindex="0" title="7 achieved of 12 target"><span class="received-target-fill" style="width:58.33333333%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-teal vh-card" data-vh-kpi="5" data-vh-owners="0" data-vh-span="4" data-vh-unit="Districts">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Diversify Skilling (District Level)</span><span class="kc-d">Districts</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">40</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">25</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">15</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">62.5%</span></div><div aria-label="Diversify Skilling (District Level): achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="62.5000" aria-valuetext="62.5% achieved" class="received-target-track" role="progressbar" tabindex="0" title="25 achieved of 40 target"><span class="received-target-fill" style="width:62.50000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-orange vh-card" data-vh-kpi="7" data-vh-owners="1" data-vh-unit="Jobs" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Job Aggregation</span><span class="kc-d">Jobs</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">5,000</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">3,600</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">1,400</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">72.0%</span></div><div aria-label="Job Aggregation: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="72.0000" aria-valuetext="72.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="3,600 achieved of 5,000 target"><span class="received-target-fill" style="width:72.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-green vh-card" data-vh-kpi="8" data-vh-owners="1" data-vh-unit="Placements" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Placement (Where TSSC is the PIA)</span><span class="kc-d">Placements</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">3,000</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">2,160</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">840</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">72.0%</span></div><div aria-label="Placement (Where TSSC is the PIA): achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="72.0000" aria-valuetext="72.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="2,160 achieved of 3,000 target"><span class="received-target-fill" style="width:72.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-green vh-card" data-vh-kpi="28" data-vh-owners="2" data-vh-unit="Candidates" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Total CSR Trained</span><span class="kc-d">Candidates</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">4,000</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">2,800</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">1,200</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">70.0%</span></div><div aria-label="Total CSR Trained: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="70.0000" aria-valuetext="70.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="2,800 achieved of 4,000 target"><span class="received-target-fill" style="width:70.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-teal vh-card" data-vh-kpi="11" data-vh-owners="2" data-vh-unit="Trainees" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">NAPS training</span><span class="kc-d">Trainees</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">2,000</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">1,380</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">620</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">69.0%</span></div><div aria-label="NAPS training: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="69.0000" aria-valuetext="69.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="1,380 achieved of 2,000 target"><span class="received-target-fill" style="width:69.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-amber vh-card" data-vh-kpi="12" data-vh-owners="2" data-vh-unit="Affiliations" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">New TSSC Affiliations</span><span class="kc-d">Affiliations</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">50</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">34</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">16</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">68.0%</span></div><div aria-label="New TSSC Affiliations: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="68.0000" aria-valuetext="68.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="34 achieved of 50 target"><span class="received-target-fill" style="width:68.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-orange vh-card" data-vh-kpi="13" data-vh-owners="3" data-vh-unit="Participants" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Trainers and Assessor Training</span><span class="kc-d">Participants</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">300</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">210</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">90</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">70.0%</span></div><div aria-label="Trainers and Assessor Training: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="70.0000" aria-valuetext="70.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="210 achieved of 300 target"><span class="received-target-fill" style="width:70.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-teal vh-card" data-vh-kpi="24" data-vh-owners="3" data-vh-unit="Content items" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Digital Content</span><span class="kc-d">Content items</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">120</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">84</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">36</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">70.0%</span></div><div aria-label="Digital Content: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="70.0000" aria-valuetext="70.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="84 achieved of 120 target"><span class="received-target-fill" style="width:70.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-amber vh-card" data-vh-kpi="25" data-vh-owners="3" data-vh-unit="Books" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">E-book and Regional Book</span><span class="kc-d">Books</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">30</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">21</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">9</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">70.0%</span></div><div aria-label="E-book and Regional Book: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="70.0000" aria-valuetext="70.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="21 achieved of 30 target"><span class="received-target-fill" style="width:70.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-green vh-card" data-vh-kpi="14" data-vh-owners="3" data-vh-unit="Courses" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Higher education courses and Training</span><span class="kc-d">Courses</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">20</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">13</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">7</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">65.0%</span></div><div aria-label="Higher education courses and Training: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="65.0000" aria-valuetext="65.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="13 achieved of 20 target"><span class="received-target-fill" style="width:65.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-blue vh-card" data-vh-kpi="15" data-vh-owners="3" data-vh-unit="Courses / credentials" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Creation of new course and Micro credential</span><span class="kc-d">Courses / credentials</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">30</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">21</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">9</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">70.0%</span></div><div aria-label="Creation of new course and Micro credential: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="70.0000" aria-valuetext="70.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="21 achieved of 30 target"><span class="received-target-fill" style="width:70.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-teal vh-card" data-vh-kpi="17" data-vh-owners="3" data-vh-unit="Trainers" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Certified Trainer</span><span class="kc-d">Trainers</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">250</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">185</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">65</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">74.0%</span></div><div aria-label="Certified Trainer: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="74.0000" aria-valuetext="74.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="185 achieved of 250 target"><span class="received-target-fill" style="width:74.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-amber vh-card" data-vh-kpi="18" data-vh-owners="3" data-vh-unit="Assessors" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Certified Assessor</span><span class="kc-d">Assessors</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">150</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">98</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">52</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">65.3%</span></div><div aria-label="Certified Assessor: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="65.3333" aria-valuetext="65.3% achieved" class="received-target-track" role="progressbar" tabindex="0" title="98 achieved of 150 target"><span class="received-target-fill" style="width:65.33333333%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-green vh-card" data-vh-kpi="20" data-vh-owners="5" data-vh-unit="₹ lakh" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Sponsorship from Banks</span><span class="kc-d">₹ lakh</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">25</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">16</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">9</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">64.0%</span></div><div aria-label="Sponsorship from Banks: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="64.0000" aria-valuetext="64.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="16 achieved of 25 target"><span class="received-target-fill" style="width:64.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-blue vh-card" data-vh-kpi="21" data-vh-owners="5" data-vh-unit="₹ lakh" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">EBIDTA</span><span class="kc-d">₹ lakh</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v vh-target-value">40</span><span class="v7-target-label">Target</span></div>
+                                                <div class="v2-viz financial-amounts"><div class="pt-legend"><div class="pt-key"><span class="pt-key-label"><i style="background:#17845b"></i>Achieved</span><strong class="vh-achieved">28</strong></div><div class="pt-key"><span class="pt-key-label"><i style="background:#b9c9df"></i>Pending</span><strong class="vh-pending">12</strong></div></div></div>
+                                                <div class="pt-target received-target v7-progress"><div class="received-target-heading"><span>Achieved vs target</span><span class="received-target-percent">70.0%</span></div><div aria-label="EBIDTA: achieved against target" aria-valuemax="100" aria-valuemin="0" aria-valuenow="70.0000" aria-valuetext="70.0% achieved" class="received-target-track" role="progressbar" tabindex="0" title="28 achieved of 40 target"><span class="received-target-fill" style="width:70.00000000%"></span></div></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div><div class="kc ceo-kpi-card c-green vh-card compact-surplus" data-vh-kpi="26" data-vh-owners="5" data-vh-unit="₹ lakh" hidden="">
+                                                <div class="kc-t ceo-kpi-head"><div><span class="kc-n">Surplus</span><span class="kc-d">₹ lakh</span></div></div>
+                                                <div class="ceo-topline"><span class="kc-v">12</span></div>
+                                                <span class="ceo-updated"><span class="compact-date-label">Last updated</span><span class="compact-date-value">—</span></span>
+                                            </div>
+                                        </div>
+                                    </section>
+                                    <!-- END: KPI FY 2026-27 -->
+
                                         <section>
                                             <div class="sh">
                                                 <div>
-                                                    <h2>④ Department-wise portal access</h2>
+                                                <h2>⑤ Department-wise portal access</h2>
                                                     <p>
                                                         Every card is a link. HR opens the HRMS; the others open the TSSC ERP
                                                         home until their own module address is added.
@@ -1089,1069 +1371,7 @@
                                             </div>
                                         </section>
                                 </div>
-                                <div data-fy="2025-26" hidden>
-                                    <div data-date="2026-03-31">
-                                        <div class="hero">
-                                            <div>
-                                                <div class="eyebrow">Executive overview</div>
-                                                <h1>CEO Dashboard</h1>
-                                                <p>
-                                                    Workforce, approvals, KPIs, training and department access in one place.
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <section>
-                                            <div class="sh">
-                                                <div>
-                                                    <h2>① HR · Workforce</h2>
-                                                    <p>Headcount, leave and notices for <b>Tue, 31 Mar 2026</b></p>
-                                                </div>
-                                                <div class="shr"></div>
-                                            </div>
-                                            <div class="wsum">
-                                                <div class="wgrid">
-                                                    <button class="wc w-total">
-                                                        <span class="l">
-                                                            Total
-                                                            employees
-                                                        </span><span class="n">22</span>
-                                                    </button>
-                                                    <div class="wc w-pres" role="button" tabindex="0">
-                                                        <span class="l">
-                                                            <i class="dot"
-                                                               style="background:var(--green)"></i>Present
-                                                        </span><span class="n">18</span><span class="s">
-                                                            <b>82</b>% of
-                                                            employees
-                                                        </span><span class="subs">
-                                                            <button class="sc sc-ok">
-                                                                <b>14</b> On time
-                                                            </button><button class="sc sc-late">
-                                                                <b>4</b> Delay
-                                                            </button>
-                                                        </span>
-                                                    </div>
-                                                    <button class="wc">
-                                                        <span class="l">
-                                                            <i class="dot"
-                                                               style="background:var(--royal)"></i>On duty (OD)
-                                                        </span><span class="n">2</span><span class="s">
-                                                            Working
-                                                            remotely
-                                                        </span>
-                                                    </button><button class="wc w-leave">
-                                                        <span class="l">
-                                                            <i class="dot" style="background:var(--purple)"></i>On
-                                                            leave
-                                                        </span><span class="n">0</span><span class="s">
-                                                            Approved
-                                                            leave today
-                                                        </span>
-                                                    </button><button class="wc">
-                                                        <span class="l">
-                                                            <i class="dot"
-                                                               style="background:var(--red)"></i>Absent
-                                                        </span><span class="n">2</span><span class="s">Not marked</span>
-                                                    </button>
-                                                </div>
-                                                <div class="wbar" aria-label="Attendance split">
-                                                    <i class="s1"
-                                                       title="On time: 14" style="width:63.64%"></i><i class="s2"
-                                                                                                       title="Late: 4" style="width:18.18%"></i><i class="s3"
-                                                                                                                                                   title="On duty: 2" style="width:9.09%"></i><i class="s5"
-                                                                                                                                                                                                 title="On leave: 0" style="width:0.00%"></i><i class="s4"
-                                                                                                                                                                                                                                                title="Absent: 2" style="width:9.09%"></i>
-                                                </div>
-                                                <div class="segnote">
-                                                    Present includes on-time and delayed employees. OD
-                                                    (working remotely) and On leave are counted separately from Absent.
-                                                </div>
-                                            </div>
-                                        </section>
-                                    </div>
-                                    <section>
-                                        <div class="sh">
-                                            <div>
-                                                <h2>② Approvals pending</h2>
-                                                <p>Requests that have reached the CEO stage. Filter by department.</p>
-                                            </div>
-                                            <div class="shr">
-                                                <select class="ctl" aria-label="Financial year" data-fysel>
-                                                    <option value="2026-27">FY 2026-27 (Current)</option>
-                                                    <option value="2025-26" selected>FY 2025-26</option>
-                                                    <option value="2024-25">FY 2024-25</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div class="agrid">
-                                            <button class="asum">
-                                                <span class="ic ico"
-                                                      style="background:var(--purplebg);color:var(--purple)">
-                                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
-                                                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                                                         stroke-linejoin="round" aria-hidden="true">
-                                                        <path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9">
-                                                        </path>
-                                                    </svg>
-                                                </span>
-                                                <div><span class="n">0</span><span class="l">Leave pending</span></div>
-                                            </button><button class="asum">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <circle cx="12" cy="12" r="9"></circle>
-                                                        <path d="M12 7v5l3 2"></path>
-                                                    </svg>
-                                                </span>
-                                                <div><span class="n">0</span><span class="l">Pending approvals</span></div>
-                                            </button><button class="asum">
-                                                <span class="ic ico"
-                                                      style="background:var(--amberbg);color:var(--amber)">
-                                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
-                                                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                                                         stroke-linejoin="round" aria-hidden="true">
-                                                        <path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9">
-                                                        </path>
-                                                    </svg>
-                                                </span>
-                                                <div><span class="n">0</span><span class="l">High priority</span></div>
-                                            </button><button class="asum">
-                                                <span class="ic ico"
-                                                      style="background:var(--redbg);color:var(--red)">
-                                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
-                                                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                                                         stroke-linejoin="round" aria-hidden="true">
-                                                        <circle cx="12" cy="12" r="9"></circle>
-                                                        <path d="M12 7v5l3 2"></path>
-                                                    </svg>
-                                                </span>
-                                                <div><span class="n">0</span><span class="l">Overdue</span></div>
-                                            </button><button class="asum">
-                                                <span class="ic ico"
-                                                      style="background:var(--greenbg);color:var(--green)">
-                                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
-                                                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                                                         stroke-linejoin="round" aria-hidden="true">
-                                                        <circle cx="12" cy="12" r="9"></circle>
-                                                        <path d="M8 12.5l3 3 5-6"></path>
-                                                    </svg>
-                                                </span>
-                                                <div><span class="n">8</span><span class="l">Decided</span></div>
-                                            </button>
-                                        </div>
-                                        <div class="panel apanel" data-limit="4">
-                                            <div class="ph">
-                                                <div>
-                                                    <h3>Pending requests</h3>
-                                                    <p class="cnt">Showing 0 of 0 pending requests</p>
-                                                </div>
-                                                <div class="fx">
-                                                    <select class="ctl" aria-label="Department" data-filter>
-                                                        <option value="">All departments</option>
-                                                        <option value="Administration">Administration</option>
-                                                        <option value="Affiliation">Affiliation</option>
-                                                        <option value="Assessment &amp; Certification">
-                                                            Assessment &amp;
-                                                            Certification
-                                                        </option>
-                                                        <option value="Finance &amp; Accounts">
-                                                            Finance &amp; Accounts
-                                                        </option>
-                                                        <option value="HR Management">HR Management</option>
-                                                        <option value="IT &amp; Asset Management">
-                                                            IT &amp; Asset Management
-                                                        </option>
-                                                        <option value="NAPS">NAPS</option>
-                                                        <option value="Project Management">Project Management</option>
-                                                        <option value="Training &amp; Operations">
-                                                            Training &amp; Operations
-                                                        </option>
-                                                        <option value="Vendor Management">Vendor Management</option>
-                                                    </select><select class="ctl" aria-label="Priority" data-filter>
-                                                        <option value="">All priorities</option>
-                                                        <option value="High">High</option>
-                                                        <option value="Medium">Medium</option>
-                                                        <option value="Low">Low</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            <div class="pb">
-                                                <div class="scroll">
-                                                    <table>
-                                                        <thead>
-                                                            <tr>
-                                                                <th class="rid">Request ID</th>
-                                                                <th class="tt">Task / request title</th>
-                                                                <th class="dep">Department</th>
-                                                                <th class="opt">Submitted by</th>
-                                                                <th class="opt">Submitted</th>
-                                                                <th>Due</th>
-                                                                <th>Priority</th>
-                                                                <th>Status</th>
-                                                                <th>Action</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody></tbody>
-                                                    </table>
-                                                </div>
-                                                <p class="empty" hidden>Nothing waiting for the CEO in this view.</p>
-                                                <div class="legend">
-                                                    <span>
-                                                        <b style="color:var(--green)">✓</b>
-                                                        Approve
-                                                    </span><span>
-                                                        <b style="color:var(--red)">✕</b>
-                                                        Reject
-                                                    </span><span>
-                                                        <b style="color:var(--purple)">↩</b> Return for
-                                                        clarification
-                                                    </span><span>
-                                                        Actions follow the CEO's approval role.
-                                                        Decisions here are a demonstration and are not saved.
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </section>
-                                    <section class="kpi-off">
-                                        <div class="sh">
-                                            <div>
-                                                <h2>③ TSSC KPIs</h2>
-                                                <p>Key performance indicators for FY 2025-26</p>
-                                            </div>
-                                            <div class="shr">
-                                                <select class="ctl" aria-label="Financial year" data-fysel>
-                                                    <option value="2026-27">FY 2026-27 (Current)</option>
-                                                    <option value="2025-26" selected>FY 2025-26</option>
-                                                    <option value="2024-25">FY 2024-25</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div class="tabs">
-                                            <button class="tab on" data-tab="fin">
-                                                Financial
-                                                KPI
-                                            </button><button class="tab" data-tab="qual">Qualitative KPI</button>
-                                        </div>
-                                        <div data-pane="fin">
-                                            <div class="kcards" style="filter:grayscale(1);opacity:.55;pointer-events:none;user-select:none">
-                                                <div class="kc c-orange">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Gross Revenue
-                                                            (₹ Cr)
-                                                        </span>
-                                                    </span><span class="kc-v">31.2</span><span class="kc-f">
-                                                        <span>Received <b>₹29.8 Cr</b></span><span>
-                                                            Pending
-                                                            <b>₹1.4 Cr</b>
-                                                        </span>
-                                                    </span>
-                                                </div>
-                                                <div class="kc c-green">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Surplus (₹
-                                                            Cr)
-                                                        </span>
-                                                    </span><span class="kc-v">5.6</span><span class="kc-f">
-                                                        <span>Received <b>₹5.4 Cr</b></span><span>
-                                                            Pending
-                                                            <b>₹0.2 Cr</b>
-                                                        </span>
-                                                    </span>
-                                                </div>
-                                                <div class="kc c-blue">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Govt Business
-                                                            (₹ Cr)
-                                                        </span>
-                                                    </span><span class="kc-v">20.1</span><span class="kc-f">
-                                                        <span>Received <b>₹19.2 Cr</b></span><span>
-                                                            Pending
-                                                            <b>₹0.9 Cr</b>
-                                                        </span>
-                                                    </span>
-                                                </div>
-                                                <div class="kc c-purple">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Non Govt
-                                                            Business (₹ Cr)
-                                                        </span>
-                                                    </span><span class="kc-v">11.1</span><span class="kc-f">
-                                                        <span>Received <b>₹10.6 Cr</b></span><span>
-                                                            Pending
-                                                            <b>₹0.5 Cr</b>
-                                                        </span>
-                                                    </span>
-                                                </div>
-                                                <div class="kc c-teal">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">Students</span>
-                                                    </span><span class="kc-v">13,100</span><span class="kc-f">
-                                                        <span>
-                                                            Certified
-                                                            <b>9,860</b>
-                                                        </span><span>
-                                                            Under training
-                                                            <b>1,420</b>
-                                                        </span>
-                                                    </span>
-                                                </div>
-                                                <div class="kc c-amber">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">Placement</span>
-                                                    </span><span class="kc-v">6,240</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div data-pane="qual" hidden>
-                                            <div class="kcards">
-                                                <div class="kc c-orange">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Creation of
-                                                            New Courses and Micro Credentials
-                                                        </span>
-                                                    </span><span class="kc-v">13</span>
-                                                </div>
-                                                <div class="kc c-green">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Certified
-                                                            Trainers
-                                                        </span>
-                                                    </span><span class="kc-v">960</span>
-                                                </div>
-                                                <div class="kc c-blue">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Certified
-                                                            Assessors
-                                                        </span>
-                                                    </span><span class="kc-v">238</span>
-                                                </div>
-                                                <div class="kc c-purple">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Digital
-                                                            Content
-                                                        </span>
-                                                    </span><span class="kc-v">84</span>
-                                                </div>
-                                                <div class="kc c-teal">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            E-Book and
-                                                            Regional Book
-                                                        </span>
-                                                    </span><span class="kc-v">27</span>
-                                                </div>
-                                                <div class="kc c-amber">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            International
-                                                            Engagement with Placement
-                                                        </span>
-                                                    </span><span class="kc-v">4</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </section>
-                                    <section>
-                                        <div class="sh">
-                                            <div>
-                                                <h2>④ Department-wise portal access</h2>
-                                                <p>
-                                                    Every card is a link. HR opens the HRMS; the others open the TSSC ERP
-                                                    home until their own module address is added.
-                                                </p>
-                                            </div>
-                                            <div class="shr"></div>
-                                        </div>
-                                        <div class="dgrid">
-                                            <a class="dept" href="https://erp.tsscindia.com/HRMS/Home"
-                                               target="_blank" rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
-                                                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                                                         stroke-linejoin="round" aria-hidden="true">
-                                                        <circle cx="9" cy="8" r="3.5"></circle>
-                                                        <path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4.5a3.5 3.5 0 010 7M18 14c2.5.6 4 2.6 4 6">
-                                                        </path>
-                                                    </svg>
-                                                </span><span class="dn">HR Management</span><span class="dd">
-                                                    Employee records, attendance, leave and payroll
-                                                    inputs
-                                                </span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <ellipse cx="12" cy="6" rx="8" ry="3"></ellipse>
-                                                        <path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6">
-                                                        </path>
-                                                    </svg>
-                                                </span><span class="dn">Finance &amp; Accounts</span><span class="dd">Budgets, payments, invoices and audit support</span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <path d="M2 9l10-5 10 5-10 5-10-5zM6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5">
-                                                        </path>
-                                                    </svg>
-                                                </span><span class="dn">Training &amp; Operations</span><span class="dd">
-                                                    Training partner operations, batches and
-                                                    monitoring
-                                                </span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <circle cx="12" cy="9" r="6"></circle>
-                                                        <path d="M8.5 14L7 21l5-3 5 3-1.5-7"></path>
-                                                    </svg>
-                                                </span><span class="dn">Affiliation</span><span class="dd">Training partner and centre affiliation workflow</span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <rect x="5" y="4" width="14" height="17" rx="2"></rect>
-                                                        <path d="M9 4V3h6v1M9 13l2 2 4-4"></path>
-                                                    </svg>
-                                                </span><span class="dn">Assessment &amp; Certification</span><span class="dd">Assessments, assessors and certificate issuance</span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1">
-                                                        </path>
-                                                    </svg>
-                                                </span><span class="dn">NAPS</span><span class="dd">
-                                                    Apprenticeship
-                                                    promotion and establishment linkages
-                                                </span><span class="kv">
-                                                    <span>
-                                                        Open
-                                                        portal
-                                                    </span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <rect x="3" y="4" width="18" height="6" rx="1.5"></rect>
-                                                        <rect x="3" y="14" width="18" height="6" rx="1.5"></rect>
-                                                        <path d="M7 7h1M7 17h1"></path>
-                                                    </svg>
-                                                </span><span class="dn">IT &amp; Asset Management</span><span class="dd">Systems, access, assets and service requests</span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <path d="M2 6h11v10H2zM13 10h5l3 3v3h-8M6 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z">
-                                                        </path>
-                                                    </svg>
-                                                </span><span class="dn">Vendor Management</span><span class="dd">Vendor onboarding, contracts and performance</span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <path d="M12 3l9 5-9 5-9-5 9-5zM3 12.5l9 5 9-5"></path>
-                                                    </svg>
-                                                </span><span class="dn">Project Management</span><span class="dd">Projects, milestones and task tracking</span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <rect x="4" y="3" width="16" height="18" rx="1.5"></rect>
-                                                        <path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"></path>
-                                                    </svg>
-                                                </span><span class="dn">Administration</span><span class="dd">Office administration, facilities and circulars</span><span class="kv"><span>Open portal</span><span class="go">↗</span></span>
-                                            </a>
-                                        </div>
-                                    </section>
-                                </div>
-                                <div data-fy="2024-25" hidden>
-                                    <div data-date="2025-03-28">
-                                        <div class="hero">
-                                            <div>
-                                                <div class="eyebrow">Executive overview</div>
-                                                <h1>CEO Dashboard</h1>
-                                                <p>
-                                                    Workforce, approvals, KPIs, training and department access in one place.
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <section>
-                                            <div class="sh">
-                                                <div>
-                                                    <h2>① HR · Workforce</h2>
-                                                    <p>Headcount, leave and notices for <b>Fri, 28 Mar 2025</b></p>
-                                                </div>
-                                                <div class="shr"></div>
-                                            </div>
-                                            <div class="wsum">
-                                                <div class="wgrid">
-                                                    <button class="wc w-total">
-                                                        <span class="l">
-                                                            Total
-                                                            employees
-                                                        </span><span class="n">20</span>
-                                                    </button>
-                                                    <div class="wc w-pres" role="button" tabindex="0">
-                                                        <span class="l">
-                                                            <i class="dot"
-                                                               style="background:var(--green)"></i>Present
-                                                        </span><span class="n">14</span><span class="s">
-                                                            <b>70</b>% of
-                                                            employees
-                                                        </span><span class="subs">
-                                                            <button class="sc sc-ok">
-                                                                <b>11</b> On time
-                                                            </button><button class="sc sc-late">
-                                                                <b>3</b> Delay
-                                                            </button>
-                                                        </span>
-                                                    </div>
-                                                    <button class="wc">
-                                                        <span class="l">
-                                                            <i class="dot"
-                                                               style="background:var(--royal)"></i>On duty (OD)
-                                                        </span><span class="n">2</span><span class="s">
-                                                            Working
-                                                            remotely
-                                                        </span>
-                                                    </button><button class="wc w-leave">
-                                                        <span class="l">
-                                                            <i class="dot" style="background:var(--purple)"></i>On
-                                                            leave
-                                                        </span><span class="n">2</span><span class="s">
-                                                            Approved
-                                                            leave today
-                                                        </span>
-                                                    </button><button class="wc">
-                                                        <span class="l">
-                                                            <i class="dot"
-                                                               style="background:var(--red)"></i>Absent
-                                                        </span><span class="n">2</span><span class="s">Not marked</span>
-                                                    </button>
-                                                </div>
-                                                <div class="wbar" aria-label="Attendance split">
-                                                    <i class="s1"
-                                                       title="On time: 11" style="width:55.00%"></i><i class="s2"
-                                                                                                       title="Late: 3" style="width:15.00%"></i><i class="s3"
-                                                                                                                                                   title="On duty: 2" style="width:10.00%"></i><i class="s5"
-                                                                                                                                                                                                  title="On leave: 2" style="width:10.00%"></i><i class="s4"
-                                                                                                                                                                                                                                                  title="Absent: 2" style="width:10.00%"></i>
-                                                </div>
-                                                <div class="segnote">
-                                                    Present includes on-time and delayed employees. OD
-                                                    (working remotely) and On leave are counted separately from Absent.
-                                                </div>
-                                            </div>
-                                        </section>
-                                    </div>
-                                    <section>
-                                        <div class="sh">
-                                            <div>
-                                                <h2>② Approvals pending</h2>
-                                                <p>Requests that have reached the CEO stage. Filter by department.</p>
-                                            </div>
-                                            <div class="shr">
-                                                <select class="ctl" aria-label="Financial year" data-fysel>
-                                                    <option value="2026-27">FY 2026-27 (Current)</option>
-                                                    <option value="2025-26">FY 2025-26</option>
-                                                    <option value="2024-25" selected>FY 2024-25</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div class="agrid">
-                                            <button class="asum">
-                                                <span class="ic ico"
-                                                      style="background:var(--purplebg);color:var(--purple)">
-                                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
-                                                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                                                         stroke-linejoin="round" aria-hidden="true">
-                                                        <path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9">
-                                                        </path>
-                                                    </svg>
-                                                </span>
-                                                <div><span class="n">0</span><span class="l">Leave pending</span></div>
-                                            </button><button class="asum">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <circle cx="12" cy="12" r="9"></circle>
-                                                        <path d="M12 7v5l3 2"></path>
-                                                    </svg>
-                                                </span>
-                                                <div><span class="n">0</span><span class="l">Pending approvals</span></div>
-                                            </button><button class="asum">
-                                                <span class="ic ico"
-                                                      style="background:var(--amberbg);color:var(--amber)">
-                                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
-                                                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                                                         stroke-linejoin="round" aria-hidden="true">
-                                                        <path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9">
-                                                        </path>
-                                                    </svg>
-                                                </span>
-                                                <div><span class="n">0</span><span class="l">High priority</span></div>
-                                            </button><button class="asum">
-                                                <span class="ic ico"
-                                                      style="background:var(--redbg);color:var(--red)">
-                                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
-                                                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                                                         stroke-linejoin="round" aria-hidden="true">
-                                                        <circle cx="12" cy="12" r="9"></circle>
-                                                        <path d="M12 7v5l3 2"></path>
-                                                    </svg>
-                                                </span>
-                                                <div><span class="n">0</span><span class="l">Overdue</span></div>
-                                            </button><button class="asum">
-                                                <span class="ic ico"
-                                                      style="background:var(--greenbg);color:var(--green)">
-                                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
-                                                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                                                         stroke-linejoin="round" aria-hidden="true">
-                                                        <circle cx="12" cy="12" r="9"></circle>
-                                                        <path d="M8 12.5l3 3 5-6"></path>
-                                                    </svg>
-                                                </span>
-                                                <div><span class="n">6</span><span class="l">Decided</span></div>
-                                            </button>
-                                        </div>
-                                        <div class="panel apanel" data-limit="4">
-                                            <div class="ph">
-                                                <div>
-                                                    <h3> Pending requests</h3>
-                                                    <p class="cnt">Showing 0 of 0 pending requests</p>
-                                                </div>
-                                                <div class="fx">
-                                                    <select class="ctl" aria-label="Department" data-filter>
-                                                        <option value="">All departments</option>
-                                                        <option value="Administration">Administration</option>
-                                                        <option value="Affiliation">Affiliation</option>
-                                                        <option value="Assessment &amp; Certification">
-                                                            Assessment &amp;
-                                                            Certification
-                                                        </option>
-                                                        <option value="Finance &amp; Accounts">
-                                                            Finance &amp; Accounts
-                                                        </option>
-                                                        <option value="HR Management">HR Management</option>
-                                                        <option value="IT &amp; Asset Management">
-                                                            IT &amp; Asset Management
-                                                        </option>
-                                                        <option value="NAPS">NAPS</option>
-                                                        <option value="Project Management">Project Management</option>
-                                                        <option value="Training &amp; Operations">
-                                                            Training &amp; Operations
-                                                        </option>
-                                                        <option value="Vendor Management">Vendor Management</option>
-                                                    </select><select class="ctl" aria-label="Priority" data-filter>
-                                                        <option value="">All priorities</option>
-                                                        <option value="High">High</option>
-                                                        <option value="Medium">Medium</option>
-                                                        <option value="Low">Low</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                            <div class="pb">
-                                                <div class="scroll">
-                                                    <table>
-                                                        <thead>
-                                                            <tr>
-                                                                <th class="rid">Request ID</th>
-                                                                <th class="tt">Task / request title</th>
-                                                                <th class="dep">Department</th>
-                                                                <th class="opt">Submitted by</th>
-                                                                <th class="opt">Submitted</th>
-                                                                <th>Due</th>
-                                                                <th>Priority</th>
-                                                                <th>Status</th>
-                                                                <th>Action</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody></tbody>
-                                                    </table>
-                                                </div>
-                                                <p class="empty" hidden>Nothing waiting for the CEO in this view.</p>
-                                                <div class="legend">
-                                                    <span>View request details to review and submit your approval decision.</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </section>
-                                    <section>
-                                        <div class="sh">
-                                            <div>
-                                                <h2>③ TSSC KPIs</h2>
-                                                <p>Key performance indicators for FY 2024-25</p>
-                                            </div>
-                                            <div class="shr">
-                                                <select class="ctl" aria-label="Financial year" data-fysel>
-                                                    <option value="2026-27">FY 2026-27 (Current)</option>
-                                                    <option value="2025-26">FY 2025-26</option>
-                                                    <option value="2024-25" selected>FY 2024-25</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div class="tabs">
-                                            <button class="tab on" data-tab="fin">
-                                                Financial
-                                                KPI
-                                            </button><button class="tab" data-tab="qual">Qualitative KPI</button>
-                                        </div>
-                                        <div data-pane="fin">
-                                            <div class="kcards">
-                                                <div class="kc c-orange">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Gross Revenue
-                                                            (₹ Cr)
-                                                        </span>
-                                                    </span><span class="kc-v">25.1</span><span class="kc-f">
-                                                        <span>Received <b>₹24.8 Cr</b></span><span>
-                                                            Pending
-                                                            <b>₹0.3 Cr</b>
-                                                        </span>
-                                                    </span>
-                                                </div>
-                                                <div class="kc c-green">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Surplus (₹
-                                                            Cr)
-                                                        </span>
-                                                    </span><span class="kc-v">4.2</span><span class="kc-f">
-                                                        <span>Received <b>₹4.1 Cr</b></span><span>
-                                                            Pending
-                                                            <b>₹0.1 Cr</b>
-                                                        </span>
-                                                    </span>
-                                                </div>
-                                                <div class="kc c-blue">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Govt Business
-                                                            (₹ Cr)
-                                                        </span>
-                                                    </span><span class="kc-v">16.0</span><span class="kc-f">
-                                                        <span>Received <b>₹15.8 Cr</b></span><span>
-                                                            Pending
-                                                            <b>₹0.2 Cr</b>
-                                                        </span>
-                                                    </span>
-                                                </div>
-                                                <div class="kc c-purple">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Non Govt
-                                                            Business (₹ Cr)
-                                                        </span>
-                                                    </span><span class="kc-v">9.1</span><span class="kc-f">
-                                                        <span>Received <b>₹9.0 Cr</b></span><span>
-                                                            Pending
-                                                            <b>₹0.1 Cr</b>
-                                                        </span>
-                                                    </span>
-                                                </div>
-                                                <div class="kc c-teal">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">Students</span>
-                                                    </span><span class="kc-v">10,400</span><span class="kc-f">
-                                                        <span>
-                                                            Certified
-                                                            <b>8,120</b>
-                                                        </span><span>Under training <b>980</b></span>
-                                                    </span>
-                                                </div>
-                                                <div class="kc c-amber">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">Placement</span>
-                                                    </span><span class="kc-v">4,810</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div data-pane="qual" hidden>
-                                            <div class="kcards">
-                                                <div class="kc c-orange">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Creation of
-                                                            New Courses and Micro Credentials
-                                                        </span>
-                                                    </span><span class="kc-v">8</span>
-                                                </div>
-                                                <div class="kc c-green">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Certified
-                                                            Trainers
-                                                        </span>
-                                                    </span><span class="kc-v">790</span>
-                                                </div>
-                                                <div class="kc c-blue">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Certified
-                                                            Assessors
-                                                        </span>
-                                                    </span><span class="kc-v">205</span>
-                                                </div>
-                                                <div class="kc c-purple">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            Digital
-                                                            Content
-                                                        </span>
-                                                    </span><span class="kc-v">49</span>
-                                                </div>
-                                                <div class="kc c-teal">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            E-Book and
-                                                            Regional Book
-                                                        </span>
-                                                    </span><span class="kc-v">15</span>
-                                                </div>
-                                                <div class="kc c-amber">
-                                                    <span class="kc-t">
-                                                        <span class="kc-n">
-                                                            International
-                                                            Engagement with Placement
-                                                        </span>
-                                                    </span><span class="kc-v">2</span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </section>
-                                    <section>
-                                        <div class="sh">
-                                            <div>
-                                                <h2>④ Department-wise portal access</h2>
-                                                <p>
-                                                    Every card is a link. HR opens the HRMS; the others open the TSSC ERP
-                                                    home until their own module address is added.
-                                                </p>
-                                            </div>
-                                            <div class="shr"></div>
-                                        </div>
-                                        <div class="dgrid">
-                                            <a class="dept" href="/HRMS/Home/HRDashboard"
-                                               target="_blank" rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none"
-                                                         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                                                         stroke-linejoin="round" aria-hidden="true">
-                                                        <circle cx="9" cy="8" r="3.5"></circle>
-                                                        <path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4.5a3.5 3.5 0 010 7M18 14c2.5.6 4 2.6 4 6">
-                                                        </path>
-                                                    </svg>
-                                                </span><span class="dn">HR Management</span><span class="dd">
-                                                    Employee records, attendance, leave and payroll
-                                                    inputs
-                                                </span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <ellipse cx="12" cy="6" rx="8" ry="3"></ellipse>
-                                                        <path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6">
-                                                        </path>
-                                                    </svg>
-                                                </span><span class="dn">Finance &amp; Accounts</span><span class="dd">Budgets, payments, invoices and audit support</span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <path d="M2 9l10-5 10 5-10 5-10-5zM6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5">
-                                                        </path>
-                                                    </svg>
-                                                </span><span class="dn">Training &amp; Operations</span><span class="dd">
-                                                    Training partner operations, batches and
-                                                    monitoring
-                                                </span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <circle cx="12" cy="9" r="6"></circle>
-                                                        <path d="M8.5 14L7 21l5-3 5 3-1.5-7"></path>
-                                                    </svg>
-                                                </span><span class="dn">Affiliation</span><span class="dd">Training partner and centre affiliation workflow</span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <rect x="5" y="4" width="14" height="17" rx="2"></rect>
-                                                        <path d="M9 4V3h6v1M9 13l2 2 4-4"></path>
-                                                    </svg>
-                                                </span><span class="dn">Assessment &amp; Certification</span><span class="dd">Assessments, assessors and certificate issuance</span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1">
-                                                        </path>
-                                                    </svg>
-                                                </span><span class="dn">NAPS</span><span class="dd">
-                                                    Apprenticeship
-                                                    promotion and establishment linkages
-                                                </span><span class="kv">
-                                                    <span>
-                                                        Open
-                                                        portal
-                                                    </span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <rect x="3" y="4" width="18" height="6" rx="1.5"></rect>
-                                                        <rect x="3" y="14" width="18" height="6" rx="1.5"></rect>
-                                                        <path d="M7 7h1M7 17h1"></path>
-                                                    </svg>
-                                                </span><span class="dn">IT &amp; Asset Management</span><span class="dd">Systems, access, assets and service requests</span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <path d="M2 6h11v10H2zM13 10h5l3 3v3h-8M6 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z">
-                                                        </path>
-                                                    </svg>
-                                                </span><span class="dn">Vendor Management</span><span class="dd">Vendor onboarding, contracts and performance</span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <path d="M12 3l9 5-9 5-9-5 9-5zM3 12.5l9 5 9-5"></path>
-                                                    </svg>
-                                                </span><span class="dn">Project Management</span><span class="dd">Projects, milestones and task tracking</span><span class="kv">
-                                                    <span>Open portal</span><span class="go">↗</span>
-                                                </span>
-                                            </a><a class="dept"
-                                                   href="https://erp.tsscindia.com/" target="_blank"
-                                                   rel="noopener noreferrer">
-                                                <span class="ic ico">
-                                                    <svg viewBox="0 0 24 24"
-                                                         width="20" height="20" fill="none" stroke="currentColor"
-                                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                                                         aria-hidden="true">
-                                                        <rect x="4" y="3" width="16" height="18" rx="1.5"></rect>
-                                                        <path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"></path>
-                                                    </svg>
-                                                </span><span class="dn">Administration</span><span class="dd">Office administration, facilities and circulars</span><span class="kv"><span>Open portal</span><span class="go">↗</span></span>
-                                            </a>
-                                        </div>
-                                    </section>
-                                </div>
+                                
                             </div>
                         </main>
                     </div>

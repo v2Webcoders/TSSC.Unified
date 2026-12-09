@@ -275,19 +275,7 @@ main#top {
     color: var(--muted)
 }
 
-.kc-d {
-    flex: none;
-    margin: -2px 0 0 auto;
-    display: inline-block;
-    padding: 3px 8px;
-    border: 1px solid #d5dbe5;
-    border-radius: 8px;
-    background: #f7f9fc;
-    font-size: 11px;
-    font-weight: 600;
-    color: #17263c;
-    white-space: nowrap;
-}
+
 
 /* clickable cards  25-11-26 */
 .wc-click {
@@ -508,6 +496,26 @@ main#top {
 
 
 
+/* Demo-only: muted preview, tabs and VH dropdown still usable */
+.ceo-kpi-section {
+    filter: grayscale(.5);
+    opacity: .9;
+}
 
+    .ceo-kpi-section .kc {
+        pointer-events: none; /* cards look inert */
+        user-select: none;
+    }
 
+    /*.ceo-kpi-section .ceo-preview-note::before {
+        content: "DEMO · NOT LIVE";
+        display: block;
+        font-weight: 700;
+        letter-spacing: .04em;
+        margin-bottom: 2px;
+    }*/
 
+    /* optional: stop the FY dropdown from hiding the section during the demo */
+    .ceo-kpi-section [data-fysel] {
+        pointer-events: none;
+    }
