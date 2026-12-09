@@ -1098,22 +1098,22 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                                 replacements);
                         //added in 01dec2026
                         // Send the same screening email to Sanjay
-                        //string sanjayResult =
-                        //    await _emailService.SendEmailAsync(
-                        //        "sanjaymehrotra@tsscindia.com",
-                        //        "Trainer Screening Scheduled - TSSC",
-                        //        templatePath,
-                        //        replacements);
+                        string sanjayResult =
+                            await _emailService.SendEmailAsync(
+                                "sanjaymehrotra@tsscindia.com",
+                                "Trainer Screening Scheduled - TSSC",
+                                templatePath,
+                                replacements);
 
-                        //if (!string.Equals(
-                        //        sanjayResult?.Trim(),
-                        //        "True",
-                        //        StringComparison.OrdinalIgnoreCase))
-                        //{
-                        //    _logger.LogError(
-                        //        "Screening email failed for Sanjay Mehrotra. Result: {Result}",
-                        //        sanjayResult);
-                        //}
+                        if (!string.Equals(
+                                sanjayResult?.Trim(),
+                                "True",
+                                StringComparison.OrdinalIgnoreCase))
+                        {
+                            _logger.LogError(
+                                "Screening email failed for Sanjay Mehrotra. Result: {Result}",
+                                sanjayResult);
+                        }
                         //added in 01dec2026
 
                         if (string.Equals(
@@ -2962,6 +2962,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
         }
 
 
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> RejectTrainerRegistration(int id, string remarks)
@@ -2994,15 +2995,9 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
             if (string.IsNullOrWhiteSpace(remarks))
             {
-                TempData["error"] = "Please enter rejection remarks.";
-                return RedirectToAction(nameof(RegistrationList));
-            }
-            if (string.IsNullOrWhiteSpace(remarks))
-            {
                 TempData["error"] = "Rejection remarks are mandatory.";
                 return RedirectToAction(nameof(RegistrationList));
             }
-
 
             trainer.EmployeeApprovalStatus = "Rejected";
             trainer.EmployeeRemarks = remarks.Trim();
@@ -3011,10 +3006,59 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
             await _context.SaveChangesAsync();
 
-            TempData["msg"] = "Trainer registration rejected. Trainer can edit and resubmit the form.";
+            // SEND REJECTION EMAIL TO TRAINER
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(trainer.Email))
+                {
+                    string templatePath = Path.Combine(
+                        _environment.WebRootPath,
+                        "EmailTemplates",
+                        "TrainerRegistrationRejected.html"
+                    );
+
+                    string baseUrl = $"{Request.Scheme}://{Request.Host}";
+
+                    var replacements = new Dictionary<string, string>
+            {
+                { "BaseUrl", baseUrl },
+                { "Name", trainer.CandidateName ?? "Trainer" },
+                { "RegistrationNo", trainer.RegistrationNo ?? "-" },
+                { "Remarks", System.Net.WebUtility.HtmlEncode(trainer.EmployeeRemarks) }
+            };
+
+                    string result = await _emailService.SendEmailAsync(
+                        trainer.Email,
+                        "Trainer Registration Rejected - Action Required | TSSC",
+                        templatePath,
+                        replacements
+                    );
+
+                    if (result != "True")
+                    {
+                        _logger.LogError(
+                            "Trainer rejection email failed for {Email}. Error: {Error}",
+                            trainer.Email,
+                            result
+                        );
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Unable to send rejection email to trainer {Email}",
+                    trainer.Email
+                );
+            }
+
+            TempData["msg"] =
+                "Trainer registration rejected. Trainer can edit and resubmit the form.";
 
             return RedirectToAction(nameof(RegistrationList));
         }
+
 
     }
 }
