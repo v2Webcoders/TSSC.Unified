@@ -27,6 +27,8 @@
 
     var monthName =
         firstDate.ToString("MMMM yyyy");
+
+        bool canManage = ViewBag.CanManage == true;
 }
 <style>
     .holiday-calendar {
@@ -231,7 +233,7 @@
                                         <span class="badge bg-success">
                                             Holiday
                                         </span>
-                                        @if (isHR)
+                                        @if (canManage)
                                         {
                                             <div class="mt-2">
 

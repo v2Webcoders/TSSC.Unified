@@ -1,17 +1,27 @@
 ﻿namespace TSSC.Unified.Services
 {
+    using Microsoft.AspNetCore.Identity;
     using Microsoft.EntityFrameworkCore;
     using Microsoft.Extensions.Caching.Memory;
     using QUIZAPP;
+    using QUIZAPP.Models;
+    using TSSC.Unified.Areas.HRMS.Controllers;
 
+    //public record MenuUser(
+    //    int EmployeeId,
+    //    bool IsHR,
+    //    bool IsManager,
+    //    bool IsFinanceEmployee,
+    //    bool IsFinanceHead,
+    //    bool IsCEO);
     public record MenuUser(
-        int EmployeeId,
-        bool IsHR,
-        bool IsManager,
-        bool IsFinanceEmployee,
-        bool IsFinanceHead,
-        bool IsCEO);
-
+    int EmployeeId,
+    bool IsHR,
+    bool IsManager,
+    bool IsFinanceEmployee,
+    bool IsFinanceHead,
+    bool IsCEO,
+    string? ApplicationUserId);
     public record MenuCounts(
     int AllRegularizations,
     int AllODRequests,
@@ -21,9 +31,9 @@
     int PendingApprovals,
     int ReimbursementRequests,
     int ManagerRegularizations,
-    int ManagerODRequests)
+    int ManagerODRequests, int tpPendingApprovals)
     {
-        public static readonly MenuCounts Empty = new(0, 0, 0, 0, 0, 0, 0, 0, 0);
+        public static readonly MenuCounts Empty = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
         // HR > Attendance Management (parent dot)
         public int AttendanceTotal => AllRegularizations + AllODRequests;
@@ -42,11 +52,13 @@
     {
         private readonly AppdbContext _db;
         private readonly IMemoryCache _cache;
+        UserManager<AppUser> _userManager;
 
-        public MenuCountService(AppdbContext db, IMemoryCache cache)
+        public MenuCountService(AppdbContext db, IMemoryCache cache, UserManager<AppUser> userManager)
         {
             _db = db;
             _cache = cache;
+            _userManager = userManager;
         }
 
         private static string Key(int id) => $"menucounts:{id}";
@@ -97,7 +109,7 @@
 
         // ---------- Reimbursement Requests (one stage per user, same priority as menu) ----------
         int reimb = await GetReimbursementCountAsync(u);
-
+        int tpPendingApprovals = await GetTPPendingApprovalCountAsync(u);
         return new MenuCounts(
             hrRegCount,        // 1 HR > All Regularizations
             hrOdCount,         // 2 HR > All OD Requests
@@ -105,34 +117,18 @@
             teamLeaveCount,    // 4 Team > Manage Leave Requests
             taskCount, approvals, reimb,
             teamRegCount,      // 8 Team > Regularization Requests (manager)
-            teamOdCount);      // 9 Team > OD Requests (manager)
+            teamOdCount, tpPendingApprovals);      // 9 Team > OD Requests (manager)
     })!;
+        
         private async Task<int> GetTaskCountAsync(MenuUser u)
         {
-                return await _db.Tasks
-                .AsNoTracking()
-                .CountAsync(t =>
-                    t.AssignedTo == u.EmployeeId &&
-                    t.IsActive &&
-                    t.Status == "Pending");
+            return await _db.Tasks
+            .AsNoTracking()
+            .CountAsync(t =>
+                t.AssignedTo == u.EmployeeId &&
+                t.IsActive &&
+                t.Status == "Pending");
         }
-        // private async Task<int> GetTaskCountAsync(MenuUser u)
-        // {
-        //     if (!(u.IsManager || u.IsHR || u.IsCEO || u.IsFinanceEmployee || u.IsFinanceHead))
-        //        return 0;
-
-        //     // ASSUMPTION: replace entity/columns with yours.
-        //     // Counts tasks I assigned that are Completed and waiting to be closed.
-        //     return await _db.Tasks
-        //.AsNoTracking()
-        //.CountAsync(t =>
-        //    t.AssignedTo == u.EmployeeId &&
-        //    t.IsActive &&
-        //    t.Status == "Pending");
-        //     //return await _db.Tasks.AsNoTracking()
-        //     //    .CountAsync(t => t.AssignedBy == u.EmployeeId && t.Status == "Completed");
-        // }
-
         private async Task<int> GetReimbursementCountAsync(MenuUser u)
         {
             var claims = _db.Reimbursement.AsNoTracking();   // REIMBURSEMENT
@@ -156,6 +152,90 @@
                     x.HRStatus == "HR Approved" &&
                     x.FinanceHeadStatus == "Finance Head Approved" && x.CEOStatus == "Pending");
             return 0;
+        }
+        private async Task<int> GetTPPendingApprovalCountAsync(MenuUser u)
+        {
+            if (string.IsNullOrWhiteSpace(u.ApplicationUserId))
+                return 0;
+
+            var appUser = await _userManager.FindByIdAsync(u.ApplicationUserId);
+            if (appUser == null)
+                return 0;
+
+            var userId = appUser.Id;
+            var roleNames = (await _userManager.GetRolesAsync(appUser)).ToList();
+
+            // Stages this user is an approver for (System stages like payment never count)
+            var assignedStages = await _db.TPWorkflowApprovers
+                .AsNoTracking()
+                .Where(a => a.IsActive &&
+                            a.ApproverType != "System" &&
+                            (
+                                (a.ApproverType == "Role" &&
+                                 a.RoleName != null &&
+                                 roleNames.Contains(a.RoleName))
+                                ||
+                                (a.ApproverType == "User" &&
+                                 a.ApplicationUserId == userId)
+                            ))
+                .Select(a => a.StageCode)
+                .Distinct()
+                .ToListAsync();
+
+            // Regional is granted by assignment, not by role
+            var regionalAssigned = await _db.TPRegistrations.AsNoTracking()
+                .AnyAsync(r => r.AssignedRegionalUserId == userId);
+
+            var otherStages = assignedStages.Where(s => s != "REGIONAL").ToList();
+            bool countRegional = regionalAssigned || assignedStages.Contains("REGIONAL");
+
+            if (otherStages.Count == 0 && !countRegional)
+                return 0;
+
+            var open = _db.TPRegistrations.AsNoTracking()
+                .Where(r => r.OverallApprovalStatus != "Approved" &&
+                            r.OverallApprovalStatus != "Rejected");
+
+            int count = 0;
+
+            if (otherStages.Contains("AFFILIATIONS_ASSIGN"))
+                count += await open.CountAsync(r => r.CurrentStage == "AFFILIATIONS_ASSIGN" &&
+                    (r.Affiliations_Status == null || r.Affiliations_Status == "Pending"));
+
+            if (countRegional)
+                count += await open.CountAsync(r => r.CurrentStage == "REGIONAL" &&
+                    r.AssignedRegionalUserId == userId &&
+                    (r.Regional_Head_Status == null || r.Regional_Head_Status == "Pending"));
+
+            if (otherStages.Contains("FINANCE"))
+                count += await open.CountAsync(r => r.CurrentStage == "FINANCE" &&
+                    (r.Finance_Status == null || r.Finance_Status == "Pending"));
+
+            if (otherStages.Contains("VERTICAL_HEAD"))
+                count += await open.CountAsync(r => r.CurrentStage == "VERTICAL_HEAD" &&
+                    (r.Vertical_Head_Status == null || r.Vertical_Head_Status == "Pending"));
+
+            if (otherStages.Contains("SENIOR_REVIEWER_1"))
+                count += await open.CountAsync(r => r.CurrentStage == "SENIOR_REVIEWER_1" &&
+                    (r.SeniorReviewer1_Status == null || r.SeniorReviewer1_Status == "Pending"));
+
+            if (otherStages.Contains("SENIOR_REVIEWER_2"))
+                count += await open.CountAsync(r => r.CurrentStage == "SENIOR_REVIEWER_2" &&
+                    (r.SeniorReviewer2_Status == null || r.SeniorReviewer2_Status == "Pending"));
+
+            if (otherStages.Contains("CEO"))
+                count += await open.CountAsync(r => r.CurrentStage == "CEO" &&
+                    (r.CEO_Status == null || r.CEO_Status == "Pending"));
+
+            if (otherStages.Contains("FINANCE_CERTIFICATE"))
+                count += await open.CountAsync(r => r.CurrentStage == "FINANCE_CERTIFICATE" &&
+                    (r.FinanceCertificate_Status == null || r.FinanceCertificate_Status == "Pending"));
+
+            if (otherStages.Contains("AFFILIATIONS_VERIFY"))
+                count += await open.CountAsync(r => r.CurrentStage == "AFFILIATIONS_VERIFY" &&
+                    (r.AffiliationsVerify_Status == null || r.AffiliationsVerify_Status == "Pending"));
+
+            return count;
         }
     }
 }

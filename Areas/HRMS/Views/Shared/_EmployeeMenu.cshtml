@@ -16,6 +16,20 @@
 	var roles = currentUser != null
 		? await UserManager.GetRolesAsync(currentUser)
 		: new List<string>();
+	var hasTPWorkflowAccess = currentUser != null &&
+Context.TPWorkflowApprovers.AsNoTracking().Any(x =>
+x.IsActive &&
+x.ApproverType != "System" &&
+(
+	(x.ApproverType == "User" && x.ApplicationUserId == currentUser.Id) ||
+	(x.ApproverType == "Role" && x.RoleName != null && roles.Contains(x.RoleName))
+));
+
+	if (!hasTPWorkflowAccess && currentUser != null)
+	{
+		hasTPWorkflowAccess = Context.TPRegistrations.AsNoTracking()
+			.Any(r => r.AssignedRegionalUserId == currentUser.Id);
+	}
 
 	var employee = currentUser != null
 		? Context.Employee.FirstOrDefault(
@@ -156,11 +170,10 @@
 		isCeoApprover;
 
 	}
-
 	var counts = employee != null
 	? await MenuCountService.GetAsync(new MenuUser(
 		employee.EmployeeId, isHR, isReportingManager,
-		isFinanceEmployee, isFinanceHead, isCEO))
+		isFinanceEmployee, isFinanceHead, isCEO, employee.ApplicationUserId))
 	: MenuCounts.Empty;
 
 	bool isvalidationEployee = currentUser != null
@@ -2004,10 +2017,7 @@ await Context.AdminProjects.AnyAsync(x =>
 
 	}
 
-	@if (roles.Contains("RegionalHead") ||
-			roles.Contains("VerticalHead") ||
-			roles.Contains("Finance") ||
-			roles.Contains("CEO"))
+	@if (hasTPWorkflowAccess)
 	{
 		<li class="nk-menu-heading">
 			<div class="nk-menu-heading-content">
@@ -2027,7 +2037,10 @@ await Context.AdminProjects.AnyAsync(x =>
 				<span class="nk-menu-text">
 					TP Registrations
 				</span>
-
+				@if (counts.tpPendingApprovals > 0)
+				{
+					<partial name="_MenuBadge" model="counts.tpPendingApprovals" />
+				}
 			</a>
 
 			<ul class="nk-menu-sub">
@@ -2043,7 +2056,10 @@ await Context.AdminProjects.AnyAsync(x =>
 						<span class="nk-menu-text">
 							Pending Approval
 						</span>
-
+						@if (counts.tpPendingApprovals > 0)
+						{
+							<partial name="_MenuBadge" model="counts.tpPendingApprovals" />
+						}
 					</a>
 				</li>
 
@@ -2078,9 +2094,9 @@ await Context.AdminProjects.AnyAsync(x =>
 				</li>
 
 			</ul>
-
 		</li>
 	}
+
 	<!-- MANAGER - REPORTING MANAGER ONLY -->
 	<!-- ===================================================== -->
 	@if (isReportingManager || showReimbursementApproverMenu || isFinanceEmployee || isHR || isFinanceHead || isCEO || hasAssignedGrievance || User.IsInRole("GrievanceTeam")) ;)

@@ -1,687 +1,737 @@
 ﻿@using TSSC.Unified.Models
 @model TPRegistration
-
+@using System.Threading.Tasks
+@using Microsoft.AspNetCore.Mvc.Rendering
+@using TSSC.Unified.Services
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 
 @{
-    Layout = "_Layout";
-    ViewData["Title"] = "TP Registration Details";
-    var userRole = ViewBag.UserRole as string;
+	Layout = "_Layout";
+	ViewData["Title"] = "TP Registration Details";
+	var userRole = ViewBag.UserRole as string;
+	var f = FeeCalc.From(Model.MembershipFee);
 }
 
 <div class="nk-block-head">
-    <div class="nk-block-between">
-        <div class="nk-block-head-content">
-            <h3 class="nk-block-title page-title">
-                TP Registration Details
-            </h3>
+	<div class="nk-block-between">
+		<div class="nk-block-head-content">
+			<h3 class="nk-block-title page-title">
+				TP Registration Details
+			</h3>
 
-            <div class="nk-block-des text-soft">
-                <p>
-                    Application ID: <strong>#@Model.Id</strong>
-                </p>
-            </div>
-        </div>
+			<div class="nk-block-des text-soft">
+				<p>
+					Application ID: <strong>#@Model.Id</strong>
+				</p>
+			</div>
+		</div>
 
-        <div class="nk-block-head-content">
-            <a asp-area="HRMS"
-               asp-controller="TPRegistration"
-               asp-action="Index"
-               asp-route-tab="pending"
-               class="btn btn-primary">
-                <em class="icon ni ni-arrow-left"></em>
-                <span>Back to Registrations</span>
-            </a>
-        </div>
-    </div>
+		<div class="nk-block-head-content">
+			<a asp-area="HRMS"
+			   asp-controller="TPRegistration"
+			   asp-action="Index"
+			   asp-route-tab="pending"
+			   class="btn btn-primary">
+				<em class="icon ni ni-arrow-left"></em>
+				<span>Back to Registrations</span>
+			</a>
+		</div>
+	</div>
 </div>
+<div class="card card-bordered mt-4">
+	<div class="card-inner">
+		<h5 class="title mb-4">Affiliation Details</h5>
 
+		<div class="row g-gs">
+			<div class="col-md-6">
+				<span class="sub-text">Membership Type</span>
+				<p><strong>@Model.MembershipType</strong></p>
+			</div>
+
+			<div class="col-md-6">
+				<span class="sub-text">Validity</span>
+				<p><strong>@(Model.MembershipDurationYears?.ToString() ?? "-") year(s)</strong></p>
+			</div>
+
+			<div class="col-md-6">
+				<span class="sub-text">Affiliation Fee</span>
+				<p>
+					<strong>
+						@(Model.MembershipFee.HasValue
+													? "₹" +f.Total.ToString("N2", new System.Globalization.CultureInfo("en-IN"))
+													: "-")
+					</strong>
+				</p>
+			</div>
+
+			<div class="col-md-6">
+				<span class="sub-text">Payment Status</span>
+				<p>
+					@if (Model.PaymentProcess_Status == "Approved")
+					{
+						<span class="badge bg-success">Paid &amp; Verified</span>
+					}
+					else if (Model.PayUStatus == "Success" || Model.PaymentProofStatus == "Pending")
+					{
+						<span class="badge bg-info">Paid, awaiting Finance</span>
+					}
+					else
+					{
+						<span class="badge bg-light text-dark">Not paid</span>
+					}
+				</p>
+			</div>
+
+			@if (Model.PayUStatus == "Success")
+			{
+				<div class="col-md-6">
+					<span class="sub-text">PayU Transaction ID</span>
+					<p><strong>@Model.PayUTransactionId</strong></p>
+				</div>
+				<div class="col-md-6">
+					<span class="sub-text">PayU Reference ID</span>
+					<p><strong>@Model.PayUReferenceId</strong></p>
+				</div>
+			}
+			else if (!string.IsNullOrWhiteSpace(Model.PaymentTransactionId))
+			{
+				<div class="col-md-6">
+					<span class="sub-text">Transaction ID / UTR</span>
+					<p><strong>@Model.PaymentTransactionId</strong></p>
+				</div>
+			}
+
+			@if (Model.InvoiceId != null && ViewBag.CanSeeInvoice == true)
+			{
+				<div class="col-md-6">
+					<span class="sub-text">Invoice</span>
+					<p>
+						<a asp-area="HRMS" asp-controller="TPRegistration" asp-action="DownloadInvoice"
+						   asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+							<em class="icon ni ni-file-text"></em> <span>Download Invoice</span>
+						</a>
+					</p>
+				</div>
+			}
+
+			@if (!string.IsNullOrEmpty(ViewBag.AssignedRegionalName as string))
+			{
+				<div class="col-md-6">
+					<span class="sub-text">Assigned Regional</span>
+					<p><strong>@ViewBag.AssignedRegionalName</strong></p>
+				</div>
+			}
+		</div>
+	</div>
+</div>
 <div class="card card-bordered">
-    <div class="card-inner">
-        <div class="row g-gs align-items-center">
-            <div class="col-md-8">
-                <h5 class="title mb-1">@Model.OrganizationName</h5>
-                <span class="text-soft">
-                    Submitted on @Model.CreatedOn.ToString("dd MMM yyyy, hh:mm tt")
-                </span>
-            </div>
+	<div class="card-inner">
+		<div class="row g-gs align-items-center">
+			<div class="col-md-8">
+				<h5 class="title mb-1">@Model.OrganizationName</h5>
+				<span class="text-soft">
+					Submitted on @Model.CreatedOn.ToString("dd MMM yyyy, hh:mm tt")
+				</span>
+			</div>
 
-            <div class="col-md-4 text-md-end">
-                @switch (Model.Status)
-                {
-                    case "Submitted":
-                        <span class="badge bg-warning">Submitted</span>
-                        break;
-                    case "Under Review":
-                        <span class="badge bg-info">Under Review</span>
-                        break;
-                    case "Approved":
-                        <span class="badge bg-success">Approved</span>
-                        break;
-                    case "Rejected":
-                        <span class="badge bg-danger">Rejected</span>
-                        break;
-                    default:
-                        <span class="badge bg-secondary">@Model.Status</span>
-                        break;
-                }
-            </div>
-        </div>
-    </div>
+			<div class="col-md-4 text-md-end">
+				@switch (Model.Status)
+				{
+					case "Submitted":
+						<span class="badge bg-warning">Submitted</span>
+						break;
+					case "Under Review":
+						<span class="badge bg-info">Under Review</span>
+						break;
+					case "Approved":
+						<span class="badge bg-success">Approved</span>
+						break;
+					case "Rejected":
+						<span class="badge bg-danger">Rejected</span>
+						break;
+					default:
+						<span class="badge bg-secondary">@Model.Status</span>
+						break;
+				}
+			</div>
+		</div>
+	</div>
 </div>
 
 <div class="card card-bordered mt-4">
-    <div class="card-inner">
-        <h5 class="title mb-4">Basic Details</h5>
+	<div class="card-inner">
+		<h5 class="title mb-4">Basic Details</h5>
 
-        <div class="row g-gs">
-            <div class="col-md-6">
-                <span class="sub-text">Organization Name</span>
-                <p><strong>@Model.OrganizationName</strong></p>
-            </div>
+		<div class="row g-gs">
+			<div class="col-md-6">
+				<span class="sub-text">Membership </span>
+				<p><strong>@Model.MembershipType</strong></p>
+			</div>
+			<div class="col-md-6">
+				<span class="sub-text">Organization Name</span>
+				<p><strong>@Model.OrganizationName</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">Type of Organization</span>
-                <p><strong>@Model.OrganizationType</strong></p>
-            </div>
+			<div class="col-md-6">
+				<span class="sub-text">Type of Organization</span>
+				<p><strong>@Model.OrganizationType</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">Registration Number</span>
-                <p><strong>@Model.RegistrationNumber</strong></p>
-            </div>
+			<div class="col-md-6">
+				<span class="sub-text">Registration Number</span>
+				<p><strong>@Model.RegistrationNumber</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">Date of Incorporation</span>
-                <p><strong>@Model.DateOfIncorporation?.ToString("dd MMM yyyy")</strong></p>
-            </div>
+			<div class="col-md-6">
+				<span class="sub-text">Date of Incorporation</span>
+				<p><strong>@Model.DateOfIncorporation?.ToString("dd MMM yyyy")</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">PAN Number</span>
-                <p><strong>@Model.PANNumber</strong></p>
-            </div>
+			<div class="col-md-6">
+				<span class="sub-text">PAN Number</span>
+				<p><strong>@Model.PANNumber</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">GST Number</span>
-                <p><strong>@(Model.GSTNumber ?? "Not provided")</strong></p>
-            </div>
-        </div>
-    </div>
+			<div class="col-md-6">
+				<span class="sub-text">GST Number</span>
+				<p><strong>@(Model.GSTNumber ?? "Not provided")</strong></p>
+			</div>
+		</div>
+	</div>
 </div>
 
 <div class="card card-bordered mt-4">
-    <div class="card-inner">
-        <h5 class="title mb-4">Organization Profile</h5>
+	<div class="card-inner">
+		<h5 class="title mb-4">Organization Profile</h5>
 
-        <div class="row g-gs">
-            <div class="col-md-6">
-                <span class="sub-text">Sector Experience</span>
-                <p><strong>@Model.SectorExperience</strong></p>
-            </div>
+		<div class="row g-gs">
+			<div class="col-md-6">
+				<span class="sub-text">Sector Experience</span>
+				<p><strong>@Model.SectorExperience</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">Years of Experience</span>
-                <p><strong>@Model.YearsOfExperience</strong></p>
-            </div>
+			<div class="col-md-6">
+				<span class="sub-text">Years of Experience</span>
+				<p><strong>@Model.YearsOfExperience</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">Training Centers</span>
-                <p><strong>@(Model.TrainingCentersCount?.ToString() ?? "Not provided")</strong></p>
-            </div>
+			<div class="col-md-6">
+				<span class="sub-text">Training Centers</span>
+				<p><strong>@(Model.TrainingCentersCount?.ToString() ?? "Not provided")</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">Trainers Available</span>
-                <p><strong>@Model.TrainersAvailableCount</strong></p>
-            </div>
+			<div class="col-md-6">
+				<span class="sub-text">Trainers Available</span>
+				<p><strong>@Model.TrainersAvailableCount</strong></p>
+			</div>
 
-            <div class="col-12">
-                <span class="sub-text">Previous Projects / Work Details</span>
-                <p><strong>@(Model.PreviousProjects ?? "Not provided")</strong></p>
-            </div>
-        </div>
-    </div>
+			<div class="col-12">
+				<span class="sub-text">Previous Projects / Work Details</span>
+				<p><strong>@(Model.PreviousProjects ?? "Not provided")</strong></p>
+			</div>
+		</div>
+	</div>
 </div>
 
 <div class="card card-bordered mt-4">
-    <div class="card-inner">
-        <h5 class="title mb-4">Contact Details</h5>
+	<div class="card-inner">
+		<h5 class="title mb-4">Contact Details</h5>
 
-        <div class="row g-gs">
-            <div class="col-md-6">
-                <span class="sub-text">Official Email ID</span>
-                <p><strong>@Model.Email</strong></p>
-            </div>
+		<div class="row g-gs">
+			<div class="col-md-6">
+				<span class="sub-text">Official Email ID</span>
+				<p><strong>@Model.Email</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">Mobile Number</span>
-                <p><strong>@Model.MobileNumber</strong></p>
-            </div>
+			<div class="col-md-6">
+				<span class="sub-text">Mobile Number</span>
+				<p><strong>@Model.MobileNumber</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">Alternate Contact Person</span>
-                <p><strong>@(Model.AlternateContactPerson ?? "Not provided")</strong></p>
-            </div>
+			<div class="col-md-6">
+				<span class="sub-text">Alternate Contact Person</span>
+				<p><strong>@(Model.AlternateContactPerson ?? "Not provided")</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">Location</span>
-                <p><strong>@Model.City, @Model.District, @Model.State - @Model.PinCode</strong></p>
-            </div>
+			<div class="col-md-6">
+				<span class="sub-text">Location</span>
+				<p><strong>@Model.City, @Model.District, @Model.State - @Model.PinCode</strong></p>
+			</div>
 
-            <div class="col-12">
-                <span class="sub-text">Registered Office Address</span>
-                <p><strong>@Model.RegisteredOfficeAddress</strong></p>
-            </div>
-        </div>
-    </div>
+			<div class="col-12">
+				<span class="sub-text">Registered Office Address</span>
+				<p><strong>@Model.RegisteredOfficeAddress</strong></p>
+			</div>
+		</div>
+	</div>
 </div>
 
 <div class="card card-bordered mt-4">
-    <div class="card-inner">
-        <h5 class="title mb-4">Financial Details</h5>
+	<div class="card-inner">
+		<h5 class="title mb-4">Financial Details</h5>
 
-        <div class="row g-gs">
-            <div class="col-md-6">
-                <span class="sub-text">Bank Name</span>
-                <p><strong>@Model.BankName</strong></p>
-            </div>
+		<div class="row g-gs">
+			<div class="col-md-6">
+				<span class="sub-text">Bank Name</span>
+				<p><strong>@Model.BankName</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">IFSC Code</span>
-                <p><strong>@Model.IFSCCode</strong></p>
-            </div>
+			<div class="col-md-6">
+				<span class="sub-text">IFSC Code</span>
+				<p><strong>@Model.IFSCCode</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">Bank Account Number</span>
-                <p><strong>@Model.BankAccountNumber</strong></p>
-            </div>
+			<div class="col-md-6">
+				<span class="sub-text">Bank Account Number</span>
+				<p><strong>@Model.BankAccountNumber</strong></p>
+			</div>
+			<div class="col-md-6">
+				<span class="sub-text">GST Available</span>
+				<p><strong>@(Model.IsGSTAvailable ? "Yes" : "No")</strong></p>
+			</div>
 
-            <div class="col-12">
-                <span class="sub-text">Annual Turnover (Last 3 Years)</span>
-                <p><strong>@Model.AnnualTurnoverLast3Years</strong></p>
-            </div>
-        </div>
-    </div>
+			@if (Model.IsGSTAvailable)
+			{
+				<div class="col-md-6">
+					<span class="sub-text">GST Number</span>
+					<p><strong>@Model.GSTNumber</strong></p>
+				</div>
+			}
+
+			@* <div class="col-12">
+				<span class="sub-text">Annual Turnover (Last 3 Years)</span>
+				<p><strong>@Model.AnnualTurnoverLast3Years</strong></p>
+			</div> *@
+			<div class="col-12">
+				<span class="sub-text">Annual Turnover (Last 3 Financial Years)</span>
+
+				<div class="table-responsive mt-2">
+					<table class="table table-bordered">
+						<thead>
+							<tr>
+								<th style="color: #1B2A4A !important;">Financial Year</th>
+								<th style="color: #1B2A4A !important;">Annual Turnover (₹)</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>@Model.AnnualTurnoverFY1</td>
+								<td>@Model.AnnualTurnoverYear1?.ToString("N2")</td>
+							</tr>
+							<tr>
+								<td>@Model.AnnualTurnoverFY2</td>
+								<td>@Model.AnnualTurnoverYear2?.ToString("N2")</td>
+							</tr>
+							<tr>
+								<td>@Model.AnnualTurnoverFY3</td>
+								<td>@Model.AnnualTurnoverYear3?.ToString("N2")</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+	</div>
 </div>
 
 <div class="card card-bordered mt-4">
-    <div class="card-inner">
-        <h5 class="title mb-4">Authorized Person Details</h5>
+	<div class="card-inner">
+		<h5 class="title mb-4">Authorized Person Details</h5>
 
-        <div class="row g-gs">
-            <div class="col-md-6">
-                <span class="sub-text">Authorized Signatory</span>
-                <p><strong>@Model.AuthorizedSignatoryName</strong></p>
-            </div>
+		<div class="row g-gs">
+			<div class="col-md-6">
+				<span class="sub-text">Authorized Signatory</span>
+				<p><strong>@Model.AuthorizedSignatoryName</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">Designation</span>
-                <p><strong>@Model.Designation</strong></p>
-            </div>
+			<div class="col-md-6">
+				<span class="sub-text">Designation</span>
+				<p><strong>@Model.Designation</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">Email ID</span>
-                <p><strong>@Model.AuthorizedPersonEmail</strong></p>
-            </div>
+			<div class="col-md-6">
+				<span class="sub-text">Email ID</span>
+				<p><strong>@Model.AuthorizedPersonEmail</strong></p>
+			</div>
 
-            <div class="col-md-6">
-                <span class="sub-text">Mobile Number</span>
-                <p><strong>@Model.AuthorizedPersonMobile</strong></p>
-            </div>
-        </div>
-    </div>
+			<div class="col-md-6">
+				<span class="sub-text">Mobile Number</span>
+				<p><strong>@Model.AuthorizedPersonMobile</strong></p>
+			</div>
+		</div>
+	</div>
 </div>
 
 <div class="card card-bordered mt-4">
-    <div class="card-inner">
-        <h5 class="title mb-4">Uploaded Documents</h5>
+	<div class="card-inner">
+		<h5 class="title mb-4">Uploaded Documents</h5>
 
-        @if (Model.Documents != null && Model.Documents.Any())
-        {
-            <div class="row g-gs">
-                @foreach (var document in Model.Documents)
-                {
-                    <div class="col-md-6">
-                        <div class="d-flex justify-content-between align-items-center border rounded p-3">
-                            <div>
-                                <strong>@document.DocumentType</strong>
-                                <br />
-                                <small class="text-soft">
-                                    Uploaded @document.UploadedOn.ToString("dd MMM yyyy")
-                                </small>
-                            </div>
+		@if (Model.Documents != null && Model.Documents.Any())
+		{
+			<div class="row g-gs">
+				@foreach (var document in Model.Documents)
+				{
+					<div class="col-md-6">
+						<div class="d-flex justify-content-between align-items-center border rounded p-3">
+							<div>
+								<strong>@document.DocumentType</strong>
+								<br />
+								<small class="text-soft">
+									Uploaded @document.UploadedOn.ToString("dd MMM yyyy")
+								</small>
+							</div>
 
-                            <a href="@Url.Content($"~/uploads/tp-registrations/{Model.Id}/{document.FileName}")"
-                               target="_blank"
-                               class="btn btn-sm btn-outline-primary">
-                                <em class="icon ni ni-eye"></em>
-                                View
-                            </a>
-                        </div>
-                    </div>
-                }
-            </div>
-        }
-        else
-        {
-            <p class="text-soft mb-0">No documents are available.</p>
-        }
-    </div>
+							<a href="@Url.Content($"~/uploads/tp-registrations/{Model.Id}/{document.FileName}")"
+							   target="_blank"
+							   class="btn btn-sm btn-outline-primary">
+								<em class="icon ni ni-eye"></em>
+								View
+							</a>
+						</div>
+					</div>
+				}
+			</div>
+		}
+		else
+		{
+			<p class="text-soft mb-0">No documents are available.</p>
+		}
+	</div>
 </div>
 
-<div class="card card-bordered mt-4">
-    <div class="card-inner">
 
-        <h5 class="title mb-3">
-            Regional Head Approval
-        </h5>
+@* ============================================================
+   APPROVAL WORKFLOW
+   CurrentStage is the source of truth for the active stage.
+   Approval buttons are hidden once a stage has been decided.
+   ============================================================ *@
 
-        @if (Model.Regional_Head_Status == "Approved")
-        {
-            <div class="alert alert-success mb-0">
-                <strong>Approved</strong>
-                <br />
-                @Model.Regional_Head_Remarks
+@{
+	var currentStage = Model.CurrentStage?.ToUpperInvariant();
+	bool canAct = ViewBag.CanAct == true;
 
-                <div class="mt-2 text-soft">
-                    Approved By:
-                    @Model.Regional_Head_ApprovedBy
-                    <br />
-                    Date:
-                    @Model.Regional_Head_Date?.ToString("dd MMM yyyy, hh:mm tt")
-                </div>
-            </div>
-        }
-        else if (Model.Regional_Head_Status == "Rejected")
-        {
-            <div class="alert alert-danger mb-0">
-                <strong>Rejected</strong>
-                <br />
-                @Model.Regional_Head_Remarks
+	// string Badge(string? status, string code) =>
+	// status == "Approved" ? $"<span class='badge bg-success'>{(code == "AFFILIATIONS_ASSIGN" ? "Assigned" : "Approved")}</span>" :
+	// status == "Rejected" ? "<span class='badge bg-danger'>Rejected</span>" :
+	// currentStage == code ? "<span class='badge bg-warning'>Action Required</span>" :
+	// "<span class='badge bg-light text-dark'>Pending</span>";
+	string Badge(string? status, string code) =>
+	status == "Approved" ? $"<span class='badge bg-success'>{(code == "AFFILIATIONS_ASSIGN" ? "Assigned" : "Approved")}</span>" :
+	status == "Rejected" ? "<span class='badge bg-danger'>Rejected</span>" :
+	status == "Returned" ? "<span class='badge bg-warning text-dark'>Returned to TP</span>" :
+	currentStage == code ? "<span class='badge bg-warning'>Action Required</span>" :
+	"<span class='badge bg-light text-dark'>Pending</span>";
 
-                <div class="mt-2 text-soft">
-                    Rejected By:
-                    @Model.Regional_Head_ApprovedBy
-                    <br />
-                    Date:
-                    @Model.Regional_Head_Date?.ToString("dd MMM yyyy, hh:mm tt")
-                </div>
-            </div>
-        }
-        else if (userRole == "RegionalHead")
-        {
-            <form asp-area="HRMS"
-                  asp-controller="TPRegistration"
-                  asp-action="Decide"
-                  method="post">
+	async Task StageCard(string title, string code, string? status, string? remarks,
+						string? by, DateTime? date, string approveText = "Approve")
+	{
+		<div class="border rounded p-3 mb-3">
+			<div class="d-flex justify-content-between align-items-center mb-2">
+				<strong>@title</strong>
+				@Html.Raw(Badge(status, code))
+			</div>
 
-                @Html.AntiForgeryToken()
+			@if (code == "FINANCE_CERTIFICATE" && status == "Returned")
+			{
+				<div class="alert alert-warning mt-2 mb-2">
+					<strong>Returned to TP.</strong> Waiting for the TP to pay again.
+					It will return to your Pending list once the TP pays.
+				</div>
+			}
 
-                <input type="hidden"
-                       name="id"
-                       value="@Model.Id" />
+			@if (status == "Approved" || status == "Rejected" || status == "Returned")
+			{
+				<div class="mt-2 text-soft">
+					@if (!string.IsNullOrWhiteSpace(remarks))
+					{
+						<div>@remarks</div>
+					}
+					<div class="mt-2">By: @by<br />Date: @date?.ToString("dd MMM yyyy, hh:mm tt")</div>
+				</div>
+			}
 
-                <div class="form-group">
-                    <label class="form-label">Remarks</label>
+			@if (currentStage == code && canAct && status != "Approved" && status != "Rejected")
+			{
+				<form method="post" class="mt-3"
+					  action="@Url.Action("Decide", "TPRegistration", new { area = "HRMS" })">
+					@Html.AntiForgeryToken()
+					<input type="hidden" name="id" value="@Model.Id" />
 
-                    <textarea name="remarks"
-                              class="form-control"
-                              rows="3"
-                              placeholder="Enter remarks"></textarea>
-                </div>
+					@if (code == "AFFILIATIONS_ASSIGN")
+					{
+						<div class="form-group mb-3">
+							<label class="form-label">Assign to Regional <span class="text-danger">*</span></label>
+							<select name="assignedRegionalUserId" id="assignedRegional" class="form-control">
+								<option value="">Select Regional user</option>
+								@foreach (var u in (ViewBag.RegionalUsers as List<SelectListItem>) ?? new List<SelectListItem>())
+								{
+									<option value="@u.Value">@u.Text</option>
+								}
+							</select>
+						</div>
+					}
 
-                <div class="mt-3">
+					@if (code == "FINANCE_CERTIFICATE")
+					{
+						<p class="small text-soft">
+							<strong>Approve</strong> confirms the payment and generates the invoice.
+							<strong>Return to TP</strong> sends it back for payment again (remarks required).
+						</p>
+					}
 
-                    <button type="submit"
-                            name="decision"
-                            value="Approved"
-                            class="btn btn-success"
-                            onclick="return confirm('Approve this TP registration?');">
-                        <em class="icon ni ni-check"></em>
-                        Approve
-                    </button>
+					<div class="form-group">
+						<label class="form-label">Remarks</label>
+						<textarea name="remarks" class="form-control" rows="3"></textarea>
+					</div>
 
-                    <button type="submit"
-                            name="decision"
-                            value="Rejected"
-                            class="btn btn-danger"
-                            onclick="return confirm('Reject this TP registration?');">
-                        <em class="icon ni ni-cross"></em>
-                        Reject
-                    </button>
+					<div class="mt-3">
+						<button type="submit" name="decision" value="Approved" class="btn btn-success"
+								onclick="@(code == "AFFILIATIONS_ASSIGN"
+								? "var s=document.getElementById('assignedRegional'); if(s && !s.value){ alert('Please select a Regional user.'); s.focus(); return false; } return confirm('Assign this registration to the selected Regional user?');"
+								: "return confirm('Confirm?');")">
+							@approveText
+						</button>
 
-                </div>
+						@if (code == "FINANCE_CERTIFICATE")
+						{
+							<button type="submit" name="decision" value="Rejected" class="btn btn-warning" formnovalidate
+									onclick="return confirm('Return this payment to the TP? They will be asked to pay again or resubmit proof.');">
+								Return to TP
+							</button>
+						}
+						else
+						{
+							<button type="submit" name="decision" value="Rejected" class="btn btn-danger" formnovalidate
+									onclick="return confirm('Reject this registration?');">
+								Reject
+							</button>
+						}
+					</div>
+				</form>
+			}
+		</div>
+	}
+}
 
-            </form>
-        }
-        else
-        {
-            <span class="badge bg-warning">
-                Pending
-            </span>
-        }
+<div id="approval-workflow" class="card card-bordered mt-4">
+	<div class="card-inner">
+		<div class="d-flex justify-content-between align-items-center mb-4">
+			<h5 class="title mb-0">Approval Workflow</h5>
+			<span class="badge bg-primary">@Model.CurrentStage</span>
+		</div>
 
-    </div>
+		@if (TempData["error"] != null)
+		{
+			<div class="alert alert-danger">@TempData["error"]</div>
+		}
+		@if (TempData["success"] != null)
+		{
+			<div class="alert alert-success">@TempData["success"]</div>
+		}
+
+		@{
+			await StageCard("1. Affiliations (Assign to Regional)", "AFFILIATIONS_ASSIGN", Model.Affiliations_Status, Model.Affiliations_Remarks, Model.Affiliations_ApprovedBy, Model.Affiliations_Date, "Assign to Regional");
+		}
+		@if (!string.IsNullOrEmpty(ViewBag.AssignedRegionalName as string))
+		{
+			<p class="small text-soft mt-n2 mb-3">Assigned Regional: <strong>@ViewBag.AssignedRegionalName</strong></p>
+		}
+		@{
+			StageCard("2. Regional", "REGIONAL", Model.Regional_Head_Status, Model.Regional_Head_Remarks, Model.Regional_Head_ApprovedBy, Model.Regional_Head_Date);
+		}
+		@{
+			StageCard("3. Finance Head (Mr. Surender Singh)", "FINANCE", Model.Finance_Status, Model.Finance_Remarks, Model.Finance_ApprovedBy, Model.Finance_Date);
+		}
+		@{
+			StageCard("4. Vertical Head (Mr. Gaurav Sharma)", "VERTICAL_HEAD", Model.Vertical_Head_Status, Model.Vertical_Head_Remarks, Model.Vertical_Head_ApprovedBy, Model.Vertical_Head_Date);
+		}
+		@{
+			StageCard("5. Senior Reviewer 1 (Mr. Sumit Munjal)", "SENIOR_REVIEWER_1", Model.SeniorReviewer1_Status, Model.SeniorReviewer1_Remarks, Model.SeniorReviewer1_ApprovedBy, Model.SeniorReviewer1_Date);
+		}
+		@{
+			StageCard("6. Senior Reviewer 2 (Mr. Praveen Sirohi)", "SENIOR_REVIEWER_2", Model.SeniorReviewer2_Status, Model.SeniorReviewer2_Remarks, Model.SeniorReviewer2_ApprovedBy, Model.SeniorReviewer2_Date);
+		}
+		@{
+			StageCard("7. CEO", "CEO", Model.CEO_Status, Model.CEO_Remarks, Model.CEO_ApprovedBy, Model.CEO_Date);
+		}
+
+
+		@* 8. Payment by TP: read-only *@
+		@{
+			var isOnlinePayment = string.Equals(
+			Model.PayUStatus, "Success",
+			StringComparison.OrdinalIgnoreCase);
+
+			var isOnlinePaymentInitiated =
+			!string.IsNullOrWhiteSpace(Model.PayUTransactionId);
+
+			var hasManualProof =
+			!string.IsNullOrWhiteSpace(Model.PaymentProofFileName);
+		}
+
+		<div class="border rounded p-3 mb-3">
+			<div class="d-flex justify-content-between align-items-center mb-2">
+				<strong>8. Payment (by TP)</strong>
+
+				@if (isOnlinePayment)
+				{
+					<span class="badge bg-success">Paid Online</span>
+				}
+				else if (hasManualProof && Model.PaymentProofStatus == "Pending")
+				{
+					<span class="badge bg-info">Proof Submitted</span>
+				}
+				else if (hasManualProof && Model.PaymentProofStatus == "Rejected")
+				{
+					<span class="badge bg-danger">Proof Rejected</span>
+				}
+				else if (isOnlinePaymentInitiated)
+				{
+					<span class="badge bg-warning">Online Payment @Model.PayUStatus</span>
+				}
+				else if (currentStage == "PAYMENT_PROCESS")
+				{
+					<span class="badge bg-warning">Awaiting TP Payment</span>
+				}
+				else if (Model.PaymentProcess_Status == "Approved")
+				{
+					<span class="badge bg-success">Paid &amp; Verified</span>
+				}
+				else if (Model.PaymentProcess_Status == "Submitted")
+				{
+					<span class="badge bg-info">Submitted</span>
+				}
+				else
+				{
+					<span class="badge bg-light text-dark">Pending</span>
+				}
+			</div>
+
+			@* ONLINE PAYMENT DETAILS *@
+			@if (isOnlinePayment || isOnlinePaymentInitiated)
+			{
+				<div class="bg-light rounded p-3">
+					<h6 class="mb-3">Online Payment Details (PayU)</h6>
+
+					<div class="row g-3">
+						<div class="col-md-6">
+							<div class="text-soft small">PayU Transaction ID</div>
+							<strong>@(Model.PayUTransactionId ?? "-")</strong>
+						</div>
+
+						<div class="col-md-6">
+							<div class="text-soft small">PayU Reference ID</div>
+							<strong>@(Model.PayUReferenceId ?? "-")</strong>
+						</div>
+						<div class="col-md-6">
+							<div class="text-soft small">PayU Reference ID</div>
+							<strong>₹@f.Total.ToString("N2", new System.Globalization.CultureInfo("en-IN"))</strong>
+						</div>
+						<div class="col-md-6">
+							<div class="text-soft small">Payment Status</div>
+							<strong>@(Model.PayUStatus ?? "-")</strong>
+						</div>
+
+						<div class="col-md-6">
+							<div class="text-soft small">Payment Date</div>
+							<strong>
+								@(Model.PaymentProcess_Date?.ToString("dd MMM yyyy, hh:mm tt") ?? "-")
+							</strong>
+						</div>
+					</div>
+
+					@if (!isOnlinePayment)
+					{
+						<div class="alert alert-warning mt-3 mb-0">
+							Online payment has not been confirmed yet.
+						</div>
+					}
+				</div>
+			}
+			@* MANUAL PAYMENT PROOF DETAILS *@
+			else if (hasManualProof)
+			{
+				<div class="bg-light rounded p-3">
+					<h6 class="mb-3">Manual Payment Details</h6>
+
+					<div class="row g-3">
+						<div class="col-md-6">
+							<div class="text-soft small">Transaction ID / UTR</div>
+							<strong>@(Model.PaymentTransactionId ?? "-")</strong>
+						</div>
+
+						<div class="col-md-6">
+							<div class="text-soft small">Submitted On</div>
+							<strong>
+								@(Model.PaymentProofSubmittedOn?.ToString("dd MMM yyyy, hh:mm tt") ?? "-")
+							</strong>
+						</div>
+
+						<div class="col-md-6">
+							<div class="text-soft small">Proof Status</div>
+							<span class="badge bg-secondary">
+								@(Model.PaymentProofStatus ?? "Pending")
+							</span>
+						</div>
+
+						<div class="col-md-6 d-flex align-items-end">
+							<a href="~/uploads/TPPaymentProofs/@Model.PaymentProofFileName"
+							   target="_blank"
+							   rel="noopener"
+							   class="btn btn-outline-primary btn-sm">
+								<em class="icon ni ni-eye me-1"></em>
+								View Uploaded Proof
+							</a>
+						</div>
+					</div>
+				</div>
+			}
+			else
+			{
+				<div class="alert alert-info mb-0">
+					The TP has not made a payment or uploaded payment proof yet.
+				</div>
+			}
+		</div>
+
+		@{
+			StageCard("9. Finance: Payment Confirmation (Ms. Richa)", "FINANCE_CERTIFICATE", Model.FinanceCertificate_Status, Model.FinanceCertificate_Remarks, Model.FinanceCertificate_ApprovedBy, Model.FinanceCertificate_Date, "Verify Payment & Generate Invoice");
+		}
+		@{
+			StageCard("10. Affiliations (Verify)", "AFFILIATIONS_VERIFY", Model.AffiliationsVerify_Status, Model.AffiliationsVerify_Remarks, Model.AffiliationsVerify_ApprovedBy, Model.AffiliationsVerify_Date, "Verify");
+		}
+		@{
+			StageCard("11. Certificate Issuance", "CERTIFICATE_ISSUANCE", Model.CertificateIssuance_Status, Model.CertificateIssuance_Remarks, Model.CertificateIssuance_ApprovedBy, Model.CertificateIssuance_Date, "Issue Certificate");
+		}
+	</div>
 </div>
 
-<div class="card card-bordered mt-4">
-    <div class="card-inner">
+@{
+	var toastMessage = (TempData["success"] ?? TempData["warning"] ?? TempData["error"]) as string;
+	var toastType = TempData["success"] != null ? "success"
+						: TempData["warning"] != null ? "warning" : "danger";
+}
 
-        <h5 class="title mb-3">
-            Vertical Head Approval
-        </h5>
+@if (!string.IsNullOrWhiteSpace(toastMessage))
+{
+	<div id="appToast" role="alert"
+		 style="position:fixed;top:20px;right:20px;z-index:99999;max-width:380px;
+                padding:14px 18px;border-radius:8px;color:#fff;
+                box-shadow:0 6px 20px rgba(0,0,0,.2);
+                background:@(toastType == "success" ? "#1ee0ac" : toastType == "warning" ? "#f4a62a" : "#e85347");">
+		<div style="font-weight:700;margin-bottom:2px;">
+			@(toastType == "success" ? "Success" : toastType == "warning" ? "Rejected" : "Error")
+		</div>
+		<div>@toastMessage</div>
+	</div>
 
-        @if (Model.Vertical_Head_Status == "Approved")
-        {
-            <div class="alert alert-success mb-0">
-                <strong>Approved</strong>
-                <br />
-
-                @Model.Vertical_Head_Remarks
-
-                <div class="mt-2 text-soft">
-                    Approved By:
-                    @Model.Vertical_Head_ApprovedBy
-                    <br />
-
-                    Date:
-                    @Model.Vertical_Head_Date?.ToString(
-                             "dd MMM yyyy, hh:mm tt")
-                </div>
-            </div>
-        }
-        else if (Model.Vertical_Head_Status == "Rejected")
-        {
-            <div class="alert alert-danger mb-0">
-                <strong>Rejected</strong>
-                <br />
-
-                @Model.Vertical_Head_Remarks
-
-                <div class="mt-2 text-soft">
-                    Rejected By:
-                    @Model.Vertical_Head_ApprovedBy
-                    <br />
-
-                    Date:
-                    @Model.Vertical_Head_Date?.ToString(
-                             "dd MMM yyyy, hh:mm tt")
-                </div>
-            </div>
-        }
-        else if (userRole == "VerticalHead"
-        && Model.Regional_Head_Status == "Approved")
-        {
-            <form asp-area="HRMS"
-                  asp-controller="TPRegistration"
-                  asp-action="Decide"
-                  method="post">
-
-                @Html.AntiForgeryToken()
-
-                <input type="hidden"
-                       name="id"
-                       value="@Model.Id" />
-
-                <div class="form-group">
-                    <label class="form-label">
-                        Remarks
-                    </label>
-
-                    <textarea name="remarks"
-                              class="form-control"
-                              rows="3"
-                              placeholder="Enter remarks"></textarea>
-                </div>
-
-                <div class="mt-3">
-
-                    <button type="submit"
-                            name="decision"
-                            value="Approved"
-                            class="btn btn-success"
-                            onclick="return confirm('Approve this TP registration?');">
-                        <em class="icon ni ni-check"></em>
-                        Approve
-                    </button>
-
-                    <button type="submit"
-                            name="decision"
-                            value="Rejected"
-                            class="btn btn-danger"
-                            onclick="return confirm('Reject this TP registration?');">
-                        <em class="icon ni ni-cross"></em>
-                        Reject
-                    </button>
-
-                </div>
-
-            </form>
-        }
-        else
-        {
-            <span class="badge bg-warning">
-                Pending
-            </span>
-        }
-
-    </div>
-</div>
-<div class="card card-bordered mt-4">
-    <div class="card-inner">
-
-        <h5 class="title mb-3">
-            Finance Approval
-        </h5>
-
-        @if (Model.Finance_Status == "Approved")
-        {
-            <div class="alert alert-success mb-0">
-                <strong>Approved</strong>
-                <br />
-                @Model.Finance_Remarks
-
-                <div class="mt-2 text-soft">
-                    Approved By:
-                    @Model.Finance_ApprovedBy
-                    <br />
-                    Date:
-                    @Model.Finance_Date?.ToString(
-                             "dd MMM yyyy, hh:mm tt")
-                </div>
-            </div>
-        }
-        else if (Model.Finance_Status == "Rejected")
-        {
-            <div class="alert alert-danger mb-0">
-                <strong>Rejected</strong>
-                <br />
-                @Model.Finance_Remarks
-
-                <div class="mt-2 text-soft">
-                    Rejected By:
-                    @Model.Finance_ApprovedBy
-                    <br />
-                    Date:
-                    @Model.Finance_Date?.ToString(
-                             "dd MMM yyyy, hh:mm tt")
-                </div>
-            </div>
-        }
-        else if (userRole == "Finance"
-        && Model.Vertical_Head_Status == "Approved")
-        {
-            <form asp-area="HRMS"
-                  asp-controller="TPRegistration"
-                  asp-action="Decide"
-                  method="post">
-
-                @Html.AntiForgeryToken()
-
-                <input type="hidden"
-                       name="id"
-                       value="@Model.Id" />
-
-                <div class="form-group">
-                    <label class="form-label">Remarks</label>
-
-                    <textarea name="remarks"
-                              class="form-control"
-                              rows="3"
-                              placeholder="Enter remarks"></textarea>
-                </div>
-
-                <div class="mt-3">
-
-                    <button type="submit"
-                            name="decision"
-                            value="Approved"
-                            class="btn btn-success">
-                        <em class="icon ni ni-check"></em>
-                        Approve
-                    </button>
-
-                    <button type="submit"
-                            name="decision"
-                            value="Rejected"
-                            class="btn btn-danger">
-                        <em class="icon ni ni-cross"></em>
-                        Reject
-                    </button>
-
-                </div>
-
-            </form>
-        }
-        else
-        {
-            <span class="badge bg-warning">
-                Pending
-            </span>
-        }
-
-    </div>
-</div>
-
-<div class="card card-bordered mt-4">
-    <div class="card-inner">
-
-        <h5 class="title mb-3">
-            CEO Approval
-        </h5>
-
-        @if (Model.CEO_Status == "Approved")
-        {
-            <div class="alert alert-success mb-0">
-
-                <strong>Approved</strong>
-
-                @if (!string.IsNullOrWhiteSpace(Model.CEO_Remarks))
-                {
-                    <br />
-                    @Model.CEO_Remarks
-                }
-
-                <div class="mt-2 text-soft">
-                    Approved By:
-                    @Model.CEO_ApprovedBy
-                    <br />
-
-                    Date:
-                    @Model.CEO_Date?.ToString(
-                             "dd MMM yyyy, hh:mm tt")
-                </div>
-
-            </div>
-        }
-        else if (Model.CEO_Status == "Rejected")
-        {
-            <div class="alert alert-danger mb-0">
-
-                <strong>Rejected</strong>
-
-                @if (!string.IsNullOrWhiteSpace(Model.CEO_Remarks))
-                {
-                    <br />
-                    @Model.CEO_Remarks
-                }
-
-                <div class="mt-2 text-soft">
-                    Rejected By:
-                    @Model.CEO_ApprovedBy
-                    <br />
-
-                    Date:
-                    @Model.CEO_Date?.ToString(
-                             "dd MMM yyyy, hh:mm tt")
-                </div>
-
-            </div>
-        }
-        else if (userRole == "CEO"
-        && Model.Finance_Status == "Approved")
-        {
-            <form asp-area="HRMS"
-                  asp-controller="TPRegistration"
-                  asp-action="Decide"
-                  method="post">
-
-                @Html.AntiForgeryToken()
-
-                <input type="hidden"
-                       name="id"
-                       value="@Model.Id" />
-
-                <div class="form-group">
-                    <label class="form-label">
-                        Remarks
-                    </label>
-
-                    <textarea name="remarks"
-                              class="form-control"
-                              rows="3"
-                              placeholder="Enter remarks, especially when rejecting the application."></textarea>
-                </div>
-
-                <div class="mt-3">
-
-                    <button type="submit"
-                            name="decision"
-                            value="Approved"
-                            class="btn btn-success"
-                            onclick="return confirm('Approve this TP registration?');">
-
-                        <em class="icon ni ni-check"></em>
-                        Approve
-
-                    </button>
-
-                    <button type="submit"
-                            name="decision"
-                            value="Rejected"
-                            class="btn btn-danger"
-                            onclick="return confirm('Reject this TP registration?');">
-
-                        <em class="icon ni ni-cross"></em>
-                        Reject
-
-                    </button>
-
-                </div>
-
-            </form>
-        }
-        else
-        {
-            <div class="d-flex align-items-center">
-                <span class="badge bg-warning">
-                    Pending
-                </span>
-
-                <span class="text-soft ms-2">
-                    Awaiting CEO approval
-                </span>
-            </div>
-        }
-
-    </div>
-</div>
+	<script>
+		setTimeout(function () {
+			var t = document.getElementById('appToast');
+			if (t) { t.style.transition = 'opacity .4s'; t.style.opacity = '0';
+					 setTimeout(function () { t.remove(); }, 400); }
+		}, 5000);
+		document.getElementById('appToast').addEventListener('click', function () { this.remove(); });
+	</script>
+}
 

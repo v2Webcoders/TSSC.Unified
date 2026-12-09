@@ -190,14 +190,209 @@ public static class InvoicePdfBuilder
     //    return ms.ToArray();
     //}
 
-    // Indian numbering: crore / lakh / thousand
+
+    public static byte[] Build(Invoice inv, TPRegistration reg, string? logoPath = null)
+    {
+        var inr = new System.Globalization.CultureInfo("en-IN");
+        var ist = TimeZoneInfo.ConvertTimeFromUtc(inv.GeneratedOn,
+            TimeZoneInfo.FindSystemTimeZoneById("India Standard Time")); // "Asia/Kolkata" on Linux
+
+        using var ms = new MemoryStream();
+        var pdf = new PdfDocument(new PdfWriter(ms));
+        var doc = new Document(pdf, PageSize.A4);
+        doc.SetMargins(40, 44, 36, 44);
+
+        var regular = PdfFontFactory.CreateFont(IoFonts.HELVETICA);
+        var bold = PdfFontFactory.CreateFont(IoFonts.HELVETICA_BOLD);
+        var italic = PdfFontFactory.CreateFont(IoFonts.HELVETICA_OBLIQUE);
+        doc.SetFont(regular).SetFontSize(10).SetFontColor(Ink);
+
+        string Amt(decimal v) => v.ToString("N2", inr);
+        Div Space(float h) => new Div().SetHeight(h).SetMargin(0).SetPadding(0);
+
+        Paragraph Label(string t) => new Paragraph(t.ToUpperInvariant())
+            .SetFont(bold).SetFontSize(7.5f).SetFontColor(Muted).SetMargin(0).SetMarginBottom(3);
+
+        // ---------- Header ----------
+        var header = new Table(UnitValue.CreatePercentArray(new float[] { 55, 45 })).UseAllAvailableWidth();
+
+        var brand = new Cell().SetBorder(Border.NO_BORDER).SetPadding(0);
+        if (!string.IsNullOrEmpty(logoPath) && File.Exists(logoPath))
+            brand.Add(new iText.Layout.Element.Image(ImageDataFactory.Create(logoPath)).SetHeight(34).SetMarginBottom(6));
+        brand.Add(new Paragraph("Telecom Sector Skill Council").SetFont(bold).SetFontSize(13).SetMargin(0));
+        brand.Add(new Paragraph("3rd Floor, Plot no. 126, Sector 44, Gurgaon - 122003, Haryana")
+            .SetFontSize(8).SetFontColor(Muted).SetMargin(0).SetMarginTop(2));
+        header.AddCell(brand);
+
+        var title = new Cell().SetBorder(Border.NO_BORDER).SetPadding(0).SetTextAlignment(TextAlignment.RIGHT);
+        title.Add(new Paragraph("PROFORMA INVOICE").SetFont(bold).SetFontSize(17).SetMargin(0));
+        title.Add(new Paragraph(inv.InvoiceNumber).SetFontSize(9).SetFontColor(Muted).SetMargin(0).SetMarginTop(3));
+        header.AddCell(title);
+        doc.Add(header);
+
+        // short accent bar + hairline
+        doc.Add(Space(10));
+        doc.Add(new Div().SetWidth(36).SetHeight(3).SetBackgroundColor(Accent).SetMargin(0));
+        doc.Add(new Div().SetHeight(0).SetBorderTop(new SolidBorder(Line, 0.75f)).SetMargin(0));
+        doc.Add(Space(18));
+
+        // ---------- Invoice to / details ----------
+        var info = new Table(UnitValue.CreatePercentArray(new float[] { 55, 45 })).UseAllAvailableWidth();
+
+        var billed = new Cell().SetBorder(Border.NO_BORDER).SetPadding(0).SetPaddingRight(20);
+        billed.Add(Label("Invoice to"));
+        billed.Add(new Paragraph(reg.OrganizationName).SetFont(bold).SetFontSize(11.5f).SetMargin(0).SetMarginBottom(2));
+        billed.Add(new Paragraph($"{reg.RegisteredOfficeAddress}, {reg.City}, {reg.District}, {reg.State} - {reg.PinCode}")
+            .SetFontSize(9).SetFontColor(Muted).SetMargin(0));
+        info.AddCell(billed);
+
+        var meta = new Cell().SetBorder(Border.NO_BORDER).SetPadding(0);
+        var metaTable = new Table(UnitValue.CreatePercentArray(new float[] { 42, 58 })).UseAllAvailableWidth();
+        void Meta(string l, string v)
+        {
+            metaTable.AddCell(new Cell().SetBorder(Border.NO_BORDER).SetPadding(0).SetPaddingBottom(4)
+                .Add(new Paragraph(l).SetFontSize(8.5f).SetFontColor(Muted).SetMargin(0)));
+            metaTable.AddCell(new Cell().SetBorder(Border.NO_BORDER).SetPadding(0).SetPaddingBottom(4)
+                .Add(new Paragraph(v).SetFont(bold).SetFontSize(9).SetMargin(0)));
+        }
+        Meta("Invoice date", ist.ToString("dd MMM yyyy"));
+        Meta("Application ID", $"#{reg.Id}");
+        if (!string.IsNullOrWhiteSpace(inv.PaymentTransactionId))
+            Meta("Payment ref", inv.PaymentTransactionId!);
+        meta.Add(metaTable);
+        info.AddCell(meta);
+        doc.Add(info);
+
+        doc.Add(Space(22));
+
+        // ---------- Items ----------
+        var items = new Table(UnitValue.CreatePercentArray(new float[] { 6, 54, 8, 16, 16 })).UseAllAvailableWidth();
+
+        Cell Head(string t, TextAlignment a) => new Cell()
+            .Add(new Paragraph(t.ToUpperInvariant()).SetFont(bold).SetFontSize(7.5f).SetFontColor(Muted)
+                .SetTextAlignment(a).SetMargin(0))
+            .SetBorder(Border.NO_BORDER).SetBorderBottom(new SolidBorder(Ink, 1f)).SetPadding(6).SetPaddingLeft(0);
+
+        items.AddHeaderCell(Head("#", TextAlignment.LEFT));
+        items.AddHeaderCell(Head("Particulars", TextAlignment.LEFT));
+        items.AddHeaderCell(Head("Qty", TextAlignment.CENTER));
+        items.AddHeaderCell(Head("Rate (Rs.)", TextAlignment.RIGHT));
+        items.AddHeaderCell(Head("Amount (Rs.)", TextAlignment.RIGHT));
+
+        Cell Body(string t, TextAlignment a, bool b = false) => new Cell()
+            .Add(new Paragraph(t).SetFont(b ? bold : regular).SetTextAlignment(a).SetMargin(0))
+            .SetBorder(Border.NO_BORDER).SetBorderBottom(new SolidBorder(Line, 0.75f)).SetPadding(9).SetPaddingLeft(0);
+
+        items.AddCell(Body("1", TextAlignment.LEFT));
+        var desc = Body($"{reg.MembershipType}", TextAlignment.LEFT, true);
+        desc.Add(new Paragraph($"Affiliation fee, validity {reg.MembershipDurationYears} year(s)")
+            .SetFontSize(8.5f).SetFontColor(Muted).SetMargin(0).SetMarginTop(2));
+        items.AddCell(desc);
+        items.AddCell(Body("1", TextAlignment.CENTER));
+        items.AddCell(Body(Amt(inv.BaseAmount), TextAlignment.RIGHT));
+        items.AddCell(Body(Amt(inv.BaseAmount), TextAlignment.RIGHT));
+        
+        doc.Add(items);
+        doc.Add(Space(14));
+        // ---------- Total ----------
+        var total = new Table(UnitValue.CreatePercentArray(new float[] { 55, 45 })).UseAllAvailableWidth();
+
+        var words = new Cell().SetBorder(Border.NO_BORDER).SetPadding(0).SetPaddingRight(20);
+        words.Add(Label("Amount in words"));
+        words.Add(new Paragraph(AmountInWords(inv.TotalAmount)).SetFont(bold).SetFontSize(9).SetMargin(0));
+        total.AddCell(words);
+
+        var totalCell = new Cell().SetBorder(Border.NO_BORDER).SetPadding(0).SetTextAlignment(TextAlignment.RIGHT);
+
+        totalCell.Add(new Paragraph("Taxable Amount: Rs. " + Amt(inv.BaseAmount))
+            .SetFont(regular).SetFontSize(9).SetMargin(0).SetMarginBottom(3));
+
+        totalCell.Add(new Paragraph("GST @ 18%: Rs. " + Amt(inv.GstAmount))
+            .SetFont(regular).SetFontSize(9).SetMargin(0).SetMarginBottom(3));
+
+        totalCell.Add(new Paragraph("TOTAL")
+            .SetFont(bold).SetFontSize(7.5f).SetFontColor(Accent).SetMargin(0).SetMarginTop(5));
+
+        totalCell.Add(new Paragraph("Rs. " + Amt(inv.TotalAmount))
+            .SetFont(bold).SetFontSize(18).SetMargin(0));
+
+        total.AddCell(totalCell);
+        doc.Add(total);
 
 
+
+        //doc.Add(Space(14));
+
+        //// ---------- Total ----------
+        //var total = new Table(UnitValue.CreatePercentArray(new float[] { 55, 45 })).UseAllAvailableWidth();
+
+        //var words = new Cell().SetBorder(Border.NO_BORDER).SetPadding(0).SetPaddingRight(20);
+        //words.Add(Label("Amount in words"));
+        //words.Add(new Paragraph(AmountInWords(inv.TotalAmount)).SetFont(bold).SetFontSize(9).SetMargin(0));
+        //total.AddCell(words);
+
+        //var totalCell = new Cell().SetBorder(Border.NO_BORDER).SetPadding(0).SetTextAlignment(TextAlignment.RIGHT);
+        //totalCell.Add(new Paragraph("TOTAL").SetFont(bold).SetFontSize(7.5f).SetFontColor(Accent).SetMargin(0));
+        //totalCell.Add(new Paragraph("Rs. " + Amt(inv.TotalAmount)).SetFont(bold).SetFontSize(18).SetMargin(0));
+        //total.AddCell(totalCell);
+        //doc.Add(total);
+
+        doc.Add(Space(22));
+
+        // ---------- Bank details ----------
+        var bank = new Table(UnitValue.CreatePercentArray(new float[] { 26, 74 })).UseAllAvailableWidth();
+        bank.AddCell(new Cell(1, 2).SetBackgroundColor(Panel).SetBorder(Border.NO_BORDER)
+            .SetPaddingTop(10).SetPaddingLeft(12).SetPaddingBottom(4)
+            .Add(Label("Please remit electronic payment to")));
+        void Bank(string l, string v)
+        {
+            bank.AddCell(new Cell().SetBackgroundColor(Panel).SetBorder(Border.NO_BORDER)
+                .SetPadding(0).SetPaddingLeft(12).SetPaddingBottom(3)
+                .Add(new Paragraph(l).SetFontSize(8.5f).SetFontColor(Muted).SetMargin(0)));
+            bank.AddCell(new Cell().SetBackgroundColor(Panel).SetBorder(Border.NO_BORDER)
+                .SetPadding(0).SetPaddingBottom(3)
+                .Add(new Paragraph(v).SetFont(bold).SetFontSize(9).SetMargin(0)));
+        }
+        Bank("Account name", "TELECOM SECTOR SKILL COUNCIL");
+        Bank("Bank name", "CANARA BANK");                      // TODO real bank
+        Bank("Account no.", "8657101101117");                       // TODO
+        Bank("IFSC code", "CNRB0008657");                         // TODO
+        Bank("Branch", "C-DOT Campus, Chhatarpur, Mehrauli, Delhi - 110031 ");
+        bank.AddCell(new Cell(1, 2).SetBackgroundColor(Panel).SetBorder(Border.NO_BORDER).SetHeight(6));
+        doc.Add(bank);
+
+        doc.Add(Space(14));
+
+        // ---------- PAN / GSTIN / declaration ----------
+        doc.Add(new Paragraph().SetMargin(0).SetMarginBottom(6)
+            .Add(new Text("PAN No: ").SetFontColor(Muted).SetFontSize(8.5f))
+            .Add(new Text("AADAT2942C").SetFont(bold).SetFontSize(8.5f))              // TODO
+            .Add(new Text("     GSTIN: ").SetFontColor(Muted).SetFontSize(8.5f))
+            .Add(new Text("06AADAT2942C1ZT").SetFont(bold).SetFontSize(8.5f)));          // TODO
+
+        doc.Add(new Paragraph(
+            "We declare that the above information is true and correct to the best of our knowledge. " +
+            "For and on behalf of the above-named company. " +
+            "Original invoice will be raised after completion of work.")
+            .SetFontSize(8).SetFontColor(Muted).SetMargin(0).SetMarginBottom(4));
+
+        doc.Add(new Paragraph("\u201CThis is computer generated invoice no signature required.\u201D")
+        .SetFont(italic).SetFontSize(8).SetFontColor(Muted).SetMargin(0));
+
+        // ---------- Footer ----------
+        doc.Add(Space(16));
+        doc.Add(new Div().SetHeight(0).SetBorderTop(new SolidBorder(Line, 0.75f)).SetMargin(0));
+        doc.Add(new Paragraph("Telecom Sector Skill Council  |  Tel.: +91-124-4148029  |  tssc@tsscindia.com  |  www.tsscindia.com")
+            .SetFontSize(8).SetFontColor(Muted).SetTextAlignment(TextAlignment.CENTER).SetMargin(0).SetMarginTop(8));
+
+        doc.Close();
+        return ms.ToArray();
+    }
 
     public static byte[] BuildTrainerInvoice(
-        TrainerInvoice inv,
-        TrainerRegistration trainer,
-        string? logoPath = null)
+      TrainerInvoice inv,
+      TrainerRegistration trainer,
+      string? logoPath = null)
     {
         var inr = new System.Globalization.CultureInfo("en-IN");
 
@@ -616,7 +811,7 @@ public static class InvoicePdfBuilder
 
         return ms.ToArray();
     }
-
+    // Indian numbering: crore / lakh / thousand
     static string AmountInWords(decimal amount)
     {
         long rupees = (long)Math.Floor(amount);

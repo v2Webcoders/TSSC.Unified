@@ -1,0 +1,41 @@
+﻿@using TSSC.Unified.ViewModel
+@model PayUCheckoutViewModel
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Redirecting to PayU</title>
+</head>
+<body>
+    <div style="text-align:center; margin-top:100px;">
+        <h3>Redirecting to secure payment gateway...</h3>
+        <p>Please wait. Do not refresh this page.</p>
+
+        <form id="payuForm"
+              action="@Model.PaymentUrl"
+              method="post">
+
+            @foreach (var item in Model.Parameters)
+            {
+                <input type="hidden"
+                       name="@item.Key"
+                       value="@item.Value" />
+            }
+
+            <button type="submit">
+                Continue to PayU
+            </button>
+        </form>
+    </div>
+
+    <script>
+        window.onload = function () {
+            document.getElementById("payuForm").submit();
+        };
+    </script>
+</body>
+</html>
