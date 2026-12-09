@@ -11,6 +11,7 @@ using iText.Commons.Internal.Runtime;
 using Microsoft.AspNetCore.Identity;
 using QUIZAPP.Models;
 using QUIZAPP.Services;
+using TSSC.Unified.Services;
 
 namespace TSSC.Unified.Areas.TP.Controllers
 {
@@ -24,6 +25,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _environment;
+        private readonly IExcelTemplateService _templateService;
+
 
         public BatchController(
             AppdbContext context,
@@ -31,7 +34,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
             UserManager<AppUser> userManager,
             RoleManager<IdentityRole> roleManager,
             IConfiguration configuration,
-            IWebHostEnvironment environment)
+            IWebHostEnvironment environment, IExcelTemplateService templateService)
         {
             _context = context;
             _emailService = emailService;
@@ -39,6 +42,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
             _roleManager = roleManager;
             _configuration = configuration;
             _environment = environment;
+            _templateService = templateService;
         }
 
         
@@ -1795,183 +1799,201 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
         // Download Paid or CSR candidate Excel sample
 
+        //[HttpGet]
+        //public IActionResult DownloadCandidateSample(string templateType = "Paid")
+        //{
+        //    if (string.IsNullOrWhiteSpace(templateType))
+        //        templateType = "Paid";
+
+        //    templateType = templateType.Trim();
+
+        //    string[] headers;
+        //    object[][] sampleData;
+
+        //    if (templateType.Equals("Paid", StringComparison.OrdinalIgnoreCase))
+        //    {
+        //        templateType = "Paid";
+
+        //        headers = new[]
+        //        {
+        //    "Candidate ID", "Program ID", "Batch ID", "Candidate Name",
+        //    "Mobile Number", "Email", "Gender", "Date of Birth",
+        //    "Qualification", "State", "District", "Course or Job Role",
+        //    "Enrollment Date", "Training Start Date", "Training End Date",
+        //    "Assessment Status", "Assessment Score", "Certification Status",
+        //    "Certificate Number", "Placement Status", "Employer Name",
+        //    "Placement Date", "Remarks"
+        //};
+
+        //        sampleData = new object[][]
+        //        {
+        //    new object[]
+        //    {
+        //        "CAND001", "PROG001", "BATCH001", "Amit Sharma",
+        //        "9000000001", "amit.example@example.com", "Male",
+        //        "15-05-2000", "Graduate", "Delhi", "New Delhi",
+        //        "Data Entry Operator", "01-09-2026", "01-09-2026",
+        //        "30-11-2026", "Completed", 85, "Certified",
+        //        "CERT001", "Placed", "ABC Technologies",
+        //        "15-12-2026", "Sample record"
+        //    },
+        //    new object[]
+        //    {
+        //        "CAND002", "PROG001", "BATCH001", "Priya Verma",
+        //        "9000000002", "priya.example@example.com", "Female",
+        //        "20-08-2001", "12th Pass", "Uttar Pradesh", "Noida",
+        //        "Office Assistant", "01-09-2026", "01-09-2026",
+        //        "30-11-2026", "Pending", 0, "Pending",
+        //        "", "Pending", "", "", "Sample record"
+        //    },
+        //    new object[]
+        //    {
+        //        "CAND003", "PROG001", "BATCH001", "Rahul Kumar",
+        //        "9000000003", "rahul.example@example.com", "Male",
+        //        "10-01-1999", "Diploma", "Haryana", "Gurugram",
+        //        "Computer Operator", "01-09-2026", "01-09-2026",
+        //        "30-11-2026", "Completed", 78, "Certified",
+        //        "CERT003", "Not Placed", "", "", "Sample record"
+        //    }
+        //        };
+        //    }
+        //    else if (templateType.Equals("CSR", StringComparison.OrdinalIgnoreCase))
+        //    {
+        //        templateType = "CSR";
+
+        //        headers = new[]
+        //        {
+        //    "Candidate ID*", "Program ID*", "Batch ID*", "Candidate Name*",
+        //    "Mobile Number*", "Email*", "Gender*", "Date of Birth*",
+        //    "Qualification*", "State*", "District*", "Job role*",
+        //    "Training Start Date*", "Training End Date*",
+        //    "Assessment Status*", "Certification Status*", "Placement Status*",
+        //    "Employer Name*", "Placement Date*",
+        //    "Consent or Record Reference*", "Remarks*"
+        //};
+
+        //        sampleData = new object[][]
+        //        {
+        //    new object[]
+        //    {
+        //        "CAND001", "PROG001", "BATCH001", "Amit Sharma",
+        //        "9000000001", "amit.example@example.com", "Male",
+        //        "15-05-2000", "Graduate", "Delhi", "New Delhi",
+        //        "Data Entry Operator", "01-09-2026", "30-11-2026",
+        //        "Completed", "Certified", "Placed",
+        //        "ABC Technologies", "15-12-2026",
+        //        "CONSENT-001", "Sample record"
+        //    },
+        //    new object[]
+        //    {
+        //        "CAND002", "PROG001", "BATCH001", "Priya Verma",
+        //        "9000000002", "priya.example@example.com", "Female",
+        //        "20-08-2001", "12th Pass", "Uttar Pradesh", "Noida",
+        //        "Office Assistant", "01-09-2026", "30-11-2026",
+        //        "Pending", "Pending", "Pending",
+        //        "N/A", "N/A", "CONSENT-002", "Sample record"
+        //    },
+        //    new object[]
+        //    {
+        //        "CAND003", "PROG001", "BATCH001", "Rahul Kumar",
+        //        "9000000003", "rahul.example@example.com", "Male",
+        //        "10-01-1999", "Diploma", "Haryana", "Gurugram",
+        //        "Computer Operator", "01-09-2026", "30-11-2026",
+        //        "Completed", "Certified", "Not Placed",
+        //        "N/A", "N/A", "CONSENT-003", "Sample record"
+        //    }
+        //        };
+        //    }
+        //    else
+        //    {
+        //        return BadRequest("Invalid template type. Select Paid or CSR.");
+        //    }
+
+        //    using var workbook = new XLWorkbook();
+        //    var worksheet = workbook.Worksheets.Add($"{templateType} Candidates");
+
+        //    // Add headers
+        //    for (int col = 0; col < headers.Length; col++)
+        //    {
+        //        worksheet.Cell(1, col + 1).Value = headers[col];
+        //    }
+
+        //    // Add sample records
+        //    for (int row = 0; row < sampleData.Length; row++)
+        //    {
+        //        for (int col = 0; col < sampleData[row].Length; col++)
+        //        {
+        //            worksheet.Cell(row + 2, col + 1).Value =
+        //                XLCellValue.FromObject(sampleData[row][col]);
+        //        }
+        //    }
+
+        //    // Format header row
+        //    var headerRange = worksheet.Range(1, 1, 1, headers.Length);
+
+        //    headerRange.Style.Font.Bold = true;
+        //    headerRange.Style.Font.FontColor = XLColor.White;
+        //    headerRange.Style.Fill.BackgroundColor = XLColor.FromHtml("#1B2A4A");
+        //    headerRange.Style.Alignment.Horizontal =
+        //        XLAlignmentHorizontalValues.Center;
+        //    headerRange.Style.Alignment.Vertical =
+        //        XLAlignmentVerticalValues.Center;
+        //    headerRange.Style.Alignment.WrapText = true;
+
+        //    worksheet.Row(1).Height = 32;
+
+        //    // Mark sample rows visually
+        //    var sampleRange = worksheet.Range(
+        //        2, 1, sampleData.Length + 1, headers.Length);
+
+        //    sampleRange.Style.Alignment.Vertical =
+        //        XLAlignmentVerticalValues.Center;
+
+        //    // Freeze headers and enable filtering
+        //    worksheet.SheetView.FreezeRows(1);
+        //    worksheet.Range(
+        //        1, 1, sampleData.Length + 1, headers.Length).SetAutoFilter();
+
+        //    // Adjust column widths
+        //    worksheet.Columns(1, headers.Length).AdjustToContents();
+
+        //    for (int i = 1; i <= headers.Length; i++)
+        //    {
+        //        if (worksheet.Column(i).Width > 28)
+        //            worksheet.Column(i).Width = 28;
+        //    }
+
+        //    using var stream = new MemoryStream();
+        //    workbook.SaveAs(stream);
+        //    stream.Position = 0;
+
+        //    return File(
+        //        stream.ToArray(),
+        //        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        //        $"{templateType}_Candidate_Sample.xlsx"
+        //    );
+        //}
+
+        // GET: /Batch/DownloadTemplate?templateType=CSR   (or Paid)
         [HttpGet]
-        public IActionResult DownloadCandidateSample(string templateType = "Paid")
+        public IActionResult DownloadTemplate(string templateType)
         {
-            if (string.IsNullOrWhiteSpace(templateType))
-                templateType = "Paid";
-
-            templateType = templateType.Trim();
-
-            string[] headers;
-            object[][] sampleData;
-
-            if (templateType.Equals("Paid", StringComparison.OrdinalIgnoreCase))
+            // Whitelist: only CSR or Paid are valid for the candidate templates
+            if (!string.Equals(templateType, BatchTemplateDefinitions.CsrType, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(templateType, BatchTemplateDefinitions.PaidType, StringComparison.OrdinalIgnoreCase))
             {
-                templateType = "Paid";
-
-                headers = new[]
-                {
-            "Candidate ID", "Program ID", "Batch ID", "Candidate Name",
-            "Mobile Number", "Email", "Gender", "Date of Birth",
-            "Qualification", "State", "District", "Course or Job Role",
-            "Enrollment Date", "Training Start Date", "Training End Date",
-            "Assessment Status", "Assessment Score", "Certification Status",
-            "Certificate Number", "Placement Status", "Employer Name",
-            "Placement Date", "Remarks"
-        };
-
-                sampleData = new object[][]
-                {
-            new object[]
-            {
-                "CAND001", "PROG001", "BATCH001", "Amit Sharma",
-                "9000000001", "amit.example@example.com", "Male",
-                "15-05-2000", "Graduate", "Delhi", "New Delhi",
-                "Data Entry Operator", "01-09-2026", "01-09-2026",
-                "30-11-2026", "Completed", 85, "Certified",
-                "CERT001", "Placed", "ABC Technologies",
-                "15-12-2026", "Sample record"
-            },
-            new object[]
-            {
-                "CAND002", "PROG001", "BATCH001", "Priya Verma",
-                "9000000002", "priya.example@example.com", "Female",
-                "20-08-2001", "12th Pass", "Uttar Pradesh", "Noida",
-                "Office Assistant", "01-09-2026", "01-09-2026",
-                "30-11-2026", "Pending", 0, "Pending",
-                "", "Pending", "", "", "Sample record"
-            },
-            new object[]
-            {
-                "CAND003", "PROG001", "BATCH001", "Rahul Kumar",
-                "9000000003", "rahul.example@example.com", "Male",
-                "10-01-1999", "Diploma", "Haryana", "Gurugram",
-                "Computer Operator", "01-09-2026", "01-09-2026",
-                "30-11-2026", "Completed", 78, "Certified",
-                "CERT003", "Not Placed", "", "", "Sample record"
-            }
-                };
-            }
-            else if (templateType.Equals("CSR", StringComparison.OrdinalIgnoreCase))
-            {
-                templateType = "CSR";
-
-                headers = new[]
-                {
-            "Candidate ID*", "Program ID*", "Batch ID*", "Candidate Name*",
-            "Mobile Number*", "Email*", "Gender*", "Date of Birth*",
-            "Qualification*", "State*", "District*", "Job role*",
-            "Training Start Date*", "Training End Date*",
-            "Assessment Status*", "Certification Status*", "Placement Status*",
-            "Employer Name*", "Placement Date*",
-            "Consent or Record Reference*", "Remarks*"
-        };
-
-                sampleData = new object[][]
-                {
-            new object[]
-            {
-                "CAND001", "PROG001", "BATCH001", "Amit Sharma",
-                "9000000001", "amit.example@example.com", "Male",
-                "15-05-2000", "Graduate", "Delhi", "New Delhi",
-                "Data Entry Operator", "01-09-2026", "30-11-2026",
-                "Completed", "Certified", "Placed",
-                "ABC Technologies", "15-12-2026",
-                "CONSENT-001", "Sample record"
-            },
-            new object[]
-            {
-                "CAND002", "PROG001", "BATCH001", "Priya Verma",
-                "9000000002", "priya.example@example.com", "Female",
-                "20-08-2001", "12th Pass", "Uttar Pradesh", "Noida",
-                "Office Assistant", "01-09-2026", "30-11-2026",
-                "Pending", "Pending", "Pending",
-                "N/A", "N/A", "CONSENT-002", "Sample record"
-            },
-            new object[]
-            {
-                "CAND003", "PROG001", "BATCH001", "Rahul Kumar",
-                "9000000003", "rahul.example@example.com", "Male",
-                "10-01-1999", "Diploma", "Haryana", "Gurugram",
-                "Computer Operator", "01-09-2026", "30-11-2026",
-                "Completed", "Certified", "Not Placed",
-                "N/A", "N/A", "CONSENT-003", "Sample record"
-            }
-                };
-            }
-            else
-            {
-                return BadRequest("Invalid template type. Select Paid or CSR.");
+                return BadRequest("Template type must be CSR or Paid.");
             }
 
-            using var workbook = new XLWorkbook();
-            var worksheet = workbook.Worksheets.Add($"{templateType} Candidates");
-
-            // Add headers
-            for (int col = 0; col < headers.Length; col++)
-            {
-                worksheet.Cell(1, col + 1).Value = headers[col];
-            }
-
-            // Add sample records
-            for (int row = 0; row < sampleData.Length; row++)
-            {
-                for (int col = 0; col < sampleData[row].Length; col++)
-                {
-                    worksheet.Cell(row + 2, col + 1).Value =
-                        XLCellValue.FromObject(sampleData[row][col]);
-                }
-            }
-
-            // Format header row
-            var headerRange = worksheet.Range(1, 1, 1, headers.Length);
-
-            headerRange.Style.Font.Bold = true;
-            headerRange.Style.Font.FontColor = XLColor.White;
-            headerRange.Style.Fill.BackgroundColor = XLColor.FromHtml("#1B2A4A");
-            headerRange.Style.Alignment.Horizontal =
-                XLAlignmentHorizontalValues.Center;
-            headerRange.Style.Alignment.Vertical =
-                XLAlignmentVerticalValues.Center;
-            headerRange.Style.Alignment.WrapText = true;
-
-            worksheet.Row(1).Height = 32;
-
-            // Mark sample rows visually
-            var sampleRange = worksheet.Range(
-                2, 1, sampleData.Length + 1, headers.Length);
-
-            sampleRange.Style.Alignment.Vertical =
-                XLAlignmentVerticalValues.Center;
-
-            // Freeze headers and enable filtering
-            worksheet.SheetView.FreezeRows(1);
-            worksheet.Range(
-                1, 1, sampleData.Length + 1, headers.Length).SetAutoFilter();
-
-            // Adjust column widths
-            worksheet.Columns(1, headers.Length).AdjustToContents();
-
-            for (int i = 1; i <= headers.Length; i++)
-            {
-                if (worksheet.Column(i).Width > 28)
-                    worksheet.Column(i).Width = 28;
-            }
-
-            using var stream = new MemoryStream();
-            workbook.SaveAs(stream);
-            stream.Position = 0;
+            var bytes = _templateService.GenerateBatchCandidateTemplate(templateType);
+            var fileName = _templateService.GetFileName(templateType);
 
             return File(
-                stream.ToArray(),
+                bytes,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                $"{templateType}_Candidate_Sample.xlsx"
-            );
+                fileName);
         }
 
-
-        
 
         [HttpGet]
         public async Task<IActionResult> Monitoring(int id)

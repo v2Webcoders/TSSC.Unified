@@ -55,9 +55,7 @@
                                                 <h5 class="title">Paid</h5>
 
                                                 <p class="text-soft">
-                                                    Create a Paid batch using
-                                                    the standard batch form and
-                                                    candidate Excel upload.
+                                                    Enter the batch details on the form and upload the candidate Excel.
                                                 </p>
 
                                                 <div class="custom-control custom-radio">
@@ -85,9 +83,8 @@
                                                 <h5 class="title">CSR</h5>
 
                                                 <p class="text-soft">
-                                                    Create a CSR batch using
-                                                    the standard form and CSR
-                                                    candidate Excel template.
+                                                    Enter the batch details on the form and upload the CSR candidate Excel.
+                                                    
                                                 </p>
 
                                                 <div class="custom-control custom-radio">
@@ -114,9 +111,8 @@
                                                 <h5 class="title">Government</h5>
 
                                                 <p class="text-soft">
-                                                    Create a Government batch
-                                                    by uploading the prescribed
-                                                    Government Excel file.
+                                                    Upload the Government batch Excel (one row per batch).
+                                                    Candidates are uploaded later, after the batch is approved.
                                                 </p>
 
                                                 <div class="custom-control custom-radio">
@@ -180,12 +176,11 @@
                 const cards =
                     document.querySelectorAll(".template-card");
 
-                const descriptions = {
-                    Paid: "Paid batches use the standard batch form and candidate Excel upload.",
-                    CSR: "CSR batches use the standard batch form and the CSR candidate Excel template.",
-                    Government: "Government batches are created by uploading the Government Excel file."
-                };
-
+                        const descriptions = {
+            Paid: "Batch details come from the form. The Excel contains candidate details only.",
+            CSR: "Batch details come from the form. The Excel contains candidate details and the consent or record reference.",
+            Government: "Each row of the Excel creates one batch. Candidate lists are uploaded later against an approved batch."
+        };
                 function updateSelection() {
                     const selected = document.querySelector(
                         'input[name="templateType"]:checked'

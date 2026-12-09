@@ -35,7 +35,7 @@ builder.Services.AddDbContext<AppdbContext>(options => options.UseSqlServer(conn
 builder.Services.AddSingleton<IFileProvider>(
                   new PhysicalFileProvider(Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"))
                   );
-
+builder.Services.AddScoped<IExcelTemplateService, ExcelTemplateService>();
 
 //builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
 //{

@@ -287,18 +287,14 @@
                                                 </div>
 
                                                 <div class="mt-3">
-                                                    <a id="sampleDownloadLink"
+                                                    <a id="downloadTemplate"
                                                        asp-area="TP"
                                                        asp-controller="Batch"
-                                                       asp-action="DownloadCandidateSample"
+                                                       asp-action="DownloadTemplate"
                                                        asp-route-templateType="@(isCSR ? "CSR" : "Paid")"
                                                        class="btn btn-outline-primary">
                                                         <em class="icon ni ni-download"></em>
-                                                        <span>
-                                                            Download
-                                                            @(isCSR ? "CSR" : "Paid")
-                                                            Excel Sample
-                                                        </span>
+                                                        <span>Download @(isCSR ? "CSR" : "Paid") Template</span>
                                                     </a>
                                                 </div>
 
@@ -306,17 +302,13 @@
                                                 <div id="paidInstructions"
                                                      class="alert alert-light mt-3"
                                                      style="display:@(isCSR ? "none" : "block");">
+                                                    <!-- Paid -->
                                                     <h6>Paid Excel Columns</h6>
                                                     <p class="mb-0">
-                                                        Candidate ID, Program ID, Batch ID,
-                                                        Candidate Name, Mobile Number, Email,
-                                                        Gender, Date of Birth, Qualification,
-                                                        State, District, Course or Job Role,
-                                                        Enrollment Date, Training Start Date,
-                                                        Training End Date, Assessment Status,
-                                                        Assessment Score, Certification Status,
-                                                        Certificate Number, Placement Status,
-                                                        Employer Name, Placement Date and Remarks.
+                                                        Required: Candidate ID, Program ID, Batch ID, Candidate Name, Mobile Number,
+                                                        Email, Gender, Date of Birth, Qualification, State, District, Assessment Status.
+                                                        Optional: Enrollment Date, Assessment Score, Certification Status,
+                                                        Certificate Number, Placement Status, Employer Name, Placement Date, Remarks.
                                                     </p>
                                                 </div>
 
@@ -324,17 +316,13 @@
                                                 <div id="csrInstructions"
                                                      class="alert alert-light mt-3"
                                                      style="display:@(isCSR ? "block" : "none");">
-                                                    <h6>CSR Excel Columns — All Required</h6>
+                                                    <!-- CSR -->
+                                                    <h6>CSR Excel Columns</h6>
                                                     <p class="mb-0">
-                                                        Candidate ID, Program ID, Batch ID,
-                                                        Candidate Name, Mobile Number, Email,
-                                                        Gender, Date of Birth, Qualification,
-                                                        State, District, Job Role,
-                                                        Training Start Date, Training End Date,
-                                                        Assessment Status, Certification Status,
-                                                        Placement Status, Employer Name,
-                                                        Placement Date, Consent or Record
-                                                        Reference and Remarks.
+                                                        Required: Candidate ID, Program ID, Batch ID, Candidate Name, Mobile Number,
+                                                        Email, Gender, Date of Birth, Qualification, State, District, Assessment Status.
+                                                        Optional: Certification Status, Placement Status, Employer Name, Placement Date,
+                                                        Consent or Record Reference, Remarks.
                                                     </p>
                                                 </div>
 
