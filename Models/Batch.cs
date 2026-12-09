@@ -133,6 +133,14 @@ namespace TSSC.Unified.Models
         [DataType(DataType.Date)]
         public DateTime? ActualAssessmentDate { get; set; }
 
+        [StringLength(450)]
+        public string? CreatedByUserId { get; set; }
+
+        public int? AssessmentAgencyRefId { get; set; }
+
+        [ForeignKey(nameof(AssessmentAgencyRefId))]
+        public AssessmentAgency? AssessmentAgencyRef { get; set; }
+
         // Candidate enrollments: used for Paid/CSR.
         // Government tracker imports should not create these records.
 
@@ -170,6 +178,9 @@ namespace TSSC.Unified.Models
         public string? District { get; set; }
 
         public DateTime CreatedOn { get; set; } = DateTime.UtcNow;
+
+        [StringLength(50)]
+        public string? SourceCandidateId { get; set; }
 
         public ICollection<BatchCandidate> Enrollments { get; set; }
             = new List<BatchCandidate>();

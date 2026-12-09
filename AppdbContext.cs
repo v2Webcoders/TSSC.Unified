@@ -113,6 +113,7 @@ namespace QUIZAPP
         public DbSet<MembershipFeePlan> MembershipFeePlans { get; set; }
         public DbSet<Invoice> Invoices { get; set; }
         public DbSet<TPEmailLog> TPEmailLogs { get; set; }
+        public DbSet<BatchUploadLog> BatchUploadLogs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

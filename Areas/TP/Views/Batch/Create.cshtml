@@ -1,4 +1,5 @@
-﻿@using TSSC.Unified.ViewModel
+﻿@using TSSC.Unified.Services
+@using TSSC.Unified.ViewModel
 @model BatchVM
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
@@ -261,7 +262,20 @@
                                                            id="CandidateFile"
                                                            accept=".xlsx"
                                                             />
-
+                                                    @if (ViewBag.ImportErrors is List<ImportError> importErrors && importErrors.Any())
+                                                    {
+                                                        <div class="table-responsive mt-3" style="max-height:320px;overflow:auto;">
+                                                            <table class="table table-sm table-bordered">
+                                                                <thead><tr><th>Row</th><th>Column</th><th>Problem</th></tr></thead>
+                                                                <tbody>
+                                                                    @foreach (var e in importErrors)
+                                                                    {
+                                                                        <tr><td>@e.Row</td><td>@e.Column</td><td>@e.Message</td></tr>
+                                                                    }
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    }
                                                     <span asp-validation-for="CandidateFile"
                                                           class="text-danger"></span>
 

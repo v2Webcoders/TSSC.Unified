@@ -26,7 +26,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _environment;
         private readonly IExcelTemplateService _templateService;
-
+        private readonly ICandidateImportService _importService;
 
         public BatchController(
             AppdbContext context,
@@ -34,7 +34,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
             UserManager<AppUser> userManager,
             RoleManager<IdentityRole> roleManager,
             IConfiguration configuration,
-            IWebHostEnvironment environment, IExcelTemplateService templateService)
+            IWebHostEnvironment environment, 
+            IExcelTemplateService templateService, ICandidateImportService importService)
         {
             _context = context;
             _emailService = emailService;
@@ -43,9 +44,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
             _configuration = configuration;
             _environment = environment;
             _templateService = templateService;
+            _importService = importService;
         }
-
-        
 
         // This assumes a numeric TPId claim is present after TP login.
         private int? GetCurrentTPId()
@@ -177,493 +177,158 @@ namespace TSSC.Unified.Areas.TP.Controllers
         public async Task<IActionResult> Create(BatchVM vm)
         {
             var tpId = GetCurrentTPId();
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!tpId.HasValue || string.IsNullOrEmpty(userId)) return Forbid();
 
-            if (!tpId.HasValue)
-                return Forbid();
-
-            // 1. Validate template type
+            // 1. Template type (whitelist)
             var templateType = vm.TemplateType?.Trim();
-
             if (string.IsNullOrWhiteSpace(templateType) ||
                 !(templateType.Equals("Paid", StringComparison.OrdinalIgnoreCase) ||
                   templateType.Equals("CSR", StringComparison.OrdinalIgnoreCase)))
-            {
-                ModelState.AddModelError(
-                    nameof(vm.TemplateType),
-                    "Select either the Paid or CSR template.");
-            }
+                ModelState.AddModelError(nameof(vm.TemplateType), "Select either the Paid or CSR template.");
             else
-            {
-                templateType = templateType.Equals(
-                    "CSR", StringComparison.OrdinalIgnoreCase) ? "CSR" : "Paid";
-            }
+                templateType = templateType.Equals("CSR", StringComparison.OrdinalIgnoreCase) ? "CSR" : "Paid";
 
-            // 2. Validate Batch ID
+            // 2. Batch ID (unique globally)
             var batchId = vm.BatchId?.Trim();
-
             if (string.IsNullOrWhiteSpace(batchId))
-            {
-                ModelState.AddModelError(
-                    nameof(vm.BatchId),
-                    "Batch ID is required.");
-            }
+                ModelState.AddModelError(nameof(vm.BatchId), "Batch ID is required.");
             else if (await _context.Batches.AnyAsync(x => x.BatchId == batchId))
-            {
-                ModelState.AddModelError(
-                    nameof(vm.BatchId),
-                    "This Batch ID already exists.");
-            }
+                ModelState.AddModelError(nameof(vm.BatchId), "This Batch ID already exists.");
 
-            // 3. Validate batch dates
+            // 3. Dates
             if (vm.EndDate.Date < vm.StartDate.Date)
-            {
-                ModelState.AddModelError(
-                    nameof(vm.EndDate),
-                    "End Date cannot be earlier than Start Date.");
-            }
+                ModelState.AddModelError(nameof(vm.EndDate), "End Date cannot be earlier than Start Date.");
 
-            // 4. Validate Excel file
-            var validExcelFile = false;
+            // 4. Masters (rules agreed: scheme active; job role approved + active; center approved + own + matching;
+            //    trainer active, own TP, matching job role)
+            if (!await _context.Scheme.AnyAsync(x => x.SchemeId == vm.SchemeId && x.IsActive))
+                ModelState.AddModelError(nameof(vm.SchemeId), "Select a valid active scheme.");
 
+            if (!await _context.Project.AnyAsync(x => x.Id == vm.ProjectId))
+                ModelState.AddModelError(nameof(vm.ProjectId), "Select a valid project.");
+
+            if (!await _context.JobRoles.AnyAsync(x =>
+                    x.Id == vm.JobRoleId && x.IsActive && x.Status == "Approved"))
+                ModelState.AddModelError(nameof(vm.JobRoleId), "Select a valid approved job role.");
+
+            if (!await _context.TrainingCenter.AnyAsync(x =>
+                    x.Id == vm.TrainingCenterId && x.Status == "Approved" && x.CreatedBy == userId &&
+                    x.SchemeId == vm.SchemeId && x.ProjectId == vm.ProjectId && x.JobRoleId == vm.JobRoleId))
+                ModelState.AddModelError(nameof(vm.TrainingCenterId),
+                    "Select one of your approved training centers for this scheme, project and job role.");
+
+            if (!await _context.TrainerRegistration.AnyAsync(x =>
+                    x.Id == vm.TrainerRegistrationId && x.TPId == tpId.Value &&
+                    x.IsActive && x.Status == "Active" && x.JobRoleId == vm.JobRoleId))
+                ModelState.AddModelError(nameof(vm.TrainerRegistrationId),
+                    "Select an active trainer registered under your account for this job role.");
+
+            // 5. File checks, then parse (no database writes yet)
+            CandidateParseResult? parse = null;
             if (vm.CandidateFile == null || vm.CandidateFile.Length == 0)
-            {
-                ModelState.AddModelError(
-                    nameof(vm.CandidateFile),
-                    "Please upload an Excel file containing candidates.");
-            }
-            else if (!string.Equals(
-                         Path.GetExtension(vm.CandidateFile.FileName),
-                         ".xlsx",
-                         StringComparison.OrdinalIgnoreCase))
-            {
-                ModelState.AddModelError(
-                    nameof(vm.CandidateFile),
-                    "Only .xlsx Excel files are supported.");
-            }
+                ModelState.AddModelError(nameof(vm.CandidateFile), "Please upload an Excel file containing candidates.");
+            else if (!string.Equals(Path.GetExtension(vm.CandidateFile.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
+                ModelState.AddModelError(nameof(vm.CandidateFile), "Only .xlsx Excel files are supported.");
             else if (vm.CandidateFile.Length > 5 * 1024 * 1024)
+                ModelState.AddModelError(nameof(vm.CandidateFile), "The Excel file cannot exceed 5 MB.");
+            else if (ModelState.IsValid)
             {
-                ModelState.AddModelError(
-                    nameof(vm.CandidateFile),
-                    "The Excel file cannot exceed 5 MB.");
-            }
-            else
-            {
-                validExcelFile = true;
-            }
-
-            // 5. Validate active Scheme
-            var schemeExists = await _context.Scheme.AnyAsync(x =>
-                x.SchemeId == vm.SchemeId && x.IsActive);
-
-            if (!schemeExists)
-            {
-                ModelState.AddModelError(
-                    nameof(vm.SchemeId),
-                    "Select a valid active scheme.");
-            }
-
-            // 6. Validate Project
-            var projectExists = await _context.Project.AnyAsync(x =>
-                x.Id == vm.ProjectId);
-
-            if (!projectExists)
-            {
-                ModelState.AddModelError(
-                    nameof(vm.ProjectId),
-                    "Select a valid project.");
-            }
-
-            // 7. Validate active Job Role
-            var jobRoleExists = await _context.JobRoles.AnyAsync(x =>
-                x.Id == vm.JobRoleId && x.IsActive);
-
-            if (!jobRoleExists)
-            {
-                ModelState.AddModelError(
-                    nameof(vm.JobRoleId),
-                    "Select a valid active job role.");
-            }
-
-            // 8. Validate Training Center
-            var centerExists = await _context.TrainingCenter.AnyAsync(x =>
-                x.Id == vm.TrainingCenterId);
-
-            if (!centerExists)
-            {
-                ModelState.AddModelError(
-                    nameof(vm.TrainingCenterId),
-                    "Select a valid training center.");
-            }
-
-            // 9. Validate Trainer belongs to current TP
-            var trainerExists = await _context.TrainerRegistration.AnyAsync(x =>
-                x.Id == vm.TrainerRegistrationId &&
-                x.TPId == tpId.Value &&
-                x.IsActive);
-
-            if (!trainerExists)
-            {
-                ModelState.AddModelError(
-                    nameof(vm.TrainerRegistrationId),
-                    "Select an active trainer registered under your TP account.");
-            }
-
-            // 10. Read and validate candidates
-            List<CandidateExcelRow> importedCandidates = new();
-
-            if (validExcelFile && vm.CandidateFile != null)
-            {
-                try
+                parse = _importService.Parse(vm.CandidateFile, templateType!, batchId!);
+                if (!parse.Success)
                 {
-                    importedCandidates =
-                        await ReadCandidatesAsync(vm.CandidateFile);
-
-                    if (importedCandidates.Count == 0)
-                    {
-                        ModelState.AddModelError(
-                            nameof(vm.CandidateFile),
-                            "No valid candidates were found in the Excel file.");
-                    }
-
-                    foreach (var candidate in importedCandidates)
-                    {
-                        if (string.IsNullOrWhiteSpace(candidate.CandidateName))
-                        {
-                            ModelState.AddModelError(
-                                nameof(vm.CandidateFile),
-                                "A candidate name is missing in the uploaded Excel file.");
-                            break;
-                        }
-
-                        if (!candidate.DOB.HasValue ||
-                            candidate.DOB.Value.Date >= DateTime.Today)
-                        {
-                            ModelState.AddModelError(
-                                nameof(vm.CandidateFile),
-                                $"Date of birth is missing or invalid for candidate '{candidate.CandidateName}'.");
-                            break;
-                        }
-
-                        if (string.IsNullOrWhiteSpace(candidate.MobileNumber))
-                        {
-                            ModelState.AddModelError(
-                                nameof(vm.CandidateFile),
-                                $"Mobile number is missing for candidate '{candidate.CandidateName}'.");
-                            break;
-                        }
-
-                        if (string.IsNullOrWhiteSpace(candidate.Email) ||
-                            !new System.ComponentModel.DataAnnotations.EmailAddressAttribute()
-                                .IsValid(candidate.Email.Trim()))
-                        {
-                            ModelState.AddModelError(
-                                nameof(vm.CandidateFile),
-                                $"A valid email address is required for candidate '{candidate.CandidateName}'.");
-                            break;
-                        }
-                    }
-                }
-                catch (InvalidDataException ex)
-                {
-                    ModelState.AddModelError(
-                        nameof(vm.CandidateFile), ex.Message);
-                }
-                catch (Exception)
-                {
-                    ModelState.AddModelError(
-                        nameof(vm.CandidateFile),
-                        "The Excel file could not be read. Please check its format.");
+                    ViewBag.ImportErrors = parse.Errors;
+                    ModelState.AddModelError(nameof(vm.CandidateFile),
+                        $"The Excel file has {parse.Errors.Count} error(s). Nothing was saved. See the list below.");
+                    await LogUploadAsync(null, templateType!, vm.CandidateFile.FileName, userId,
+                        0, 0, parse.Errors.Count, "Failed", parse.Errors);
                 }
             }
 
-            // Reload dropdowns when validation fails
             if (!ModelState.IsValid)
             {
                 await LoadDropdownsAsync(vm);
                 return View(vm);
             }
 
-            // 11. Create batch and enroll candidates transactionally
-            await using var transaction =
-                await _context.Database.BeginTransactionAsync();
-
+            // 6. One transaction: batch + candidates
+            await using var tx = await _context.Database.BeginTransactionAsync();
             try
             {
                 var now = DateTime.UtcNow;
-
                 var batch = new Batch
                 {
                     BatchId = batchId!,
+                    TemplateType = templateType!,                       // was missing before
                     SchemeId = vm.SchemeId,
                     ProjectId = vm.ProjectId,
                     TrainingCenterId = vm.TrainingCenterId,
                     JobRoleId = vm.JobRoleId,
                     TrainerRegistrationId = vm.TrainerRegistrationId,
+                    TPId = tpId.Value,
                     StartDate = vm.StartDate.Date,
                     EndDate = vm.EndDate.Date,
-                    TPId = tpId.Value,
-                    Status = "Pending",
+                    Status = "Approved",                                // auto-approved for now
+                    ApprovedOn = now,
+                    ApprovedByUserId = null,
+                    ApprovalRemarks = "Auto-approved",
+                    CreatedByUserId = userId,
                     CreatedOn = now
                 };
-
                 _context.Batches.Add(batch);
                 await _context.SaveChangesAsync();
 
-                int newCandidates = 0;
-                int reusedCandidates = 0;
-                int enrollments = 0;
-
-                foreach (var candidateRow in importedCandidates)
+                var save = await _importService.SaveAsync(batch, templateType!, parse!.Rows, removeMissing: false);
+                if (save.Errors.Count > 0)
                 {
-                    // 12. Common required fields for both templates
-                    var requiredFields = new List<(string Field, string? Value)>
-            {
-                ("Candidate Name", candidateRow.CandidateName),
-                ("Mobile Number", candidateRow.MobileNumber),
-                ("Email", candidateRow.Email)
-            };
-
-                    // 13. CSR-specific required fields
-                    if (templateType == "CSR")
-                    {
-                        requiredFields.AddRange(new[]
-                        {
-                    ("Candidate ID", candidateRow.CandidateId),
-                    ("Program ID", candidateRow.ProgramId),
-                    ("Batch ID", candidateRow.BatchId),
-                    ("Gender", candidateRow.Gender),
-                    ("Qualification", candidateRow.Qualification),
-                    ("State", candidateRow.State),
-                    ("District", candidateRow.District),
-                    ("Job Role", candidateRow.CourseOrJobRole)
-                });
-
-                        if (!candidateRow.TrainingStartDate.HasValue)
-                        {
-                            throw new InvalidDataException(
-                                $"Training Start Date is required for '{candidateRow.CandidateName}'.");
-                        }
-
-                        if (!candidateRow.TrainingEndDate.HasValue)
-                        {
-                            throw new InvalidDataException(
-                                $"Training End Date is required for '{candidateRow.CandidateName}'.");
-                        }
-                    }
-
-                    // 14. Validate required fields
-                    foreach (var field in requiredFields)
-                    {
-                        if (string.IsNullOrWhiteSpace(field.Value))
-                        {
-                            throw new InvalidDataException(
-                                $"{field.Field} is required for candidate '{candidateRow.CandidateName}'.");
-                        }
-                    }
-
-                    // 15. Validate CSR Batch ID against newly created batch
-                    if (templateType == "CSR" &&
-                        !string.Equals(
-                            candidateRow.BatchId?.Trim(),
-                            batch.BatchId,
-                            StringComparison.OrdinalIgnoreCase))
-                    {
-                        throw new InvalidDataException(
-                            $"Batch ID mismatch for candidate '{candidateRow.CandidateName}'.");
-                    }
-
-                    // 16. Validate DOB for both templates
-                    if (!candidateRow.DOB.HasValue ||
-                        candidateRow.DOB.Value.Date >= DateTime.Today)
-                    {
-                        throw new InvalidDataException(
-                            $"A valid date of birth is required for '{candidateRow.CandidateName}'.");
-                    }
-
-                    // 17. Validate training dates
-                    if (candidateRow.TrainingStartDate.HasValue &&
-                        candidateRow.TrainingEndDate.HasValue &&
-                        candidateRow.TrainingEndDate.Value.Date <
-                        candidateRow.TrainingStartDate.Value.Date)
-                    {
-                        throw new InvalidDataException(
-                            $"Training End Date cannot be earlier than Training Start Date for '{candidateRow.CandidateName}'.");
-                    }
-
-                    // 18. Normalize email and mobile
-                    var email = candidateRow.Email!.Trim().ToLowerInvariant();
-                    var mobile = candidateRow.MobileNumber!.Trim();
-
-                    // Find existing candidate by email
-                    var candidateByEmail = await _context.Candidates
-                        .FirstOrDefaultAsync(x =>
-                            x.Email != null &&
-                            x.Email.ToLower() == email);
-
-                    // Find existing candidate by mobile
-                    var candidateByMobile = await _context.Candidates
-                        .FirstOrDefaultAsync(x => x.MobileNumber == mobile);
-
-                    Candidate? existingCandidate = null;
-
-                    if (candidateByEmail != null && candidateByMobile != null)
-                    {
-                        if (candidateByEmail.Id != candidateByMobile.Id)
-                        {
-                            throw new InvalidDataException(
-                                $"Email and mobile number belong to different candidates: {email}.");
-                        }
-
-                        existingCandidate = candidateByEmail;
-                    }
-                    else if (candidateByEmail != null || candidateByMobile != null)
-                    {
-                        var matchedCandidate = candidateByEmail ?? candidateByMobile;
-
-                        if (!string.Equals(
-                                matchedCandidate!.Email?.Trim(),
-                                email,
-                                StringComparison.OrdinalIgnoreCase) ||
-                            !string.Equals(
-                                matchedCandidate.MobileNumber?.Trim(),
-                                mobile,
-                                StringComparison.Ordinal))
-                        {
-                            throw new InvalidDataException(
-                                $"Email/mobile combination does not match an existing candidate: {email}.");
-                        }
-
-                        existingCandidate = matchedCandidate;
-                    }
-
-                    Candidate candidate;
-
-                    // 19. Reuse or create candidate
-                    if (existingCandidate != null)
-                    {
-                        candidate = existingCandidate;
-                        reusedCandidates++;
-                    }
-                    else
-                    {
-                        candidate = new Candidate
-                        {
-                            CandidateName = candidateRow.CandidateName.Trim(),
-                            DOB = candidateRow.DOB.Value,
-                            MobileNumber = mobile,
-                            Email = email,
-                            Gender = candidateRow.Gender?.Trim(),
-                            Qualification = candidateRow.Qualification?.Trim(),
-                            State = candidateRow.State?.Trim(),
-                            District = candidateRow.District?.Trim(),
-                            CreatedOn = now
-                        };
-
-                        _context.Candidates.Add(candidate);
-                        await _context.SaveChangesAsync();
-
-                        newCandidates++;
-                    }
-
-                    // 20. Find existing enrollment
-                    var enrollment = await _context.BatchCandidates
-                        .FirstOrDefaultAsync(x =>
-                            x.BatchRecordId == batch.Id &&
-                            x.CandidateId == candidate.Id);
-
-                    if (enrollment == null)
-                    {
-                        enrollment = new BatchCandidate
-                        {
-                            BatchRecordId = batch.Id,
-                            CandidateId = candidate.Id,
-                            EnrollmentDate = candidateRow.EnrollmentDate ?? now,
-                            Status = "Enrolled",
-                            CreatedOn = now
-                        };
-
-                        _context.BatchCandidates.Add(enrollment);
-                        enrollments++;
-                    }
-                    // If enrollment exists, preserve Status and CreatedOn.
-
-                    // 21. Assign candidate and training fields
-                    enrollment.SourceCandidateId =
-                        candidateRow.CandidateId?.Trim();
-
-                    enrollment.ProgramId =
-                        candidateRow.ProgramId?.Trim();
-
-                    if (candidateRow.EnrollmentDate.HasValue)
-                    {
-                        enrollment.EnrollmentDate =
-                            candidateRow.EnrollmentDate.Value;
-                    }
-
-                    enrollment.CourseOrJobRole =
-                        candidateRow.CourseOrJobRole?.Trim();
-
-                    enrollment.TrainingStartDate =
-                        candidateRow.TrainingStartDate;
-
-                    enrollment.TrainingEndDate =
-                        candidateRow.TrainingEndDate;
-
-                    // 22. Assessment fields - NULL for both Paid and CSR
-                    enrollment.AssessmentStatus = null;
-                    enrollment.AssessmentScore = null;
-
-                    // 23. Certification fields - NULL for both Paid and CSR
-                    enrollment.CertificationStatus = null;
-                    enrollment.CertificateNumber = null;
-
-                    // 24. Placement fields - NULL for both Paid and CSR
-                    enrollment.PlacementStatus = null;
-                    enrollment.EmployerName = null;
-                    enrollment.PlacementDate = null;
-
-                    // 25. Additional fields - NULL for both Paid and CSR
-                    enrollment.ConsentOrRecordReference = null;
-                    enrollment.Remarks = null;
+                    await tx.RollbackAsync();
+                    _context.ChangeTracker.Clear();
+                    ViewBag.ImportErrors = save.Errors;
+                    ModelState.AddModelError(nameof(vm.CandidateFile),
+                        $"The Excel file has {save.Errors.Count} error(s). Nothing was saved. See the list below.");
+                    await LogUploadAsync(null, templateType!, vm.CandidateFile!.FileName, userId,
+                        parse.Rows.Count, 0, save.Errors.Count, "Failed", save.Errors);
+                    await LoadDropdownsAsync(vm);
+                    return View(vm);
                 }
 
-                // 26. Save enrollments and commit
-                await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
+                await LogUploadAsync(batch.Id, templateType!, vm.CandidateFile!.FileName, userId,
+                    parse.Rows.Count, parse.Rows.Count, 0, "Success", null);
+                await tx.CommitAsync();
 
                 TempData["SuccessMessage"] =
-                    $"{templateType} batch {batch.BatchId} created successfully. " +
-                    $"Candidates processed: {importedCandidates.Count}; " +
-                    $"new candidates: {newCandidates}; " +
-                    $"existing candidates reused: {reusedCandidates}; " +
-                    $"enrollments created: {enrollments}.";
-
+                    $"{templateType} batch {batch.BatchId} created. Candidates: {parse.Rows.Count} " +
+                    $"(new {save.NewCandidates}, existing {save.ReusedCandidates}).";
                 return RedirectToAction(nameof(Index));
-            }
-            catch (InvalidDataException ex)
-            {
-                await transaction.RollbackAsync();
-                _context.ChangeTracker.Clear();
-
-                ModelState.AddModelError(
-                    nameof(vm.CandidateFile), ex.Message);
-
-                await LoadDropdownsAsync(vm);
-                return View(vm);
             }
             catch (Exception)
             {
-                await transaction.RollbackAsync();
+                await tx.RollbackAsync();
                 _context.ChangeTracker.Clear();
-
-                ModelState.AddModelError(
-                    string.Empty,
-                    "The batch could not be created due to a processing error. " +
-                    "Please check the uploaded data and try again.");
-
+                ModelState.AddModelError(string.Empty,
+                    "The batch could not be created due to a processing error. Please try again.");
                 await LoadDropdownsAsync(vm);
                 return View(vm);
             }
+        }
+
+        private async Task LogUploadAsync(int? batchRecordId, string templateType, string fileName, string userId,
+            int total, int success, int failed, string status, IEnumerable<ImportError>? errors)
+        {
+            _context.BatchUploadLogs.Add(new BatchUploadLog
+            {
+                BatchRecordId = batchRecordId,
+                TemplateType = templateType,
+                FileName = Path.GetFileName(fileName),
+                UploadedByUserId = userId,
+                TotalRows = total,
+                SuccessRows = success,
+                FailedRows = failed,
+                Status = status,
+                ErrorReport = errors == null ? null :
+                    string.Join(Environment.NewLine, errors.Select(e => $"Row {e.Row} | {e.Column} | {e.Message}"))
+            });
+            await _context.SaveChangesAsync();
         }
 
 
@@ -1134,26 +799,40 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
 
         [HttpGet]
-        public async Task<IActionResult> GetCenters(
-        int schemeId,
-        int projectId,
-        int jobRoleId)
+        public async Task<IActionResult> GetCenters(int schemeId, int projectId, int jobRoleId)
         {
-            if (schemeId <= 0 || projectId <= 0 || jobRoleId <= 0)
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (schemeId <= 0 || projectId <= 0 || jobRoleId <= 0 || string.IsNullOrEmpty(userId))
                 return Json(new List<object>());
 
-            var centers = await _context.TrainingCenter
-                .AsNoTracking()
+            var centers = await _context.TrainingCenter.AsNoTracking()
+                .Where(x => x.SchemeId == schemeId && x.ProjectId == projectId &&
+                            x.JobRoleId == jobRoleId && x.Status == "Approved" && x.CreatedBy == userId)
                 .OrderBy(x => x.TrainingCenterName)
                 .Select(x => new
                 {
                     value = x.Id,
-                    text = x.TrainingCenterName +
-                           " (" + x.TrainingCenterCode + ")"
-                })
-                .ToListAsync();
+                    text = x.TrainingCenterCode != null
+                        ? x.TrainingCenterName + " (" + x.TrainingCenterCode + ")"
+                        : x.TrainingCenterName
+                }).ToListAsync();
 
             return Json(centers);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetTrainers(int jobRoleId)
+        {
+            var tpId = GetCurrentTPId();
+            if (!tpId.HasValue || jobRoleId <= 0) return Json(new List<object>());
+
+            var trainers = await _context.TrainerRegistration.AsNoTracking()
+                .Where(x => x.TPId == tpId.Value && x.JobRoleId == jobRoleId &&
+                            x.IsActive && x.Status == "Active")
+                .OrderBy(x => x.CandidateName)
+                .Select(x => new { value = x.Id, text = x.CandidateName }).ToListAsync();
+
+            return Json(trainers);
         }
 
         [HttpGet]
