@@ -12,6 +12,8 @@
         ?? new Dictionary<int, TSSC.Unified.Models.ScreeningSchedule>();
     bool isReportingManager =
 ViewBag.IsReportingManager is bool value && value;
+    var jobRoleNames = ViewBag.JobRoleNames as Dictionary<int, string>
+                          ?? new Dictionary<int, string>();
 }
 
 <div class="nk-block-head nk-block-head-sm">
@@ -202,10 +204,15 @@ ViewBag.IsReportingManager is bool value && value;
 
 
                                 <!-- Job Role -->
-                                <td>
+                               @*  <td>
                                     @item.JobRoleId
-                                </td>
-
+                                </td> *@
+                        <td>
+                            @(item.JobRoleId.HasValue &&
+                                                        jobRoleNames.ContainsKey(item.JobRoleId.Value)
+                                                        ? jobRoleNames[item.JobRoleId.Value]
+                                                        : "N/A")
+                        </td>
 
                                 <!-- Email -->
                                 <td>
@@ -227,7 +234,58 @@ ViewBag.IsReportingManager is bool value && value;
 
                                 <!-- ACTIONS -->
                                 <td>
+                                    @* ----------------- added in 09dec2026 ----------------------- *@
+                            @if (string.Equals(item.EmployeeApprovalStatus, "Pending",
+                                                        StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <form asp-area="HRMS"
+                                              asp-controller="Trainer"
+                                              asp-action="ApproveTrainerRegistration"
+                                              method="post"
+                                              class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
 
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-success"
+                                                    title="Approve"
+                                                    onclick="return confirm('Are you sure you want to approve this registration?');">
+                                                <em class="icon ni ni-check-circle"></em>
+                                            </button>
+                                        </form>
+
+                                        <form asp-area="HRMS"
+                                              asp-controller="Trainer"
+                                              asp-action="RejectTrainerRegistration"
+                                              method="post"
+                                              class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    title="Reject"
+                                                    onclick="return validateRejection(this.form);">
+                                                <em class="icon ni ni-cross-circle"></em>
+                                            </button>
+
+                                            <input type="text"
+                                                   name="remarks"
+                                                   class="form-control form-control-sm d-inline-block"
+                                                   style="width:150px;"
+                                                   placeholder="Enter remarks"
+                                                   required />
+                                        </form>
+                                    }
+                                    else if (item.EmployeeApprovalStatus == "Approved")
+                                    {
+                                        <span class="badge bg-success">Approved</span>
+                                    }
+                                    else if (item.EmployeeApprovalStatus == "Rejected")
+                                    {
+                                        <span class="badge bg-danger" title="@item.EmployeeRemarks">Rejected</span>
+                                    }
+                                    @* ----------------- added in 09dec2026 ----------------------- *@
                                     @{
                                         latestScreenings.TryGetValue(
                                         item.Id,
@@ -250,11 +308,12 @@ ViewBag.IsReportingManager is bool value && value;
                                         </a>
 
 
-                                        @if (screening == null ||
+                                        @if (item.EmployeeApprovalStatus == "Approved" &&
+                                                                        (screening == null ||
                                                                         string.Equals(
                                                                         screening.Status,
                                                                         "Cancelled",
-                                                                        StringComparison.OrdinalIgnoreCase))
+                                                                        StringComparison.OrdinalIgnoreCase)))
                                         {
                                             <!-- SCHEDULE SCREENING -->
                                             <a asp-area="HRMS"
@@ -269,7 +328,7 @@ ViewBag.IsReportingManager is bool value && value;
                                             </a>
                                         }
                                         else if (string.Equals(
-                                        screening.Status,
+                                        screening?.Status,
                                         "Scheduled",
                                         StringComparison.OrdinalIgnoreCase))
                                         {
@@ -322,36 +381,32 @@ ViewBag.IsReportingManager is bool value && value;
                                                 }
                                             }
                                         }
-                                        else
+                                        else if (string.Equals(
+                                        screening?.Status,
+                                        "Success",
+                                        StringComparison.OrdinalIgnoreCase))
                                         {
-                                            <!-- RESULT COMPLETED -->
-                                            @if (screening.Status == "Success")
-                                            {
-                                                <span class="btn btn-sm btn-outline-success disabled"
-                                                      title="Screening Result: Success">
-
-                                                    <em class="icon ni ni-check-circle"></em>
-
-                                                </span>
-                                            }
-                                            else if (screening.Status == "Rejected")
-                                            {
-                                                <span class="btn btn-sm btn-outline-danger disabled"
-                                                      title="Screening Result: Rejected">
-
-                                                    <em class="icon ni ni-cross-circle"></em>
-
-                                                </span>
-                                            }
-                                            else
-                                            {
-                                                <span class="btn btn-sm btn-outline-warning disabled"
-                                                      title="Screening Result: @screening.Status">
-
-                                                    <em class="icon ni ni-alert-circle"></em>
-
-                                                </span>
-                                            }
+                                            <span class="btn btn-sm btn-outline-success disabled"
+                                                  title="Screening Result: Success">
+                                                <em class="icon ni ni-check-circle"></em>
+                                            </span>
+                                        }
+                                        else if (string.Equals(
+                                        screening?.Status,
+                                        "Rejected",
+                                        StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <span class="btn btn-sm btn-outline-danger disabled"
+                                                  title="Screening Result: Rejected">
+                                                <em class="icon ni ni-cross-circle"></em>
+                                            </span>
+                                        }
+                                        else if (screening != null)
+                                        {
+                                            <span class="btn btn-sm btn-outline-warning disabled"
+                                                  title="Screening Result: @(screening.Status ?? "Unknown")">
+                                                <em class="icon ni ni-alert-circle"></em>
+                                            </span>
                                         }
 
                                     </div>
@@ -606,5 +661,17 @@ ViewBag.IsReportingManager is bool value && value;
         } else {
             console.error('Bootstrap Modal JavaScript is not loaded.');
         }
+    }
+</script>
+<script>
+    function validateRejection(form) {
+        var remarks = form.querySelector('[name="remarks"]').value.trim();
+
+        if (remarks === "") {
+            alert("Rejection remarks are mandatory.");
+            return false;
+        }
+
+        return confirm("Are you sure you want to reject this registration?");
     }
 </script>

@@ -1,0 +1,198 @@
+﻿@model IEnumerable<TSSC.Unified.Models.TrainerRegistration>
+
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Add More Trainers";
+    int serial = 1;
+}
+
+<div class="nk-block-head nk-block-head-sm">
+    <div class="nk-block-head-content">
+        <h3 class="nk-block-title page-title">
+            Add More Trainers
+        </h3>
+    </div>
+</div>
+
+<div class="card card-bordered">
+    <div class="card-inner">
+
+        <div class="row g-3">
+
+            <div class="col-md-6">
+                <label class="form-label">Batch Code</label>
+                <input type="text"
+                       class="form-control"
+                       value="@ViewBag.BatchCode"
+                       readonly />
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Job Role</label>
+                <input type="text"
+                       class="form-control"
+                       value="@ViewBag.JobRoleTitle"
+                       readonly />
+            </div>
+
+            <div class="col-12 mt-4">
+                <h5 class="mb-1">Select Additional Trainers</h5>
+                <hr class="mt-2 mb-3" />
+            </div>
+
+        </div>
+
+        <form asp-action="AddMoreBatchTrainers"
+              asp-controller="Trainer"
+              asp-area="HRMS"
+              method="post">
+
+            @Html.AntiForgeryToken()
+
+            <input type="hidden"
+                   name="batchId"
+                   value="@ViewBag.BatchId" />
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+
+                <h6 class="mb-0">Available Trainers</h6>
+
+                <span id="selectedTrainerCount"
+                      class="badge bg-primary">
+                    0 Selected
+                </span>
+
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered table-hover">
+
+                    <thead>
+                        <tr>
+                            <th>
+                                <input type="checkbox"
+                                       id="selectAllTrainers" />
+                            </th>
+                            <th>S.No.</th>
+                            <th>Registration No.</th>
+                            <th>Trainer Name</th>
+                            <th>Email</th>
+                            <th>Mobile</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @if (Model != null && Model.Any())
+                        {
+                            foreach (var trainer in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <input type="checkbox"
+                                               class="trainerCheckbox"
+                                               name="SelectedTrainerIds"
+                                               value="@trainer.Id" />
+                                    </td>
+
+                                    <td>@serial</td>
+
+                                    <td>
+                                        @trainer.RegistrationNo
+                                    </td>
+
+                                    <td>
+                                        <strong>@trainer.CandidateName</strong>
+                                    </td>
+
+                                    <td>@trainer.Email</td>
+
+                                    <td>@trainer.Mobile</td>
+                                </tr>
+
+                                serial++;
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6"
+                                    class="text-center py-4">
+                                    No new approved trainers available for this Job Role.
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="mt-4">
+
+                <button type="submit"
+                        class="btn btn-primary"
+                        onclick="return confirm('Are you sure you want to add the selected trainers to this batch?');"
+                        @(Model == null || !Model.Any() ? "disabled" : "")>
+
+                    <em class="icon ni ni-user-add"></em>
+                    Add Selected Trainers
+
+                </button>
+
+                <a asp-action="BatchList"
+                   asp-controller="Trainer"
+                   asp-area="HRMS"
+                   class="btn btn-outline-secondary">
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+@section Scripts {
+
+    <script>
+        $(document).ready(function () {
+
+            $('#selectAllTrainers').on('change', function () {
+
+                var isChecked = $(this).prop('checked');
+
+                $('.trainerCheckbox').prop('checked', isChecked);
+
+                updateTrainerCount();
+            });
+
+            $(document).on('change', '.trainerCheckbox', function () {
+
+                var total = $('.trainerCheckbox').length;
+
+                var checked = $('.trainerCheckbox:checked').length;
+
+                $('#selectAllTrainers').prop(
+                    'checked',
+                    total > 0 && total === checked
+                );
+
+                updateTrainerCount();
+            });
+
+            function updateTrainerCount() {
+
+                var count = $('.trainerCheckbox:checked').length;
+
+                $('#selectedTrainerCount').text(count + ' Selected');
+            }
+
+        });
+    </script>
+}

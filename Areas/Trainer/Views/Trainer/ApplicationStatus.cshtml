@@ -3,6 +3,7 @@
 @{
     Layout = "_Layout";
 
+
     // =========================================================
     // BASIC TRAINER INFORMATION
     // =========================================================
@@ -62,11 +63,28 @@
     // =========================================================
     // ASSESSMENT
     // =========================================================
+    bool domainResultUploaded =
+           ViewBag.DomainResultUploaded != null &&
+           (bool)ViewBag.DomainResultUploaded;
+
+    bool platformResultUploaded =
+        ViewBag.PlatformResultUploaded != null &&
+        (bool)ViewBag.PlatformResultUploaded;
 
     bool resultUploaded =
-           ViewBag.ResultUploaded is bool uploaded && uploaded;
+        domainResultUploaded && platformResultUploaded;
+
     bool raiseReq =
-    ViewBag.RaiseReq is bool raised && raised;
+        ViewBag.RaiseReq != null &&
+        (bool)ViewBag.RaiseReq;
+
+    bool certificateUploaded =
+        ViewBag.CertificateUploaded != null &&
+        (bool)ViewBag.CertificateUploaded;
+
+    string certificateFileName =
+        ViewBag.CertificateFileName as string ?? "";
+
 
     // =========================================================
     // DATE / SCREENING FLAGS
@@ -99,11 +117,7 @@
             "On Hold",
             StringComparison.OrdinalIgnoreCase);
 
-    bool certificateUploaded =
-ViewBag.CertificateUploaded is bool certUploaded && certUploaded;
-
-    string certificateFileName =
-        ViewBag.CertificateFileName?.ToString() ?? "";
+      
  
 }
 
@@ -598,7 +612,7 @@ ViewBag.CertificateUploaded is bool certUploaded && certUploaded;
                         <!-- PAYMENT -->
                         <!-- ================================================= -->
 
-                        <td>
+                       @* <td>
 
                             @if (!screeningSuccess)
                             {
@@ -617,7 +631,7 @@ ViewBag.CertificateUploaded is bool certUploaded && certUploaded;
 
                                 </a>
                             }
-                            else if (!paymentVerified)
+                            else if (!financeApproved)
                             {
                                 <span class="badge badge-dim bg-warning">
                                     Verification Pending
@@ -631,7 +645,121 @@ ViewBag.CertificateUploaded is bool certUploaded && certUploaded;
                             }
 
                         </td>
+                        *@
+                       @* 08/12/2026 commented on
+                       <td>
+                            @if (!screeningSuccess)
+                            {
+                                <span class="badge badge-dim bg-secondary">
+                                    Not Applicable
+                                </span>
+                            }
 
+                            else if (!paymentPaid)
+                            {
+                               //  <a href="@Url.Action("Payment", "Trainer",
+                               //                      new { area = "Trainer" })"
+                               // class="btn btn-sm btn-primary">
+
+                               //      <em class="icon ni ni-wallet"></em>
+                               //      Pay Now
+                               //  </a>
+                                <form action="@Url.Action("InitiateTrainerPayment", "Trainer",
+                                                       new { area = "Trainer" })"
+                                  method="post"
+                                  class="d-inline">
+
+                                    @Html.AntiForgeryToken()
+
+                                    <button type="submit" class="btn btn-sm btn-primary">
+                                        <em class="icon ni ni-wallet"></em>
+                                        Pay Now
+                                    </button>
+                                </form>
+                                                        }
+                            else if (!financeApproved)
+                            {
+                                <span class="badge badge-dim bg-warning">
+                                    Verification Pending
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-dim bg-success">
+                                    Payment Verified
+                                </span>
+                            }
+                        </td>*@
+
+                        <td>
+                            @if (!screeningSuccess)
+                            {
+                                <span class="badge badge-dim bg-secondary">
+                                    Not Applicable
+                                </span>
+                            }
+                            else
+                            {
+                                <div class="d-flex flex-wrap gap-1 align-items-center">
+
+                                    @if (ViewBag.TrainerInvoiceId != null)
+                                    {
+                                        <a href="@Url.Action("DownloadTrainerInvoice", "Trainer",
+                                                                      new { area = "Trainer", id = ViewBag.TrainerInvoiceId })"
+                                   target="_blank"
+                                   class="btn btn-sm btn-success">
+
+                                            <em class="icon ni ni-eye"></em>
+                                            View PI
+                                        </a>
+                                                                }
+                                    else
+                                    {
+                                        <form action="@Url.Action("GenerateTrainerPI", "Trainer",
+                                                                                new { area = "Trainer" })"
+                                      method="post"
+                                      class="d-inline">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                <em class="icon ni ni-file-pdf"></em>
+                                                Generate PI
+                                            </button>
+                                        </form>
+                                                                }
+
+                                    @if (!paymentPaid)
+                                    {
+                                        <form action="@Url.Action("InitiateTrainerPayment", "Trainer",
+                                                                                new { area = "Trainer" })"
+                                      method="post"
+                                      class="d-inline">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <button type="submit" class="btn btn-sm btn-primary">
+                                                <em class="icon ni ni-wallet"></em>
+                                                Pay Now
+                                            </button>
+                                        </form>
+                                                                }
+                                    else if (!financeApproved)
+                                    {
+                                        <span class="badge badge-dim bg-warning">
+                                            Verification Pending
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-dim bg-success">
+                                            Payment Verified
+                                        </span>
+                                    }
+
+                                </div>
+                            }
+                        </td>
 
                         <!-- ================================================= -->
                         <!-- FINANCE -->
@@ -639,13 +767,7 @@ ViewBag.CertificateUploaded is bool certUploaded && certUploaded;
 
                         <td>
 
-                            @if (!paymentVerified)
-                            {
-                                <span class="badge badge-dim bg-secondary">
-                                    Pending
-                                </span>
-                            }
-                            else if (!financeApproved)
+                            @if (!financeApproved)
                             {
                                 <span class="badge badge-dim bg-warning">
                                     Approval Pending
@@ -694,6 +816,7 @@ ViewBag.CertificateUploaded is bool certUploaded && certUploaded;
                         <!-- ASSESSMENT -->
                         <!-- ================================================= -->
 
+
                         <td>
                             @if (resultUploaded)
                             {
@@ -708,6 +831,7 @@ ViewBag.CertificateUploaded is bool certUploaded && certUploaded;
                                 </span>
                             }
                         </td>
+
                         <td>
 
                             @if (!resultUploaded)
@@ -768,6 +892,7 @@ ViewBag.CertificateUploaded is bool certUploaded && certUploaded;
                             }
 
                         </td>
+
 
                     </tr>
 

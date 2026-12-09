@@ -46,6 +46,12 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 .OrderByDescending(x => x.Id)
                 .ToListAsync();
 
+            var jobRoleDictionary = await _context.JobRoles
+    .AsNoTracking()
+    .ToDictionaryAsync(x => x.Id, x => x.JobRoleTitle);
+
+            ViewBag.JobRoleNames = jobRoleDictionary;
+
             var latestScreenings = await _context.ScreeningSchedule
                 .AsNoTracking()
                 .GroupBy(x => x.TrainerRegistrationId)
@@ -94,57 +100,8 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
             return View(registrations);
         }
-        //[HttpGet]
-        //public async Task<IActionResult> RegistrationList()
-        //{
-        //    var registrations = await _context.TrainerRegistration
-        //        .AsNoTracking()
-        //        .OrderByDescending(x => x.Id)
-        //        .ToListAsync();
 
-        //    var latestScreenings = await _context.ScreeningSchedule
-        //        .AsNoTracking()
-        //        .GroupBy(x => x.TrainerRegistrationId)
-        //        .Select(g => g
-        //            .OrderByDescending(x => x.Id)
-        //            .First())
-        //        .ToListAsync();
-
-        //    var screeningDictionary = latestScreenings
-        //        .ToDictionary(
-        //            x => x.TrainerRegistrationId,
-        //            x => x);
-        //    var currentUser = await _userManager.GetUserAsync(User);
-
-        //    var employee = currentUser != null
-        //        ? await _context.Employee.FirstOrDefaultAsync(
-        //            x => x.ApplicationUserId == currentUser.Id)
-        //        : null;
-
-        //    bool isReportingManager = employee != null &&
-        //        await _context.Employee.AnyAsync(
-        //            x => x.ReportingManagerId == employee.EmployeeId);
-
-        //    if (isReportingManager)
-        //    {
-        //        var requestedTrainerIds = latestScreenings
-        //            .Where(x =>
-        //                x.ResultRequested &&
-        //                string.Equals(
-        //                    x.Status,
-        //                    "Scheduled",
-        //                    StringComparison.OrdinalIgnoreCase))
-        //            .Select(x => x.TrainerRegistrationId)
-        //            .ToHashSet();
-
-        //        registrations = registrations
-        //            .Where(x => requestedTrainerIds.Contains(x.Id))
-        //            .ToList();
-        //    }
-        //    ViewBag.LatestScreenings = screeningDictionary;
-
-        //    return View(registrations);
-        //}
+       
         public async Task<IActionResult> Details(int id)
         {
             var registration = await _context.TrainerRegistration
@@ -217,7 +174,10 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
         [HttpGet]
         public async Task<IActionResult> CreateBatch()
         {
-            var model = new BatchCreateVM();
+            var model = new BatchCreateVM
+            {
+                BatchCode = $"BAT-{DateTime.Now:yyyyMMddHHmmssfff}"
+            };
 
             model.JobRoleList = await _context.JobRoles
                 .AsNoTracking()
@@ -229,23 +189,226 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 })
                 .ToListAsync();
 
-            model.TPList = await _context.TPRegistrations
+            model.AssessmentAgencyList = await _context.AssessmentAgency
                 .AsNoTracking()
-                .OrderBy(x => x.OrganizationName)
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.AgencyName)
                 .Select(x => new SelectListItem
                 {
                     Value = x.Id.ToString(),
-                    Text = x.OrganizationName
+                    Text = x.AgencyName
                 })
                 .ToListAsync();
 
             return View(model);
         }
+        //[HttpGet]
+        //public async Task<IActionResult> CreateBatch()
+        //{
+
+        //    var model = new BatchCreateVM();
+        //    {
+        //        BatchCode = $"BAT-{DateTime.Now:yyyyMMddHHmmssfff}"};
+
+        //    model.JobRoleList = await _context.JobRoles
+        //        .AsNoTracking()
+        //        .OrderBy(x => x.JobRoleTitle)
+        //        .Select(x => new SelectListItem
+        //        {
+        //            Value = x.Id.ToString(),
+        //            Text = x.JobRoleTitle
+        //        })
+        //        .ToListAsync();
+
+        //    model.TPList = await _context.TPRegistrations
+        //        .AsNoTracking()
+        //        .OrderBy(x => x.OrganizationName)
+        //        .Select(x => new SelectListItem
+        //        {
+        //            Value = x.Id.ToString(),
+        //            Text = x.OrganizationName
+        //        })
+        //        .ToListAsync();
+        //    model.AssessmentAgencyList = await _context.AssessmentAgency
+        //.AsNoTracking()
+        //.Where(x => x.IsActive)
+        //.OrderBy(x => x.AgencyName)
+        //.Select(x => new SelectListItem
+        //{
+        //    Value = x.Id.ToString(),
+        //    Text = x.AgencyName
+        //})
+        //.ToListAsync();
+        //    return View(model);
+        //}
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> CreateBatch(BatchCreateVM model)
+        //{
+        //    // Reload dropdowns if validation fails
+        //    async Task LoadDropdowns()
+        //    {
+        //        model.JobRoleList = await _context.JobRoles
+        //            .AsNoTracking()
+        //            .OrderBy(x => x.JobRoleTitle)
+        //            .Select(x => new SelectListItem
+        //            {
+        //                Value = x.Id.ToString(),
+        //                Text = x.JobRoleTitle
+        //            })
+        //            .ToListAsync();
+
+        //        // TPList = ...
+        //        model.TPList = await _context.TPRegistrations
+        //   .AsNoTracking()
+        //   .OrderBy(x => x.OrganizationName)
+        //   .Select(x => new SelectListItem
+        //   {
+        //       Value = x.Id.ToString(),
+        //       Text = x.OrganizationName
+        //   })
+        //   .ToListAsync();
+        //    }
+
+        //    if (!ModelState.IsValid)
+        //    {
+        //        await LoadDropdowns();
+        //        return View(model);
+        //    }
+
+        //    if (model.SelectedTrainerIds == null ||
+        //        !model.SelectedTrainerIds.Any())
+        //    {
+        //        ModelState.AddModelError(
+        //            "SelectedTrainerIds",
+        //            "Please select at least one trainer."
+        //        );
+
+        //        await LoadDropdowns();
+        //        return View(model);
+        //    }
+
+        //    await using var transaction =
+        //        await _context.Database.BeginTransactionAsync();
+
+        //    try
+        //    {
+        //        // Validate Job Role
+        //        var jobRoleExists = await _context.JobRoles
+        //            .AnyAsync(x => x.Id == model.JobRoleId);
+
+        //        if (!jobRoleExists)
+        //        {
+        //            ModelState.AddModelError(
+        //                "JobRoleId",
+        //                "Selected Job Role is invalid."
+        //            );
+
+        //            await transaction.RollbackAsync();
+        //            await LoadDropdowns();
+        //            return View(model);
+        //        }
+
+        //        // Create Batch
+        //        var batchCode = $"BAT-{DateTime.Now:yyyyMMddHHmmssfff}";
+        //        var batch = new BatchMaster
+        //        {
+
+        //            BatchName = model.BatchName.Trim(),
+
+        //            JobRoleId = model.JobRoleId!.Value,
+
+        //            TPId = model.TPId,
+
+        //            StartDate = model.StartDate,
+
+        //            EndDate = model.EndDate,
+        //            BatchMasterTrainer = model.BatchMasterTrainer,
+        //            Status = "Active",
+
+        //            CreatedDate = DateTime.Now,
+
+        //            UpdatedDate = null,
+
+        //            CreatedBy = _userManager.GetUserId(User),
+        //            UpdatedBy = null,
+        //            BatchCode= batchCode
+        //        };
+
+        //        _context.BatchMaster.Add(batch);
+
+        //        await _context.SaveChangesAsync();
+
+        //        // Save selected trainers
+        //        foreach (var trainerId in model.SelectedTrainerIds.Distinct())
+        //        {
+        //            var trainerExists = await _context.TrainerRegistration
+        //                .AnyAsync(x =>
+        //                    x.Id == trainerId &&
+        //                    x.JobRoleId == model.JobRoleId &&
+        //                    x.Status == "Approved");
+
+        //            if (!trainerExists)
+        //            {
+        //                continue;
+        //            }
+
+        //            var batchTrainer = new BatchMasterTrainer
+        //            {
+        //                BatchId = batch.Id,
+        //                TrainerRegistrationId = trainerId,
+        //                CreatedDate = DateTime.Now
+        //            };
+
+        //            _context.BatchMasterTrainers.Add(batchTrainer);
+        //        }
+
+        //        await _context.SaveChangesAsync();
+
+        //        await transaction.CommitAsync();
+
+        //        TempData["msg"] =
+        //            $"Batch '{batch.BatchName}' created successfully.";
+
+        //        return RedirectToAction(
+        //            "BatchList",
+        //            "Trainer",
+        //            new
+        //            {
+        //                area = "HRMS"
+        //            });
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        try
+        //        {
+        //            await transaction.RollbackAsync();
+        //        }
+        //        catch
+        //        {
+        //            // Ignore rollback exception
+        //        }
+
+        //        _logger.LogError(
+        //            ex,
+        //            "Error while creating batch."
+        //        );
+
+        //        ModelState.AddModelError(
+        //            "",
+        //            "Unable to create batch. Please try again."
+        //        );
+
+        //        await LoadDropdowns();
+        //        return View(model);
+        //    }
+        //}
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CreateBatch(BatchCreateVM model)
         {
-            // Reload dropdowns if validation fails
+            // Reload dropdowns
             async Task LoadDropdowns()
             {
                 model.JobRoleList = await _context.JobRoles
@@ -258,18 +421,30 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     })
                     .ToListAsync();
 
-                // TPList = ...
-                model.TPList = await _context.TPRegistrations
-           .AsNoTracking()
-           .OrderBy(x => x.OrganizationName)
-           .Select(x => new SelectListItem
-           {
-               Value = x.Id.ToString(),
-               Text = x.OrganizationName
-           })
-           .ToListAsync();
+                model.MasterTrainerList = await _context.TrainerRegistration
+                    .AsNoTracking()
+                    .Where(x => x.RegistrantType == "MasterTrainer")
+                    .OrderBy(x => x.CandidateName)
+                    .Select(x => new SelectListItem
+                    {
+                        Value = x.Id.ToString(),
+                        Text = x.CandidateName + " (" + x.RegistrationNo + ")"
+                    })
+                    .ToListAsync();
+
+                model.AssessmentAgencyList = await _context.AssessmentAgency
+                    .AsNoTracking()
+                    .Where(x => x.IsActive)
+                    .OrderBy(x => x.AgencyName)
+                    .Select(x => new SelectListItem
+                    {
+                        Value = x.Id.ToString(),
+                        Text = x.AgencyName
+                    })
+                    .ToListAsync();
             }
 
+            // 1. Basic validation
             if (!ModelState.IsValid)
             {
                 await LoadDropdowns();
@@ -283,7 +458,81 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     "SelectedTrainerIds",
                     "Please select at least one trainer."
                 );
+            }
 
+            // 2. Validate dates
+            if (model.DomainStartDate > model.DomainEndDate)
+            {
+                ModelState.AddModelError(
+                    "DomainEndDate",
+                    "Domain End Date must be greater than Start Date."
+                );
+            }
+
+            if (model.PlatformStartDate > model.PlatformEndDate)
+            {
+                ModelState.AddModelError(
+                    "PlatformEndDate",
+                    "Platform End Date must be greater than Start Date."
+                );
+            }
+
+            // 3. Validate Master Trainers
+            bool domainTrainerExists = await _context.TrainerRegistration
+                .AnyAsync(x =>
+                    x.Id == model.DomainMasterTrainerId &&
+                    x.RegistrantType == "MasterTrainer");
+
+            bool platformTrainerExists = await _context.TrainerRegistration
+                .AnyAsync(x =>
+                    x.Id == model.PlatformMasterTrainerId &&
+                    x.RegistrantType == "MasterTrainer");
+
+            //if (!domainTrainerExists)
+            //{
+            //    ModelState.AddModelError(
+            //        "DomainMasterTrainerId",
+            //        "Please select a valid Domain Master Trainer."
+            //    );
+            //}
+
+            //if (!platformTrainerExists)
+            //{
+            //    ModelState.AddModelError(
+            //        "PlatformMasterTrainerId",
+            //        "Please select a valid Platform Master Trainer."
+            //    );
+            //}
+
+            // 4. Validate Assessment Agencies
+            bool domainAgencyExists = await _context.AssessmentAgency
+                .AnyAsync(x =>
+                    x.Id == model.DomainAssessmentAgencyId &&
+                    x.IsActive);
+
+            bool platformAgencyExists = await _context.AssessmentAgency
+                .AnyAsync(x =>
+                    x.Id == model.PlatformAssessmentAgencyId &&
+                    x.IsActive);
+
+            if (!domainAgencyExists)
+            {
+                ModelState.AddModelError(
+                    "DomainAssessmentAgencyId",
+                    "Please select a valid Domain Assessment Agency."
+                );
+            }
+
+            if (!platformAgencyExists)
+            {
+                ModelState.AddModelError(
+                    "PlatformAssessmentAgencyId",
+                    "Please select a valid Platform Assessment Agency."
+                );
+            }
+
+            if (!ModelState.IsValid)
+            {
                 await LoadDropdowns();
                 return View(model);
             }
@@ -293,8 +542,8 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
             try
             {
-                // Validate Job Role
-                var jobRoleExists = await _context.JobRoles
+                // 5. Validate Job Role
+                bool jobRoleExists = await _context.JobRoles
                     .AnyAsync(x => x.Id == model.JobRoleId);
 
                 if (!jobRoleExists)
@@ -309,37 +558,50 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     return View(model);
                 }
 
-                // Create Batch
-                var batchCode = $"BAT-{DateTime.Now:yyyyMMddHHmmssfff}";
+                var currentUserId = _userManager.GetUserId(User);
+                var now = DateTime.Now;
+
+                // 6. Create Batch with Domain and Platform assignments
                 var batch = new BatchMaster
                 {
-                    
+                    BatchCode = model.BatchCode,
+
                     BatchName = model.BatchName.Trim(),
 
                     JobRoleId = model.JobRoleId!.Value,
 
-                    TPId = model.TPId,
-
-                    StartDate = model.StartDate,
-
-                    EndDate = model.EndDate,
-                    BatchMasterTrainer = model.BatchMasterTrainer,
                     Status = "Active",
 
-                    CreatedDate = DateTime.Now,
+                    CreatedDate = now,
+                    CreatedBy = currentUserId,
 
-                    UpdatedDate = null,
+                    // DOMAIN TRAINING
+                    DomainStartDate = model.DomainStartDate,
+                    DomainEndDate = model.DomainEndDate,
+                    DomainMasterTrainerId = model.DomainMasterTrainerId,
+                    DomainAssessmentAgencyId = model.DomainAssessmentAgencyId,
 
-                    CreatedBy = _userManager.GetUserId(User),
-                    UpdatedBy = null,
-                    BatchCode= batchCode
+                    DomainAssignedBy = currentUserId,
+                    DomainAssignedDate = now,
+
+                    // PLATFORM TRAINING
+                    PlatformStartDate = model.PlatformStartDate,
+                    PlatformEndDate = model.PlatformEndDate,
+                    PlatformMasterTrainerId = model.PlatformMasterTrainerId,
+                    PlatformAssessmentAgencyId = model.PlatformAssessmentAgencyId,
+
+                    PlatformAssignedBy = currentUserId,
+                    PlatformAssignedDate = now,
+                    AgencyApprovalStatus = "Pending",
+                    VerticalHeadApprovedBy = null,
+                    VerticalHeadApprovedDate = null,
                 };
 
                 _context.BatchMaster.Add(batch);
 
                 await _context.SaveChangesAsync();
 
-                // Save selected trainers
+                // 7. Save selected trainers
                 foreach (var trainerId in model.SelectedTrainerIds.Distinct())
                 {
                     var trainerExists = await _context.TrainerRegistration
@@ -349,15 +611,13 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                             x.Status == "Approved");
 
                     if (!trainerExists)
-                    {
                         continue;
-                    }
 
                     var batchTrainer = new BatchMasterTrainer
                     {
                         BatchId = batch.Id,
                         TrainerRegistrationId = trainerId,
-                        CreatedDate = DateTime.Now
+                        CreatedDate = now
                     };
 
                     _context.BatchMasterTrainers.Add(batchTrainer);
@@ -368,15 +628,14 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 await transaction.CommitAsync();
 
                 TempData["msg"] =
-                    $"Batch '{batch.BatchName}' created successfully.";
+                    $"Batch '{batch.BatchName}' created successfully. " +
+                    "Domain and Platform agency assignments sent for Manager approval.";
 
                 return RedirectToAction(
                     "BatchList",
                     "Trainer",
-                    new
-                    {
-                        area = "HRMS"
-                    });
+                    new { area = "HRMS" }
+                );
             }
             catch (Exception ex)
             {
@@ -389,10 +648,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     // Ignore rollback exception
                 }
 
-                _logger.LogError(
-                    ex,
-                    "Error while creating batch."
-                );
+                _logger.LogError(ex, "Error while creating batch.");
 
                 ModelState.AddModelError(
                     "",
@@ -403,10 +659,23 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 return View(model);
             }
         }
+
         // ============================================
         // BATCH LIST
         // ============================================
 
+        //[HttpGet]
+        //public async Task<IActionResult> BatchList()
+        //{
+        //    var batches = await _context.BatchMaster
+        //        .AsNoTracking()
+        //        .Include(x => x.JobRole)
+        //        .Include(x => x.TPRegistration)
+        //        .OrderByDescending(x => x.Id)
+        //        .ToListAsync();
+
+        //    return View(batches);
+        //}
         [HttpGet]
         public async Task<IActionResult> BatchList()
         {
@@ -414,6 +683,10 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 .AsNoTracking()
                 .Include(x => x.JobRole)
                 .Include(x => x.TPRegistration)
+                .Include(x => x.DomainAssessmentAgency)
+                .Include(x => x.PlatformAssessmentAgency)
+                .Include(x => x.DomainMasterTrainer)
+                .Include(x => x.PlatformMasterTrainer)
                 .OrderByDescending(x => x.Id)
                 .ToListAsync();
 
@@ -511,9 +784,15 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
         [HttpGet]
         public async Task<IActionResult> CreateScreening(int trainerId)
         {
+            //var trainer = await _context.TrainerRegistration
+            //    .AsNoTracking()
+            //    .FirstOrDefaultAsync(x => x.Id == trainerId);
             var trainer = await _context.TrainerRegistration
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.Id == trainerId);
+        .AsNoTracking()
+        .FirstOrDefaultAsync(x =>
+            x.Id == trainerId &&
+            x.EmployeeApprovalStatus == "Approved");
+
 
             if (trainer == null)
             {
@@ -817,6 +1096,25 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                                 "Trainer Screening Scheduled - TSSC",
                                 templatePath,
                                 replacements);
+                        //added in 01dec2026
+                        // Send the same screening email to Sanjay
+                        //string sanjayResult =
+                        //    await _emailService.SendEmailAsync(
+                        //        "sanjaymehrotra@tsscindia.com",
+                        //        "Trainer Screening Scheduled - TSSC",
+                        //        templatePath,
+                        //        replacements);
+
+                        //if (!string.Equals(
+                        //        sanjayResult?.Trim(),
+                        //        "True",
+                        //        StringComparison.OrdinalIgnoreCase))
+                        //{
+                        //    _logger.LogError(
+                        //        "Screening email failed for Sanjay Mehrotra. Result: {Result}",
+                        //        sanjayResult);
+                        //}
+                        //added in 01dec2026
 
                         if (string.Equals(
                                 result?.Trim(),
@@ -1103,97 +1401,343 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 nameof(PaymentApproval),
                 new { tab = "Approved" });
         }
-        [HttpGet]
-        public async Task<IActionResult> AssignAgencyToBatch()
-        {
-            var batches = await _context.BatchMaster
-                .AsNoTracking()
-                .Include(x => x.JobRole)
-                .Include(x => x.AssessmentAgency)
-                .Where(x =>
-                    _context.BatchMasterTrainers.Any(bt =>
-                        bt.BatchId == x.Id &&
-                        bt.TrainerRegistration != null &&
-                        bt.TrainerRegistration.FinanceApproved &&
-                        //bt.TrainerRegistration.PaymentVerified &&
-                        bt.TrainerRegistration.IsActive
-                    ))
-                .OrderByDescending(x => x.Id)
-                .ToListAsync();
+        //[HttpGet]
+        //public async Task<IActionResult> AssignAgencyToBatch()
+        //{
+        //    var batches = await _context.BatchMaster
+        //        .AsNoTracking()
+        //        .Include(x => x.JobRole)
+        //        .Include(x => x.AssessmentAgency)
+        //        .Where(x =>
+        //            _context.BatchMasterTrainers.Any(bt =>
+        //                bt.BatchId == x.Id &&
+        //                bt.TrainerRegistration != null &&
+        //                bt.TrainerRegistration.FinanceApproved &&
+        //                //bt.TrainerRegistration.PaymentVerified &&
+        //                bt.TrainerRegistration.IsActive
+        //            ))
+        //        .OrderByDescending(x => x.Id)
+        //        .ToListAsync();
 
-            var agencies = await _context.AssessmentAgency
-                .AsNoTracking()
-                .Where(x => x.IsActive)
-                .OrderBy(x => x.AgencyName)
-                .ToListAsync();
+        //    var agencies = await _context.AssessmentAgency
+        //        .AsNoTracking()
+        //        .Where(x => x.IsActive)
+        //        .OrderBy(x => x.AgencyName)
+        //        .ToListAsync();
 
-            ViewBag.Agencies = agencies;
+        //    ViewBag.Agencies = agencies;
 
-            return View(batches);
-        }
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AssignAgencyToBatch(int batchId,int assessmentAgencyId)
-        {
-            var batch = await _context.BatchMaster
-                .FirstOrDefaultAsync(x => x.Id == batchId);
+        //    return View(batches);
+        //}
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> AssignAgencyToBatch(int batchId,int assessmentAgencyId)
+        //{
+        //    var batch = await _context.BatchMaster
+        //        .FirstOrDefaultAsync(x => x.Id == batchId);
 
-            if (batch == null)
-            {
-                TempData["error"] = "Batch not found.";
-                return RedirectToAction(nameof(AssignAgencyToBatch), new { batchId });
-            }
+        //    if (batch == null)
+        //    {
+        //        TempData["error"] = "Batch not found.";
+        //        return RedirectToAction(nameof(AssignAgencyToBatch), new { batchId });
+        //    }
 
-            var agency = await _context.AssessmentAgency
-                .FirstOrDefaultAsync(x =>
-                    x.Id == assessmentAgencyId &&
-                    x.IsActive);
+        //    var agency = await _context.AssessmentAgency
+        //        .FirstOrDefaultAsync(x =>
+        //            x.Id == assessmentAgencyId &&
+        //            x.IsActive);
 
-            if (agency == null)
-            {
-                TempData["error"] = "Please select a valid active agency.";
+        //    if (agency == null)
+        //    {
+        //        TempData["error"] = "Please select a valid active agency.";
 
-                return RedirectToAction(
-                    nameof(AssignAgencyToBatch),
-                    new { batchId });
-            }
+        //        return RedirectToAction(
+        //            nameof(AssignAgencyToBatch),
+        //            new { batchId });
+        //    }
 
-            // Existing batch row update
-            batch.AssessmentAgencyId = agency.Id;
-            batch.AssignedBy = _userManager.GetUserId(User);
-            batch.AssignedDate = DateTime.Now;
+        //    // Existing batch row update
+        //    batch.AssessmentAgencyId = agency.Id;
+        //    batch.AssignedBy = _userManager.GetUserId(User);
+        //    batch.AssignedDate = DateTime.Now;
 
-            // Send request to Vertical Head
-            batch.AgencyApprovalStatus = "Pending";
+        //    // Send request to Vertical Head
+        //    batch.AgencyApprovalStatus = "Pending";
 
-            batch.UpdatedDate = DateTime.Now;
+        //    batch.UpdatedDate = DateTime.Now;
 
-            await _context.SaveChangesAsync();
+        //    await _context.SaveChangesAsync();
 
-            TempData["msg"] =
-                "Assessment Agency request sent to Vertical Head for approval.";
+        //    TempData["msg"] =
+        //        "Assessment Agency request sent to Vertical Head for approval.";
 
-            return RedirectToAction(nameof(AssignAgencyToBatch), new { batchId });
-        }
+        //    return RedirectToAction(nameof(AssignAgencyToBatch), new { batchId });
+        //}
 
+        //[HttpGet]
+        //public async Task<IActionResult> AgencyApprovalByManager()
+        //{
+        //    var batches = await _context.BatchMaster
+        //        .AsNoTracking()
+        //        .Include(x => x.JobRole)
+        //        .Include(x => x.AssessmentAgency)
+        //        .Where(x =>
+        //            x.AssessmentAgencyId != null &&
+        //            x.AgencyApprovalStatus == "Pending")
+        //        .OrderByDescending(x => x.AssignedDate)
+        //        .ToListAsync();
+
+        //    return View(batches);
+        //}
         [HttpGet]
         public async Task<IActionResult> AgencyApprovalByManager()
         {
             var batches = await _context.BatchMaster
                 .AsNoTracking()
                 .Include(x => x.JobRole)
-                .Include(x => x.AssessmentAgency)
-                .Where(x =>
-                    x.AssessmentAgencyId != null &&
-                    x.AgencyApprovalStatus == "Pending")
-                .OrderByDescending(x => x.AssignedDate)
+
+                // Domain Details
+                .Include(x => x.DomainAssessmentAgency)
+                .Include(x => x.DomainMasterTrainer)
+
+                // Platform Details
+                .Include(x => x.PlatformAssessmentAgency)
+                .Include(x => x.PlatformMasterTrainer)
+
+                // Only pending batches
+                .Where(x => x.AgencyApprovalStatus == "Pending")
+
+                .OrderByDescending(x => x.CreatedDate)
                 .ToListAsync();
 
             return View(batches);
         }
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> AgencyApprovalByManager(int id)
+        //{
+        //    var batch = await _context.BatchMaster
+        //        .FirstOrDefaultAsync(x => x.Id == id);
+
+        //    if (batch == null)
+        //    {
+        //        TempData["error"] = "Batch not found.";
+        //        return RedirectToAction(nameof(AgencyApprovalByManager));
+        //    }
+
+        //    if (batch.AssessmentAgencyId == null)
+        //    {
+        //        TempData["error"] = "Assessment Agency is not assigned.";
+        //        return RedirectToAction(nameof(AgencyApprovalByManager));
+        //    }
+
+        //    if (!string.Equals(
+        //            batch.AgencyApprovalStatus,
+        //            "Pending",
+        //            StringComparison.OrdinalIgnoreCase))
+        //    {
+        //        TempData["error"] = "This agency request has already been processed.";
+        //        return RedirectToAction(nameof(AgencyApprovalByManager));
+        //    }
+
+        //    var currentUser = await _userManager.GetUserAsync(User);
+
+        //    if (currentUser == null)
+        //    {
+        //        TempData["error"] = "Logged-in user not found.";
+        //        return RedirectToAction(nameof(AgencyApprovalByManager));
+        //    }
+
+        //    var employee = await _context.Employee
+        //        .FirstOrDefaultAsync(x => x.ApplicationUserId == currentUser.Id);
+
+        //    if (employee == null)
+        //    {
+        //        TempData["error"] = "Employee record not found.";
+        //        return RedirectToAction(nameof(AgencyApprovalByManager));
+        //    }
+        //    ////need to auto send batch to agency when manager approve
+        //    batch.AgencySent = true;
+        //    batch.AgencySentDate = DateTime.Now;
+        //    //---------------------------------------------------
+        //    batch.AgencyApprovalStatus = "Approved";
+        //    batch.VerticalHeadApprovedBy = employee.EmployeeId.ToString();
+        //    batch.VerticalHeadApprovedDate = DateTime.Now;
+        //    await _context.SaveChangesAsync();
+
+        //    // GET TRAINER / TOA FOR THIS BATCH
+        //    // =====================================================
+
+        //    var trainers = await _context.BatchMasterTrainers
+        //        .AsNoTracking()
+        //        .Include(x => x.TrainerRegistration)
+        //        .Where(x =>
+        //            x.BatchId == batch.Id &&
+        //            x.TrainerRegistration != null &&
+        //            x.TrainerRegistration.IsActive)
+        //        .Select(x => x.TrainerRegistration!)
+        //        .ToListAsync();
+
+        //    // =====================================================
+        //    // SEND EMAIL TO TOA / TRAINER
+        //    // =====================================================
+
+        //    foreach (var trainer in trainers)
+        //    {
+        //        if (string.IsNullOrWhiteSpace(trainer.Email))
+        //            continue;
+
+        //        try
+        //        {
+        //            string baseUrl = $"{Request.Scheme}://{Request.Host}";
+
+        //            var replacements = new Dictionary<string, string>
+        //{
+        //    { "BaseUrl", baseUrl },
+
+        //    { "Name",
+        //        trainer.CandidateName ?? string.Empty },
+
+        //    { "BatchName",
+        //        batch.BatchName ?? string.Empty },
+
+        //    { "BatchCode",
+        //        batch.BatchCode ?? string.Empty },
+
+        //    { "StartDate",
+        //        batch.StartDate?.ToString("dd-MMM-yyyy") ?? "N/A" },
+
+        //    { "PortalUrl",
+        //        $"{baseUrl}/Trainer/Home/Index" },
+
+        //    { "SupportEmail",
+        //        "it@tsscindia.com" }
+        //};
+
+
+        //            // =====================================================
+        //            // EMAIL 1 - SHORT BATCH READY EMAIL
+        //            // =====================================================
+
+        //            string templatePath1 = Path.Combine(
+        //                _environment.WebRootPath,
+        //                "EmailTemplates",
+        //                "TrainerBatchReadyEmail.html"
+        //            );
+
+        //            string result1 = await _emailService.SendEmailAsync(
+        //                trainer.Email,
+        //                "Training Batch Ready - TSSC",
+        //                templatePath1,
+        //                replacements
+        //            );
+
+
+        //            // =====================================================
+        //            // CHECK EMAIL 1
+        //            // =====================================================
+
+        //            if (result1 != "True")
+        //            {
+        //                batch.EmailSent = false;
+        //                batch.UpdatedDate = DateTime.Now;
+
+        //                await _context.SaveChangesAsync();
+
+        //                _logger.LogError(
+        //                    "First batch ready email failed for {Email}. Error: {Error}",
+        //                    trainer.Email,
+        //                    result1
+        //                );
+
+        //                TempData["error"] =
+        //                    "Assessment Agency approved, but first email could not be sent.";
+
+        //                continue;
+        //            }
+
+
+        //            // =====================================================
+        //            // EMAIL 2 - DETAILED TRAINING NOTIFICATION
+        //            // =====================================================
+
+        //            string templatePath2 = Path.Combine(
+        //                _environment.WebRootPath,
+        //                "EmailTemplates",
+        //                "TrainerBatchReadyNotification.html"
+        //            );
+
+        //            string result2 = await _emailService.SendEmailAsync(
+        //                trainer.Email,
+        //                "Training Instructions - TSSC",
+        //                templatePath2,
+        //                replacements
+        //            );
+
+
+        //            // =====================================================
+        //            // CHECK EMAIL 2
+        //            // =====================================================
+
+        //            if (result2 != "True")
+        //            {
+        //                batch.EmailSent = false;
+        //                batch.UpdatedDate = DateTime.Now;
+
+        //                await _context.SaveChangesAsync();
+
+        //                _logger.LogError(
+        //                    "Second batch notification email failed for {Email}. Error: {Error}",
+        //                    trainer.Email,
+        //                    result2
+        //                );
+
+        //                TempData["error"] =
+        //                    "First email sent, but second notification email could not be sent.";
+
+        //                continue;
+        //            }
+
+
+        //            // =====================================================
+        //            // BOTH EMAILS SUCCESSFULLY SENT
+        //            // =====================================================
+
+        //            batch.EmailSent = true;
+        //            batch.UpdatedDate = DateTime.Now;
+
+        //            await _context.SaveChangesAsync();
+
+        //            TempData["msg"] =
+        //                "Assessment Agency approved and both emails sent successfully.";
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            batch.EmailSent = false;
+        //            batch.UpdatedDate = DateTime.Now;
+
+        //            await _context.SaveChangesAsync();
+
+        //            _logger.LogError(
+        //                ex,
+        //                "Unable to send batch emails to {Email}",
+        //                trainer.Email
+        //            );
+
+        //            TempData["error"] =
+        //                "Assessment Agency approved, but email sending failed.";
+        //        }
+        //    }
+
+
+        //    TempData["msg"] = "Assessment Agency approved successfully.";
+
+        //    return RedirectToAction(nameof(ApprovedAgency));
+        //}
+
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> AgencyApprovalByManager(int id)
+        public async Task<IActionResult> AgencyApprovalByManager(int id, string decision)
         {
             var batch = await _context.BatchMaster
                 .FirstOrDefaultAsync(x => x.Id == id);
@@ -1204,18 +1748,26 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 return RedirectToAction(nameof(AgencyApprovalByManager));
             }
 
-            if (batch.AssessmentAgencyId == null)
+            if (!string.Equals(
+                batch.AgencyApprovalStatus,
+                "Pending",
+                StringComparison.OrdinalIgnoreCase))
             {
-                TempData["error"] = "Assessment Agency is not assigned.";
+                TempData["error"] = "This batch has already been processed.";
                 return RedirectToAction(nameof(AgencyApprovalByManager));
             }
 
-            if (!string.Equals(
-                    batch.AgencyApprovalStatus,
-                    "Pending",
-                    StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(decision, "Approved", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(decision, "Rejected", StringComparison.OrdinalIgnoreCase))
             {
-                TempData["error"] = "This agency request has already been processed.";
+                TempData["error"] = "Invalid approval decision.";
+                return RedirectToAction(nameof(AgencyApprovalByManager));
+            }
+
+            if (batch.DomainAssessmentAgencyId == null ||
+                batch.PlatformAssessmentAgencyId == null)
+            {
+                TempData["error"] = "Domain and Platform Assessment Agencies must be assigned.";
                 return RedirectToAction(nameof(AgencyApprovalByManager));
             }
 
@@ -1235,17 +1787,58 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 TempData["error"] = "Employee record not found.";
                 return RedirectToAction(nameof(AgencyApprovalByManager));
             }
-            ////need to auto send batch to agency when manager approve
-            batch.AgencySent = true;
-            batch.AgencySentDate = DateTime.Now;
-            //---------------------------------------------------
+
+            var now = DateTime.Now;
+
+            // ==========================================
+            // REJECT BATCH
+            // ==========================================
+
+            if (string.Equals(
+                decision,
+                "Rejected",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                batch.AgencyApprovalStatus = "Rejected";
+
+                batch.AgencySent = false;
+                batch.AgencySentDate = null;
+
+                batch.UpdatedBy = currentUser.Id;
+                batch.UpdatedDate = now;
+
+                await _context.SaveChangesAsync();
+
+                // IMPORTANT: No email will be sent on rejection.
+
+                TempData["msg"] =
+                    "Batch rejected successfully. No email notifications were sent.";
+
+                return RedirectToAction(nameof(AgencyApprovalByManager));
+            }
+
+
+            // ==========================================
+            // APPROVE BATCH
+            // ==========================================
+
             batch.AgencyApprovalStatus = "Approved";
+
             batch.VerticalHeadApprovedBy = employee.EmployeeId.ToString();
-            batch.VerticalHeadApprovedDate = DateTime.Now;
+            batch.VerticalHeadApprovedDate = now;
+
+            batch.AgencySent = true;
+            batch.AgencySentDate = now;
+
+            batch.UpdatedBy = currentUser.Id;
+            batch.UpdatedDate = now;
+
             await _context.SaveChangesAsync();
 
-            // GET TRAINER / TOA FOR THIS BATCH
-            // =====================================================
+
+            // ==========================================
+            // GET TRAINERS OF THIS BATCH
+            // ==========================================
 
             var trainers = await _context.BatchMasterTrainers
                 .AsNoTracking()
@@ -1257,46 +1850,49 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 .Select(x => x.TrainerRegistration!)
                 .ToListAsync();
 
-            // =====================================================
-            // SEND EMAIL TO TOA / TRAINER
-            // =====================================================
+
+            // ==========================================
+            // SEND EMAIL TO TRAINERS
+            // ==========================================
+
+            bool allEmailsSent = true;
+            int emailRecipients = 0;
 
             foreach (var trainer in trainers)
             {
                 if (string.IsNullOrWhiteSpace(trainer.Email))
+                {
+                    allEmailsSent = false;
                     continue;
+                }
+
+                emailRecipients++;
 
                 try
                 {
                     string baseUrl = $"{Request.Scheme}://{Request.Host}";
 
                     var replacements = new Dictionary<string, string>
-        {
-            { "BaseUrl", baseUrl },
+            {
+                { "BaseUrl", baseUrl },
 
-            { "Name",
-                trainer.CandidateName ?? string.Empty },
+                { "Name", trainer.CandidateName ?? string.Empty },
 
-            { "BatchName",
-                batch.BatchName ?? string.Empty },
+                { "BatchName", batch.BatchName ?? string.Empty },
 
-            { "BatchCode",
-                batch.BatchCode ?? string.Empty },
+                { "BatchCode", batch.BatchCode ?? string.Empty },
 
-            { "StartDate",
-                batch.StartDate?.ToString("dd-MMM-yyyy") ?? "N/A" },
+                { "StartDate",
+                    batch.DomainStartDate?.ToString("dd-MMM-yyyy") ?? "N/A" },
 
-            { "PortalUrl",
-                $"{baseUrl}/Trainer/Home/Index" },
+                { "PortalUrl",
+                    $"{baseUrl}/Trainer/Home/Index" },
 
-            { "SupportEmail",
-                "it@tsscindia.com" }
-        };
+                { "SupportEmail", "it@tsscindia.com" }
+            };
 
 
-                    // =====================================================
-                    // EMAIL 1 - SHORT BATCH READY EMAIL
-                    // =====================================================
+                    // EMAIL 1 - BATCH READY
 
                     string templatePath1 = Path.Combine(
                         _environment.WebRootPath,
@@ -1311,34 +1907,24 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                         replacements
                     );
 
-
-                    // =====================================================
-                    // CHECK EMAIL 1
-                    // =====================================================
-
-                    if (result1 != "True")
+                    if (!string.Equals(
+                        result1?.Trim(),
+                        "True",
+                        StringComparison.OrdinalIgnoreCase))
                     {
-                        batch.EmailSent = false;
-                        batch.UpdatedDate = DateTime.Now;
-
-                        await _context.SaveChangesAsync();
+                        allEmailsSent = false;
 
                         _logger.LogError(
-                            "First batch ready email failed for {Email}. Error: {Error}",
+                            "First batch email failed for {Email}. Error: {Error}",
                             trainer.Email,
                             result1
                         );
-
-                        TempData["error"] =
-                            "Assessment Agency approved, but first email could not be sent.";
 
                         continue;
                     }
 
 
-                    // =====================================================
-                    // EMAIL 2 - DETAILED TRAINING NOTIFICATION
-                    // =====================================================
+                    // EMAIL 2 - TRAINING NOTIFICATION
 
                     string templatePath2 = Path.Combine(
                         _environment.WebRootPath,
@@ -1353,80 +1939,96 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                         replacements
                     );
 
-
-                    // =====================================================
-                    // CHECK EMAIL 2
-                    // =====================================================
-
-                    if (result2 != "True")
+                    if (!string.Equals(
+                        result2?.Trim(),
+                        "True",
+                        StringComparison.OrdinalIgnoreCase))
                     {
-                        batch.EmailSent = false;
-                        batch.UpdatedDate = DateTime.Now;
-
-                        await _context.SaveChangesAsync();
+                        allEmailsSent = false;
 
                         _logger.LogError(
-                            "Second batch notification email failed for {Email}. Error: {Error}",
+                            "Second batch email failed for {Email}. Error: {Error}",
                             trainer.Email,
                             result2
                         );
-
-                        TempData["error"] =
-                            "First email sent, but second notification email could not be sent.";
-
-                        continue;
                     }
-
-
-                    // =====================================================
-                    // BOTH EMAILS SUCCESSFULLY SENT
-                    // =====================================================
-
-                    batch.EmailSent = true;
-                    batch.UpdatedDate = DateTime.Now;
-
-                    await _context.SaveChangesAsync();
-
-                    TempData["msg"] =
-                        "Assessment Agency approved and both emails sent successfully.";
                 }
                 catch (Exception ex)
                 {
-                    batch.EmailSent = false;
-                    batch.UpdatedDate = DateTime.Now;
-
-                    await _context.SaveChangesAsync();
+                    allEmailsSent = false;
 
                     _logger.LogError(
                         ex,
                         "Unable to send batch emails to {Email}",
                         trainer.Email
                     );
-
-                    TempData["error"] =
-                        "Assessment Agency approved, but email sending failed.";
                 }
             }
 
 
-            TempData["msg"] = "Assessment Agency approved successfully.";
+            // ==========================================
+            // UPDATE EMAIL STATUS
+            // ==========================================
 
-            return RedirectToAction(nameof(ApprovedAgency));
+            batch.EmailSent = emailRecipients > 0 && allEmailsSent;
+            batch.UpdatedDate = DateTime.Now;
+
+            await _context.SaveChangesAsync();
+
+
+            if (emailRecipients == 0)
+            {
+                TempData["msg"] =
+                    "Batch approved successfully. No trainer email recipients found.";
+            }
+            else if (allEmailsSent)
+            {
+                TempData["msg"] =
+                    "Batch approved successfully and both emails sent to trainers.";
+            }
+            else
+            {
+                TempData["error"] =
+                    "Batch approved successfully, but some trainer emails could not be sent.";
+            }
+
+            return RedirectToAction(nameof(AgencyApprovalByManager));
         }
+
         [HttpGet]
         public async Task<IActionResult> ApprovedAgency()
         {
             var batches = await _context.BatchMaster
                 .AsNoTracking()
                 .Include(x => x.JobRole)
-                .Include(x => x.AssessmentAgency)
-                .Where(x =>
-                    x.AssessmentAgencyId != null &&
-                    x.AgencyApprovalStatus == "Approved")
+
+                // Domain Agency
+                .Include(x => x.DomainAssessmentAgency)
+
+                // Platform Agency
+                .Include(x => x.PlatformAssessmentAgency)
+
+                // Manager-approved batches
+                .Where(x => x.AgencyApprovalStatus == "Approved")
+
                 .OrderByDescending(x => x.VerticalHeadApprovedDate)
                 .ToListAsync();
 
             return View(batches);
+        }
+        [HttpGet]
+        public async Task<IActionResult> RejectedByManager()
+        {
+            var batches = await _context.BatchMaster
+                .AsNoTracking()
+                .Include(x => x.JobRole)
+                .Include(x => x.DomainAssessmentAgency)
+                .Include(x => x.PlatformAssessmentAgency)
+                .Where(x => x.AgencyApprovalStatus == "Rejected")
+                .OrderByDescending(x => x.UpdatedDate)
+                .ToListAsync();
+
+            return View("ApprovedAgency", batches);
         }
         [HttpGet]
         public async Task<IActionResult> SendToAgency()
@@ -1747,30 +2349,672 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             var batch = await _context.BatchMaster
                 .AsNoTracking()
                 .Include(x => x.JobRole)
-                .Include(x => x.AssessmentAgency)
+                .Include(x => x.DomainAssessmentAgency)
+                .Include(x => x.PlatformAssessmentAgency)
+                .Include(x => x.DomainMasterTrainer)
+                .Include(x => x.PlatformMasterTrainer)
                 .FirstOrDefaultAsync(x => x.Id == id);
 
             if (batch == null)
             {
                 return NotFound();
             }
+
             var trainers = await (
-     from bt in _context.BatchMasterTrainers.AsNoTracking()
-     join tr in _context.TrainerRegistration.AsNoTracking()
-         on bt.TrainerRegistrationId equals tr.Id
-     where bt.BatchId == batch.Id
-     orderby tr.CandidateName
-     select tr
-    ).ToListAsync();
-            ViewBag.TrainingPartnerName = await _context.TPRegistrations
-                .AsNoTracking()
-                .Where(x => x.Id == batch.TPId)
-                .Select(x => x.OrganizationName)
-                .FirstOrDefaultAsync();
+                from bt in _context.BatchMasterTrainers.AsNoTracking()
+                join tr in _context.TrainerRegistration.AsNoTracking()
+                    on bt.TrainerRegistrationId equals tr.Id
+                where bt.BatchId == batch.Id
+                orderby tr.CandidateName
+                select tr
+            ).ToListAsync();
 
             ViewBag.BatchTrainers = trainers;
 
             return View(batch);
         }
+
+        [HttpGet]
+        public async Task<IActionResult> BatchReassign(int id, string section = "agency")
+        {
+            var batch = await _context.BatchMaster
+                .AsNoTracking()
+                .Include(x => x.JobRole)
+                .Include(x => x.DomainAssessmentAgency)
+                .Include(x => x.PlatformAssessmentAgency)
+                .Include(x => x.DomainMasterTrainer)
+                .Include(x => x.PlatformMasterTrainer)
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            if (batch == null)
+            {
+                TempData["error"] = "Batch not found.";
+                return RedirectToAction(nameof(BatchList));
+            }
+
+            ViewBag.AssessmentAgencyList = await _context.AssessmentAgency
+                .AsNoTracking()
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.AgencyName)
+                .Select(x => new SelectListItem
+                {
+                    Value = x.Id.ToString(),
+                    Text = x.AgencyName
+                })
+                .ToListAsync();
+
+            ViewBag.MasterTrainerList = await _context.TrainerRegistration
+                .AsNoTracking()
+                .Where(x => x.RegistrantType == "MasterTrainer")
+                .OrderBy(x => x.CandidateName)
+                .Select(x => new SelectListItem
+                {
+                    Value = x.Id.ToString(),
+                    Text = x.CandidateName + " (" + x.RegistrationNo + ")"
+                })
+                .ToListAsync();
+
+            ViewBag.ActiveSection =
+                section?.Trim().ToLower() == "trainer"
+                    ? "trainer"
+                    : "agency";
+
+            return View("BatchReassign", batch);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveBatchReassign(
+    int id,
+    int? DomainAssessmentAgencyId,
+    int? PlatformAssessmentAgencyId,
+    int? DomainMasterTrainerId,
+    int? PlatformMasterTrainerId,
+    DateTime? DomainStartDate,
+    DateTime? DomainEndDate,
+    DateTime? PlatformStartDate,
+    DateTime? PlatformEndDate)
+        {
+            var currentUserId = _userManager.GetUserId(User);
+
+            if (string.IsNullOrEmpty(currentUserId))
+                return Unauthorized();
+
+            var batch = await _context.BatchMaster
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            if (batch == null)
+            {
+                TempData["error"] = "Batch not found.";
+                return RedirectToAction(nameof(BatchList));
+            }
+
+            // -----------------------------------------
+            // DATE VALIDATION
+            // -----------------------------------------
+
+            if (!DomainStartDate.HasValue ||
+                !DomainEndDate.HasValue ||
+                !PlatformStartDate.HasValue ||
+                !PlatformEndDate.HasValue)
+            {
+                TempData["error"] = "Please select all dates.";
+
+                return RedirectToAction(nameof(BatchReassign), new { id });
+            }
+
+            if (DomainStartDate.Value.Date > DomainEndDate.Value.Date ||
+                PlatformStartDate.Value.Date > PlatformEndDate.Value.Date)
+            {
+                TempData["error"] = "Start date cannot be greater than end date.";
+
+                return RedirectToAction(nameof(BatchReassign), new { id });
+            }
+
+            // -----------------------------------------
+            // CHECK WHAT HAS CHANGED
+            // -----------------------------------------
+
+            bool domainDateChanged =
+                batch.DomainStartDate?.Date != DomainStartDate.Value.Date ||
+                batch.DomainEndDate?.Date != DomainEndDate.Value.Date;
+
+            bool platformDateChanged =
+                batch.PlatformStartDate?.Date != PlatformStartDate.Value.Date ||
+                batch.PlatformEndDate?.Date != PlatformEndDate.Value.Date;
+
+            bool domainAgencyChanged =
+                batch.DomainAssessmentAgencyId != DomainAssessmentAgencyId;
+
+            bool platformAgencyChanged =
+                batch.PlatformAssessmentAgencyId != PlatformAssessmentAgencyId;
+
+            bool domainTrainerChanged =
+                batch.DomainMasterTrainerId != DomainMasterTrainerId;
+
+            bool platformTrainerChanged =
+                batch.PlatformMasterTrainerId != PlatformMasterTrainerId;
+
+            bool agencyChanged =
+                domainAgencyChanged || platformAgencyChanged;
+
+            bool trainerChanged =
+                domainTrainerChanged || platformTrainerChanged;
+
+            bool anyDateChanged =
+                domainDateChanged || platformDateChanged;
+
+            // -----------------------------------------
+            // CHECK NO CHANGES
+            // -----------------------------------------
+
+            if (!agencyChanged && !trainerChanged && !anyDateChanged)
+            {
+                TempData["error"] = "No changes found.";
+                return RedirectToAction(nameof(BatchDetails), new { id });
+            }
+
+            // -----------------------------------------
+            // AGENCY VALIDATION
+            // -----------------------------------------
+
+            if (domainAgencyChanged)
+            {
+                if (!DomainAssessmentAgencyId.HasValue)
+                {
+                    TempData["error"] = "Please select Domain Assessment Agency.";
+                    return RedirectToAction(nameof(BatchReassign), new { id });
+                }
+
+                bool validAgency = await _context.AssessmentAgency.AnyAsync(x =>
+                    x.Id == DomainAssessmentAgencyId.Value && x.IsActive);
+
+                if (!validAgency)
+                {
+                    TempData["error"] = "Invalid or inactive Domain Assessment Agency.";
+                    return RedirectToAction(nameof(BatchReassign), new { id });
+                }
+            }
+
+            if (platformAgencyChanged)
+            {
+                if (!PlatformAssessmentAgencyId.HasValue)
+                {
+                    TempData["error"] = "Please select Platform Assessment Agency.";
+                    return RedirectToAction(nameof(BatchReassign), new { id });
+                }
+
+                bool validAgency = await _context.AssessmentAgency.AnyAsync(x =>
+                    x.Id == PlatformAssessmentAgencyId.Value && x.IsActive);
+
+                if (!validAgency)
+                {
+                    TempData["error"] = "Invalid or inactive Platform Assessment Agency.";
+                    return RedirectToAction(nameof(BatchReassign), new { id });
+                }
+            }
+
+            // -----------------------------------------
+            // MASTER TRAINER VALIDATION
+            // -----------------------------------------
+
+            if (domainTrainerChanged && DomainMasterTrainerId.HasValue)
+            {
+                bool validTrainer = await _context.TrainerRegistration.AnyAsync(x =>
+                    x.Id == DomainMasterTrainerId.Value &&
+                    x.RegistrantType == "MasterTrainer");
+
+                if (!validTrainer)
+                {
+                    TempData["error"] = "Invalid Domain Master Trainer selected.";
+                    return RedirectToAction(nameof(BatchReassign), new { id });
+                }
+            }
+
+            if (platformTrainerChanged && PlatformMasterTrainerId.HasValue)
+            {
+                bool validTrainer = await _context.TrainerRegistration.AnyAsync(x =>
+                    x.Id == PlatformMasterTrainerId.Value &&
+                    x.RegistrantType == "MasterTrainer");
+
+                if (!validTrainer)
+                {
+                    TempData["error"] = "Invalid Platform Master Trainer selected.";
+                    return RedirectToAction(nameof(BatchReassign), new { id });
+                }
+            }
+
+            // -----------------------------------------
+            // START TRANSACTION
+            // -----------------------------------------
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var now = DateTime.Now;
+
+                // -----------------------------------------
+                // DOMAIN AGENCY UPDATE
+                // -----------------------------------------
+
+                if (domainAgencyChanged)
+                {
+                    batch.DomainAssessmentAgencyId = DomainAssessmentAgencyId;
+                    batch.DomainAssignedBy = currentUserId;
+                    batch.DomainAssignedDate = now;
+
+                    batch.DomainResultUploaded = false;
+                    batch.DomainResultUploadedDate = null;
+                    batch.DomainResultFileName = null;
+                    batch.DomainResultFilePath = null;
+                }
+
+                // -----------------------------------------
+                // PLATFORM AGENCY UPDATE
+                // -----------------------------------------
+
+                if (platformAgencyChanged)
+                {
+                    batch.PlatformAssessmentAgencyId = PlatformAssessmentAgencyId;
+                    batch.PlatformAssignedBy = currentUserId;
+                    batch.PlatformAssignedDate = now;
+
+                    batch.PlatformResultUploaded = false;
+                    batch.PlatformResultUploadedDate = null;
+                    batch.PlatformResultFileName = null;
+                    batch.PlatformResultFilePath = null;
+                }
+
+                // -----------------------------------------
+                // AGENCY REASSIGNMENT AUDIT
+                // -----------------------------------------
+
+                if (agencyChanged)
+                {
+                    batch.AgencyReassignDate = now;
+
+                    batch.ResultUploaded =
+                        batch.DomainResultUploaded &&
+                        batch.PlatformResultUploaded;
+
+                    if (!batch.ResultUploaded)
+                    {
+                        batch.ResultUploadedDate = null;
+                        batch.ResultFileName = null;
+                        batch.ResultFilePath = null;
+                    }
+
+                    // Reset trainer result notification tracking
+                    var batchTrainers = await _context.BatchMasterTrainers
+                        .Where(x => x.BatchId == id)
+                        .ToListAsync();
+
+                    foreach (var item in batchTrainers)
+                    {
+                        item.ResultUploaded = false;
+                        item.ResultUploadedDate = null;
+                        item.ResultEmailSent = false;
+                        item.ResultEmailSentDate = null;
+                    }
+                }
+
+                // -----------------------------------------
+                // MASTER TRAINER UPDATE
+                // -----------------------------------------
+
+                if (domainTrainerChanged)
+                {
+                    batch.DomainMasterTrainerId = DomainMasterTrainerId;
+                }
+
+                if (platformTrainerChanged)
+                {
+                    batch.PlatformMasterTrainerId = PlatformMasterTrainerId;
+                }
+
+                if (trainerChanged)
+                {
+                    batch.MasterTrainerReassignDate = now;
+                }
+
+                // -----------------------------------------
+                // COMMON DATE UPDATE
+                // -----------------------------------------
+
+                batch.DomainStartDate = DomainStartDate.Value.Date;
+                batch.DomainEndDate = DomainEndDate.Value.Date;
+
+                batch.PlatformStartDate = PlatformStartDate.Value.Date;
+                batch.PlatformEndDate = PlatformEndDate.Value.Date;
+
+                // -----------------------------------------
+                // RESET APPROVAL
+                // -----------------------------------------
+
+                batch.AgencyApprovalStatus = "Pending";
+
+                batch.VerticalHeadApprovedBy = null;
+                batch.VerticalHeadApprovedDate = null;
+
+                batch.AgencySent = false;
+                batch.AgencySentDate = null;
+
+                batch.EmailSent = false;
+
+                // -----------------------------------------
+                // AUDIT FIELDS
+                // -----------------------------------------
+
+                batch.UpdatedDate = now;
+                batch.UpdatedBy = currentUserId;
+
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                // -----------------------------------------
+                // SUCCESS MESSAGE
+                // -----------------------------------------
+
+                var updatedItems = new List<string>();
+
+                if (agencyChanged)
+                    updatedItems.Add("Assessment Agency");
+
+                if (trainerChanged)
+                    updatedItems.Add("Master Trainer");
+
+                if (anyDateChanged)
+                    updatedItems.Add("Training Dates");
+
+                TempData["msg"] =
+                    string.Join(", ", updatedItems) +
+                    " updated successfully. Batch sent for Vertical Head approval.";
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+
+                _logger.LogError(
+                    ex,
+                    "Error while reassigning batch. BatchId: {BatchId}",
+                    id);
+
+                TempData["error"] =
+                    "Something went wrong while updating batch reassignment.";
+            }
+
+            return RedirectToAction(nameof(BatchDetails), new { id });
+        }
+        [HttpGet]
+        public async Task<IActionResult> AddMoreBatchTrainers(int id)
+        {
+            var batch = await _context.BatchMaster
+                .AsNoTracking()
+                .Include(x => x.JobRole)
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            if (batch == null)
+            {
+                TempData["error"] = "Batch not found.";
+                return RedirectToAction(nameof(BatchList));
+            }
+
+            // Get only approved trainers for this batch's Job Role
+            // Exclude trainers already assigned to this batch
+            var availableTrainers = await _context.TrainerRegistration
+    .AsNoTracking()
+    .Where(x =>
+        x.JobRoleId == batch.JobRoleId &&
+        x.RegistrantType == "Trainer" &&
+        x.PaymentStatus == "Success" &&
+        x.FinanceApproved == true &&
+        !_context.BatchMasterTrainers.Any(bt =>
+            bt.BatchId == id &&
+            bt.TrainerRegistrationId == x.Id
+        )
+    )
+    .OrderBy(x => x.CandidateName)
+    .ToListAsync();
+
+            ViewBag.BatchId = batch.Id;
+            ViewBag.BatchCode = batch.BatchCode;
+            ViewBag.JobRoleTitle = batch.JobRole?.JobRoleTitle;
+
+            return View("AddMoreBatchTrainers", availableTrainers);
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddMoreBatchTrainers(
+    int batchId,
+    List<int> SelectedTrainerIds)
+        {
+            // Get existing batch
+            var batch = await _context.BatchMaster
+                .FirstOrDefaultAsync(x => x.Id == batchId);
+
+            if (batch == null)
+            {
+                TempData["error"] = "Batch not found.";
+                return RedirectToAction(nameof(BatchList));
+            }
+
+            // Check selected trainers
+            var trainerIds = SelectedTrainerIds?
+                .Distinct()
+                .ToList() ?? new List<int>();
+
+            if (!trainerIds.Any())
+            {
+                TempData["error"] = "Please select at least one trainer.";
+                return RedirectToAction(nameof(AddMoreBatchTrainers),
+                    new { id = batchId });
+            }
+
+            // Get logged-in user
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null)
+            {
+                TempData["error"] = "Logged-in user not found.";
+                return RedirectToAction(nameof(BatchList));
+            }
+
+            var now = DateTime.Now;
+            int addedCount = 0;
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                foreach (var trainerId in trainerIds)
+                {
+                    // Validate trainer eligibility
+                    var trainer = await _context.TrainerRegistration
+                        .FirstOrDefaultAsync(x =>
+                            x.Id == trainerId &&
+                            x.JobRoleId == batch.JobRoleId &&
+                            x.RegistrantType == "Trainer" &&
+                            x.PaymentStatus == "Success" &&
+                            x.FinanceApproved == true
+                        );
+
+                    // Skip invalid or ineligible trainer
+                    if (trainer == null)
+                    {
+                        continue;
+                    }
+
+                    // Check whether trainer is already assigned to this batch
+                    bool alreadyAssigned = await _context.BatchMasterTrainers
+                        .AnyAsync(x =>
+                            x.BatchId == batchId &&
+                            x.TrainerRegistrationId == trainerId);
+
+                    if (alreadyAssigned)
+                    {
+                        continue;
+                    }
+
+                    // Create mapping for existing batch
+                    var batchTrainer = new BatchMasterTrainer
+                    {
+                        BatchId = batch.Id,
+                        TrainerRegistrationId = trainer.Id,
+                        CreatedDate = now,
+                        ResultUploaded = false,
+                        ResultUploadedDate = null,
+                        ResultEmailSent = false,
+                        ResultEmailSentDate = null
+                    };
+
+                    _context.BatchMasterTrainers.Add(batchTrainer);
+
+                    addedCount++;
+                }
+
+                if (addedCount == 0)
+                {
+                    await transaction.RollbackAsync();
+
+                    TempData["error"] =
+                        "No new eligible trainers were added. Please check trainer selection.";
+
+                    return RedirectToAction(nameof(AddMoreBatchTrainers),
+                        new { id = batchId });
+                }
+
+                // Send batch back to Vertical Head approval
+                batch.AgencyApprovalStatus = "Pending";
+                batch.VerticalHeadApprovedBy = null;
+                batch.VerticalHeadApprovedDate = null;
+
+                // Agencies will receive the batch again after approval
+                batch.AgencySent = false;
+                batch.AgencySentDate = null;
+
+                // Reset batch-level email status
+                batch.EmailSent = false;
+
+                batch.UpdatedBy = currentUser.Id;
+                batch.UpdatedDate = now;
+
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                TempData["msg"] =
+                    $"{addedCount} trainer(s) added successfully. Batch sent for Vertical Head approval.";
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+
+                TempData["error"] =
+                    "Something went wrong while adding trainers. Please try again.";
+            }
+
+            return RedirectToAction(nameof(BatchList));
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ApproveTrainerRegistration(int id, string remarks)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null)
+                return Challenge();
+
+            var employee = await _context.Employee
+                .FirstOrDefaultAsync(x => x.ApplicationUserId == currentUser.Id);
+
+            if (employee == null)
+                return Forbid();
+
+            var trainer = await _context.TrainerRegistration
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            if (trainer == null)
+                return NotFound();
+
+
+            if (!string.Equals(
+                trainer.EmployeeApprovalStatus,
+                "Pending",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["error"] = "This registration is not pending for approval.";
+                return RedirectToAction(nameof(RegistrationList));
+            }
+
+            trainer.EmployeeApprovalStatus = "Approved";
+            trainer.EmployeeRemarks = remarks.Trim();
+            trainer.EmployeeReviewedBy = employee.EmployeeId.ToString();
+            trainer.EmployeeReviewedOn = DateTime.Now;
+
+            await _context.SaveChangesAsync();
+
+            TempData["msg"] = "Trainer registration approved successfully.";
+
+            return RedirectToAction(nameof(RegistrationList));
+        }
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RejectTrainerRegistration(int id, string remarks)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null)
+                return Challenge();
+
+            var employee = await _context.Employee
+                .FirstOrDefaultAsync(x => x.ApplicationUserId == currentUser.Id);
+
+            if (employee == null)
+                return Forbid();
+
+            var trainer = await _context.TrainerRegistration
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            if (trainer == null)
+                return NotFound();
+
+            if (!string.Equals(
+                trainer.EmployeeApprovalStatus,
+                "Pending",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["error"] = "This registration is not pending for review.";
+                return RedirectToAction(nameof(RegistrationList));
+            }
+
+            if (string.IsNullOrWhiteSpace(remarks))
+            {
+                TempData["error"] = "Please enter rejection remarks.";
+                return RedirectToAction(nameof(RegistrationList));
+            }
+            if (string.IsNullOrWhiteSpace(remarks))
+            {
+                TempData["error"] = "Rejection remarks are mandatory.";
+                return RedirectToAction(nameof(RegistrationList));
+            }
+
+
+            trainer.EmployeeApprovalStatus = "Rejected";
+            trainer.EmployeeRemarks = remarks.Trim();
+            trainer.EmployeeReviewedBy = employee.EmployeeId.ToString();
+            trainer.EmployeeReviewedOn = DateTime.Now;
+
+            await _context.SaveChangesAsync();
+
+            TempData["msg"] = "Trainer registration rejected. Trainer can edit and resubmit the form.";
+
+            return RedirectToAction(nameof(RegistrationList));
+        }
+
     }
 }

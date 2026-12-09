@@ -3,7 +3,9 @@
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 
 @{
+    ViewData["Title"] = "Batch List";
     Layout = "_Layout";
+
     int serial = 1;
 }
 
@@ -25,8 +27,7 @@
                     <em class="icon ni ni-more-v"></em>
                 </a>
 
-                <div class="toggle-expand-content"
-                     data-content="pageMenu">
+                <div class="toggle-expand-content" data-content="pageMenu">
 
                     <ul class="nk-block-tools g-3">
                         <li class="nk-block-tools-opt">
@@ -37,10 +38,7 @@
                                class="btn btn-primary">
 
                                 <em class="icon ni ni-plus"></em>
-
-                                <span>
-                                    Create Batch
-                                </span>
+                                <span>Create Batch</span>
 
                             </a>
 
@@ -96,43 +94,23 @@
 
                 <thead>
                     <tr>
+                        <th>S.No.</th>
+                        <th>Batch Code</th>
+                        <th>Job Role</th>
+                       
 
-                        <th>
-                            S.No.
-                        </th>
+                        <th>Domain Assessment Agency</th>
+                        <th>Domain Start Date</th>
+                        <th>Domain End Date</th>
+                        <th>Domain Master Trainer</th>
 
-                        <th>
-                            Batch Code
-                        </th>
+                        <th>Platform Assessment Agency</th>
+                        <th>Platform Start Date</th>
+                        <th>Platform End Date</th>
+                        <th>Platform Master Trainer</th>
 
-                        <th>
-                            Batch Name
-                        </th>
-
-                        <th>
-                            Job Role
-                        </th>
-
-                        <th>
-                            TP
-                        </th>
-
-                        <th>
-                            Start Date
-                        </th>
-
-                        <th>
-                            End Date
-                        </th>
-
-                        <th>
-                            Status
-                        </th>
-
-                        <th>
-                            Actions
-                        </th>
-
+                        <th>Status</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
 
@@ -151,7 +129,7 @@
                                 <td>
                                     @if (!string.IsNullOrWhiteSpace(item.BatchCode))
                                     {
-                                        @item.BatchCode
+                                        <strong>@item.BatchCode</strong>
                                     }
                                     else
                                     {
@@ -160,26 +138,51 @@
                                 </td>
 
                                 <td>
-                                    <strong>
-                                        @item.BatchName
-                                    </strong>
-                                </td>
-
-                                <td>
                                     @(item.JobRole?.JobRoleTitle ?? "-")
                                 </td>
 
+                               
+
+
+                                <!-- DOMAIN DETAILS -->
+
                                 <td>
-                                    @(item.TPId?.ToString() ?? "-")
+                                    @(item.DomainAssessmentAgency?.AgencyName ?? "-")
                                 </td>
 
                                 <td>
-                                    @(item.StartDate?.ToString("dd-MMM-yyyy") ?? "-")
+                                    @(item.DomainStartDate?.ToString("dd-MMM-yyyy") ?? "-")
                                 </td>
 
                                 <td>
-                                    @(item.EndDate?.ToString("dd-MMM-yyyy") ?? "-")
+                                    @(item.DomainEndDate?.ToString("dd-MMM-yyyy") ?? "-")
                                 </td>
+
+                                <td>
+                                    @(item.DomainMasterTrainer?.CandidateName ?? "Not Assigned")
+                                </td>
+
+
+                                <!-- PLATFORM DETAILS -->
+
+                                <td>
+                                    @(item.PlatformAssessmentAgency?.AgencyName ?? "-")
+                                </td>
+
+                                <td>
+                                    @(item.PlatformStartDate?.ToString("dd-MMM-yyyy") ?? "-")
+                                </td>
+
+                                <td>
+                                    @(item.PlatformEndDate?.ToString("dd-MMM-yyyy") ?? "-")
+                                </td>
+
+                                <td>
+                                    @(item.PlatformMasterTrainer?.CandidateName ?? "Not Assigned")
+                                </td>
+
+
+                                <!-- BATCH STATUS -->
 
                                 <td>
 
@@ -210,12 +213,16 @@
 
                                 </td>
 
+
+                                <!-- ACTIONS -->
+
                                 <td>
 
                                     <div class="btn-group" role="group">
 
                                         <!-- VIEW BATCH -->
-                                         <a asp-area="HRMS"
+
+                                        <a asp-area="HRMS"
                                            asp-controller="Trainer"
                                            asp-action="BatchDetails"
                                            asp-route-id="@item.Id"
@@ -224,10 +231,11 @@
 
                                             <em class="icon ni ni-eye"></em>
 
-                                        </a> 
+                                        </a>
 
 
                                         <!-- VIEW TRAINERS -->
+
                                         <button type="button"
                                                 class="btn btn-sm btn-outline-primary"
                                                 title="View Trainers"
@@ -236,6 +244,7 @@
                                             <em class="icon ni ni-users"></em>
 
                                         </button>
+
 
                                     </div>
 
@@ -246,19 +255,7 @@
                             serial++;
                         }
                     }
-                    else
-                    {
-                        <tr>
-
-                            <td colspan="9"
-                                class="text-center py-4 text-soft">
-
-                                No batches found.
-
-                            </td>
-
-                        </tr>
-                    }
+                  
 
                 </tbody>
 
@@ -271,6 +268,7 @@
 
 
 <!-- BATCH TRAINERS MODAL -->
+
 <div class="modal fade"
      id="batchTrainerModal"
      tabindex="-1"
@@ -283,11 +281,8 @@
 
             <div class="modal-header">
 
-                <h5 class="modal-title"
-                    id="batchTrainerModalLabel">
-
+                <h5 class="modal-title" id="batchTrainerModalLabel">
                     Batch Trainers
-
                 </h5>
 
                 <button type="button"
@@ -298,7 +293,6 @@
 
             </div>
 
-
             <div class="modal-body">
 
                 <div class="table-responsive">
@@ -307,41 +301,20 @@
 
                         <thead class="table-primary text-dark">
                             <tr>
-
-                                <th>
-                                    S.No.
-                                </th>
-
-                                <th>
-                                    Registration No.
-                                </th>
-
-                                <th>
-                                    Trainer Name
-                                </th>
-
-                                <th>
-                                    Email
-                                </th>
-
-                                <th>
-                                    Mobile
-                                </th>
-
+                                <th>S.No.</th>
+                                <th>Registration No.</th>
+                                <th>Trainer Name</th>
+                                <th>Email</th>
+                                <th>Mobile</th>
                             </tr>
                         </thead>
 
                         <tbody id="batchTrainerTableBody">
 
                             <tr>
-
-                                <td colspan="5"
-                                    class="text-center py-4">
-
+                                <td colspan="5" class="text-center py-4">
                                     Loading...
-
                                 </td>
-
                             </tr>
 
                         </tbody>
@@ -352,15 +325,17 @@
 
             </div>
 
-
             <div class="modal-footer">
-
+                <a id="addMoreTrainersButton"
+                   href="#"
+                   class="btn btn-primary">
+                    <em class="icon ni ni-user-add"></em>
+                    Add More Trainers
+                </a>
                 <button type="button"
                         class="btn btn-secondary"
                         data-bs-dismiss="modal">
-
                     Close
-
                 </button>
 
             </div>
@@ -376,6 +351,10 @@
     <script>
 
         function showBatchTrainers(batchId) {
+                    $('#addMoreTrainersButton').attr(
+            'href',
+            '/HRMS/Trainer/AddMoreBatchTrainers?id=' + batchId
+        );
 
             $('#batchTrainerTableBody').html(`
                 <tr>
@@ -392,7 +371,6 @@
                 new bootstrap.Modal(modalElement);
 
             modal.show();
-
 
             $.ajax({
 
@@ -420,9 +398,7 @@
                         return;
                     }
 
-
                     $('#batchTrainerTableBody').empty();
-
 
                     $.each(data, function (index, item) {
 
@@ -430,9 +406,7 @@
 
                             <tr>
 
-                                <td>
-                                    ${index + 1}
-                                </td>
+                                <td>${index + 1}</td>
 
                                 <td>
                                     ${item.registrationNo ?? '-'}

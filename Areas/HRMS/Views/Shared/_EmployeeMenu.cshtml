@@ -934,7 +934,7 @@ await Context.AdminProjects.AnyAsync(x =>
 
 					</a>
 				</li>
-				<li class="nk-menu-item">
+				@* <li class="nk-menu-item">
 					<a href="/HRMS/Trainer/AssignAgencyToBatch"
 					   class="nk-menu-link">
 
@@ -943,7 +943,7 @@ await Context.AdminProjects.AnyAsync(x =>
 						</span>
 
 					</a>
-				</li>
+				</li> *@
 				@* when manager approved the it direct sent to assessment agency *@
 				@* <li class="nk-menu-item">
 					<a href="/HRMS/Trainer/SendToAgency"
@@ -1142,6 +1142,16 @@ await Context.AdminProjects.AnyAsync(x =>
 
 						<span class="nk-menu-text">
 							Approved
+						</span>
+
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a href="/HRMS/Trainer/RejectedByManager"
+					   class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Rejected 
 						</span>
 
 					</a>

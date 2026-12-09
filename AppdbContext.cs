@@ -68,6 +68,8 @@ namespace QUIZAPP
 
 
         public DbSet<TrainerRegistrationQualification> TrainerRegistrationQualification { get; set; }
+        public DbSet<RegistrationFeeMaster> RegistrationFeeMaster { get; set; }
+        public DbSet<TrainerInvoice> TrainerInvoices { get; set; }
 
 
         //public DbSet<Certificate> Certificates { get; set; }

@@ -856,7 +856,88 @@
 
                     </div>
 
+
+                    @if (Model.EmployeeApprovalStatus == "Pending")
+                    {
+                        <div class="col-12">
+                            <hr class="my-3" />
+
+                            <h5 class="title mb-3">Employee Approval</h5>
+
+                            <div class="row gy-3">
+
+                                <!-- REMARKS FIRST -->
+                                <div class="col-12">
+                                    <label class="form-label">Rejection Remarks</label>
+
+                                    <textarea id="rejectionRemarks"
+                                          class="form-control"
+                                          rows="3"
+                                          placeholder="Enter rejection remarks"></textarea>
+                                </div>
+                                <!-- APPROVE AND REJECT BELOW REMARKS -->
+                                <div class="col-12 d-flex justify-content-end gap-2 mt-2 pb-4">
+
+                                    <form asp-area="HRMS"
+                                          asp-controller="Trainer"
+                                          asp-action="ApproveRegistration"
+                                          asp-route-id="@Model.Id"
+                                          method="post"
+                                          class="mb-0">
+
+                                        @Html.AntiForgeryToken()
+
+                                        <button type="submit"
+                                                class="btn btn-outline-success"
+                                                onclick="return confirm('Are you sure you want to approve this trainer?');">
+                                            <em class="icon ni ni-check"></em>
+                                            Approve
+                                        </button>
+                                    </form>
+
+                                    <form asp-area="HRMS"
+                                          asp-controller="Trainer"
+                                          asp-action="RejectRegistration"
+                                          asp-route-id="@Model.Id"
+                                          method="post"
+                                          class="mb-0"
+                                          onsubmit="return validateRejectionRemarks();">
+
+                                        @Html.AntiForgeryToken()
+
+                                        <input type="hidden" name="remarks" id="remarksHidden" />
+
+                                        <button type="submit" class="btn btn-outline-danger">
+                                            <em class="icon ni ni-cross"></em>
+                                            Reject
+                                        </button>
+                                    </form>
+
+                                </div>
+
+                            </div>
+                        </div>
+                    }
+
+                    <script>
+                        function validateRejectionRemarks() {
+                            var remarks = document.getElementById("rejectionRemarks").value.trim();
+
+                            if (!remarks) {
+                                alert("Please enter rejection remarks.");
+                                document.getElementById("rejectionRemarks").focus();
+                                return false;
+                            }
+
+                            document.getElementById("remarksHidden").value = remarks;
+
+                            return confirm("Are you sure you want to reject this trainer?");
+                        }
+                    </script>
+
+
                 </div>
+
 
             </div>
 

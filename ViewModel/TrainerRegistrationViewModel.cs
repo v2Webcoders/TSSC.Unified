@@ -100,6 +100,35 @@ namespace TSSC.Unified.ViewModel
 
         public string? ReferenceMobile { get; set; }
 
+        // =========================
+        // REGISTRATION TYPE DETAILS
+        // =========================
+
+        public string? RegistrationType { get; set; }
+
+        public string? RegistrantType { get; set; }
+
+        public string? TRID { get; set; }
+
+        public string? ARID { get; set; }
+
+        public string? RegistrationPurpose { get; set; }
+
+        // OLD CERTIFICATE DETAILS
+
+        public string? OldCertificateNo { get; set; }
+
+        public IFormFile? OldCertificateFile { get; set; }
+        public bool SIDHPortalRegistered { get; set; }
+
+        public IFormFile? PersonImageFile { get; set; }
+        public string EmployeeApprovalStatus { get; set; } = "Pending";
+
+        public string? EmployeeRemarks { get; set; }
+
+        public string? EmployeeReviewedBy { get; set; }
+
+        public DateTime? EmployeeReviewedOn { get; set; }
 
         // =========================
         // QUALIFICATION
@@ -143,6 +172,7 @@ namespace TSSC.Unified.ViewModel
             "true",
             ErrorMessage = "Please accept the declaration.")]
         public bool AuthenticityAccepted { get; set; }
+
     }
 
 

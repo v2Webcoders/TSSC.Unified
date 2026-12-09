@@ -11,7 +11,7 @@
     <div class="nk-block-between">
         <div class="nk-block-head-content">
             <h3 class="nk-block-title page-title">
-                Assessment Agency Approval
+                Batch Approval
             </h3>
         </div>
     </div>
@@ -24,8 +24,7 @@
         {
             <div class="alert alert-success alert-dismissible fade show">
                 @TempData["msg"]
-                <button type="button"
-                        class="btn-close"
+                <button type="button" class="btn-close"
                         data-bs-dismiss="alert"></button>
             </div>
         }
@@ -34,25 +33,24 @@
         {
             <div class="alert alert-danger alert-dismissible fade show">
                 @TempData["error"]
-                <button type="button"
-                        class="btn-close"
+                <button type="button" class="btn-close"
                         data-bs-dismiss="alert"></button>
             </div>
         }
 
         <div class="table-responsive">
 
-            <table class="datatable-init-export table table-tranx table_custom table-bordered">
+            <table class="datatable-init-export table table-tranx table-bordered">
 
                 <thead>
                     <tr>
                         <th>S.No.</th>
                         <th>Batch Code</th>
-                        <th>Batch Name</th>
                         <th>Job Role</th>
-                        <th>Assessment Agency</th>
-                        <th>Assigned Date</th>
-                        <th>Status</th>
+                        <th>Domain Training</th>
+                        <th>Platform Training</th>
+                        <th>Created Date</th>
+                        <th>Approval Status</th>
                         <th>Action</th>
                     </tr>
                 </thead>
@@ -64,31 +62,79 @@
                         foreach (var item in Model)
                         {
                             <tr>
+                                <td>@serial</td>
 
+                               @*  <td>
+                                    <strong>@(item.BatchCode ?? "-")</strong>
+                                </td> *@
                                 <td>
-                                    @serial
+                                    @if (!string.IsNullOrWhiteSpace(item.BatchCode))
+                                    {
+                                        <a href="javascript:void(0)"
+                                           onclick="showBatchTrainers(@item.Id)">
+                                            <strong>@item.BatchCode</strong>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span>-</span>
+                                    }
                                 </td>
-
-                                <td>
-                                    @(item.BatchCode ?? "-")
-                                </td>
-
-                                <td>
-                                    @(item.BatchName ?? "-")
-                                </td>
-
                                 <td>
                                     @(item.JobRole?.JobRoleTitle ?? "-")
                                 </td>
 
+                                <!-- DOMAIN DETAILS -->
                                 <td>
-                                    @(item.AssessmentAgency?.AgencyName ?? "-")
+                                    <div class="mb-1">
+                                        <strong>Start:</strong>
+                                        @(item.DomainStartDate?.ToString("dd-MMM-yyyy") ?? "-")
+                                    </div>
+
+                                    <div class="mb-1">
+                                        <strong>End:</strong>
+                                        @(item.DomainEndDate?.ToString("dd-MMM-yyyy") ?? "-")
+                                    </div>
+
+                                    <div class="mb-1">
+                                        <strong>Master Trainer:</strong>
+                                        @(item.DomainMasterTrainer?.CandidateName ?? "Not Assigned")
+                                    </div>
+
+                                    <div class="mb-1">
+                                        <strong>Agency:</strong>
+                                        @(item.DomainAssessmentAgency?.AgencyName ?? "-")
+                                    </div>
+                                </td>
+
+                                <!-- PLATFORM DETAILS -->
+                                <td>
+                                    <div class="mb-1">
+                                        <strong>Start:</strong>
+                                        @(item.PlatformStartDate?.ToString("dd-MMM-yyyy") ?? "-")
+                                    </div>
+
+                                    <div class="mb-1">
+                                        <strong>End:</strong>
+                                        @(item.PlatformEndDate?.ToString("dd-MMM-yyyy") ?? "-")
+                                    </div>
+
+                                    <div class="mb-1">
+                                        <strong>Master Trainer:</strong>
+                                        @(item.PlatformMasterTrainer?.CandidateName ?? "Not Assigned")
+                                    </div>
+
+                                    <div class="mb-1">
+                                        <strong>Agency:</strong>
+                                        @(item.PlatformAssessmentAgency?.AgencyName ?? "-")
+                                    </div>
                                 </td>
 
                                 <td>
-                                    @(item.AssignedDate?.ToString("dd-MMM-yyyy hh:mm tt") ?? "-")
+                                    @item.CreatedDate.ToString("dd-MMM-yyyy")
                                 </td>
 
+                                <!-- COMMON APPROVAL STATUS -->
                                 <td>
                                     @if (string.Equals(
                                                                 item.AgencyApprovalStatus,
@@ -108,16 +154,25 @@
                                             Approved
                                         </span>
                                     }
+                                    else if (string.Equals(
+                                    item.AgencyApprovalStatus,
+                                    "Rejected",
+                                    StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <span class="badge bg-danger">
+                                            Rejected
+                                        </span>
+                                    }
                                     else
                                     {
                                         <span class="badge bg-secondary">
-                                            @item.AgencyApprovalStatus
+                                            @(item.AgencyApprovalStatus ?? "-")
                                         </span>
                                     }
                                 </td>
 
+                                <!-- COMMON BATCH ACTION -->
                                 <td>
-
                                     @if (string.Equals(
                                                                 item.AgencyApprovalStatus,
                                                                 "Pending",
@@ -132,13 +187,26 @@
 
                                             @Html.AntiForgeryToken()
 
+                                            <!-- APPROVE -->
                                             <button type="submit"
-                                                    class="btn btn-sm btn-outline-success"
-                                                    title="Approve"
-                                                    onclick="return confirm('Are you sure you want to approve this Assessment Agency?');">
+                                                    name="decision"
+                                                    value="Approved"
+                                                    class="btn btn-sm btn-success"
+                                                    onclick="return confirm('Are you sure you want to approve the complete batch?');">
 
                                                 <em class="icon ni ni-check"></em>
+                                                Approve
+                                            </button>
 
+                                            <!-- REJECT -->
+                                            <button type="submit"
+                                                    name="decision"
+                                                    value="Rejected"
+                                                    class="btn btn-sm btn-danger"
+                                                    onclick="return confirm('Are you sure you want to reject the complete batch?');">
+
+                                                <em class="icon ni ni-cross"></em>
+                                                Reject
                                             </button>
 
                                         </form>
@@ -153,13 +221,20 @@
                                             Approved
                                         </span>
                                     }
-                                    else
+                                    else if (string.Equals(
+                                    item.AgencyApprovalStatus,
+                                    "Rejected",
+                                    StringComparison.OrdinalIgnoreCase))
                                     {
-                                        <span class="text-muted">
-                                            Processed
+                                        <span class="text-danger">
+                                            <em class="icon ni ni-cross-circle"></em>
+                                            Rejected
                                         </span>
                                     }
-
+                                    else
+                                    {
+                                        <span class="text-muted">Processed</span>
+                                    }
                                 </td>
 
                             </tr>
@@ -167,11 +242,11 @@
                             serial++;
                         }
                     }
-                    @* else
+                   @*  else
                     {
                         <tr>
                             <td colspan="8" class="text-center">
-                                No Assessment Agency approval requests found.
+                                No Batch Approval Requests Found.
                             </td>
                         </tr>
                     } *@
@@ -181,6 +256,204 @@
             </table>
 
         </div>
+        <!-- BATCH TRAINERS MODAL -->
+        <!-- BATCH TRAINERS MODAL -->
 
+        <div class="modal fade"
+             id="batchTrainerModal"
+             tabindex="-1"
+             aria-labelledby="batchTrainerModalLabel"
+             aria-hidden="true">
+
+            <div class="modal-dialog modal-xl modal-dialog-centered">
+
+                <div class="modal-content">
+
+                    <div class="modal-header">
+
+                        <h5 class="modal-title" id="batchTrainerModalLabel">
+                            Batch Trainers
+                        </h5>
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Close">
+                        </button>
+
+                    </div>
+
+                    <div class="modal-body">
+
+                        <div class="table-responsive"
+                             style="width:100%; overflow-x:auto;">
+
+                            <table class="table table-bordered table-hover align-middle text-nowrap"
+                                   style="min-width:1200px; margin-bottom:0;">
+
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="text-dark">S.No.</th>
+                                        <th class="text-dark">Registration No.</th>
+                                        <th class="text-dark">Trainer Name</th>
+                                        <th class="text-dark">Email</th>
+                                        <th class="text-dark">Mobile</th>
+                                        <th class="text-dark">Screening Status</th>
+                                        <th class="text-dark">Screening Date</th>
+                                        <th class="text-dark">Start Time</th>
+                                        <th class="text-dark">End Time</th>
+                                        <th class="text-dark">Remarks</th>
+                                        <th class="text-dark">Email Sent</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="batchTrainerTableBody">
+
+                                    <tr>
+                                        <td colspan="11" class="text-center py-4">
+                                            Loading trainers...
+                                        </td>
+                                    </tr>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal">
+                            Close
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
     </div>
 </div>
+@section Scripts {
+
+    <script>
+
+        function showBatchTrainers(batchId) {
+
+            $('#batchTrainerTableBody').html(`
+                <tr>
+                    <td colspan="11" class="text-center py-4">
+                        Loading trainers...
+                    </td>
+                </tr>
+            `);
+
+            var modalElement = document.getElementById('batchTrainerModal');
+
+            var modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+            modal.show();
+
+            $.ajax({
+
+                url: '@Url.Action("GetBatchTrainers", "Trainer", new { area = "HRMS" })',
+
+                type: 'GET',
+
+                data: {
+                    batchId: batchId
+                },
+
+                success: function (data) {
+
+                    $('#batchTrainerTableBody').empty();
+
+                    if (!data || data.length === 0) {
+
+                        $('#batchTrainerTableBody').html(`
+                            <tr>
+                                <td colspan="11" class="text-center py-4">
+                                    No trainers assigned to this batch.
+                                </td>
+                            </tr>
+                        `);
+
+                        return;
+                    }
+
+                    $.each(data, function (index, item) {
+
+                        var status = item.screeningStatus || "Not Scheduled";
+
+                        var statusClass = "bg-secondary";
+
+                        if (status === "Success") statusClass = "bg-success";
+                        else if (status === "Rejected") statusClass = "bg-danger";
+                        else if (status === "Scheduled") statusClass = "bg-warning";
+
+                        var screeningDate = item.screeningDate
+                            ? new Date(item.screeningDate).toLocaleDateString('en-IN')
+                            : "-";
+
+                        var startTime = item.startTime || "-";
+                        var endTime = item.endTime || "-";
+
+                        var emailSent = item.emailSent
+                            ? '<span class="badge bg-success">Sent</span>'
+                            : '<span class="badge bg-secondary">Not Sent</span>';
+
+                        var row = $('<tr>');
+
+                        row.append($('<td>').text(index + 1));
+                        row.append($('<td>').text(item.registrationNo || '-'));
+                        row.append($('<td>').text(item.trainerName || '-'));
+                        row.append($('<td>').text(item.email || '-'));
+                        row.append($('<td>').text(item.mobile || '-'));
+
+                        row.append(
+                            $('<td>').append(
+                                $('<span>')
+                                    .addClass('badge ' + statusClass)
+                                    .text(status)
+                            )
+                        );
+
+                        row.append($('<td>').text(screeningDate));
+                        row.append($('<td>').text(startTime));
+                        row.append($('<td>').text(endTime));
+                        row.append($('<td>').text(item.remarks || '-'));
+                        row.append($('<td>').html(emailSent));
+
+                        $('#batchTrainerTableBody').append(row);
+
+                    });
+
+                },
+
+                error: function (xhr) {
+
+                    console.log(xhr.responseText);
+
+                    $('#batchTrainerTableBody').html(`
+                        <tr>
+                            <td colspan="11" class="text-center text-danger py-4">
+                                Unable to load trainers.
+                            </td>
+                        </tr>
+                    `);
+
+                }
+
+            });
+
+        }
+
+    </script>
+
+}

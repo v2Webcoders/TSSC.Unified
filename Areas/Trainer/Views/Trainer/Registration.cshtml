@@ -85,6 +85,163 @@
                 <div class="form-grid">
 
 
+
+                 @*    new added in 01dec2026 *@
+
+                    <!-- REGISTRATION TYPE -->
+
+                    <div class="field">
+                        <label asp-for="RegistrationType">
+                            Registration Type <span class="req">*</span>
+                        </label>
+
+                        <select asp-for="RegistrationType" id="RegistrationType">
+                            <option value="">Select Registration Type</option>
+                            <option value="New">New</option>
+                            <option value="Existing">Existing</option>
+                        </select>
+
+                        <span asp-validation-for="RegistrationType" class="text-danger"></span>
+                    </div>
+
+
+                    <!-- WHO IS REGISTERING -->
+
+                    <div class="field">
+                        <label asp-for="RegistrantType">
+                            Who is Registering? <span class="req">*</span>
+                        </label>
+
+                        <select asp-for="RegistrantType" id="RegistrantType">
+                            <option value="">Select</option>
+                            <option value="Trainer">Trainer</option>
+                            <option value="MasterTrainer">Master Trainer</option>
+                            <option value="Assessor">Assessor</option>
+                            <option value="MasterAssessor">Master Assessor</option>
+                        </select>
+
+                        <span asp-validation-for="RegistrantType" class="text-danger"></span>
+                    </div>
+
+
+                   @*  <!-- TRID -->
+
+                    <div class="field" id="tridField" style="display:none;">
+                        <label asp-for="TRID">
+                            TRID <span class="req">*</span>
+                        </label>
+
+                        <input asp-for="TRID" type="text" placeholder="Enter TRID" />
+
+                        <span asp-validation-for="TRID" class="text-danger"></span>
+                    </div>
+
+
+                    <!-- ARID -->
+
+                    <div class="field" id="aridField" style="display:none;">
+                        <label asp-for="ARID">
+                            ARID <span class="req">*</span>
+                        </label>
+
+                        <input asp-for="ARID" type="text" placeholder="Enter ARID" />
+
+                        <span asp-validation-for="ARID" class="text-danger"></span>
+                    </div>
+                    *@
+                    <!-- TRID -->
+                    <div class="field" id="tridField" style="display:none;">
+                        <label asp-for="TRID">
+                            TRID <span class="req">*</span>
+                        </label>
+
+                        <input asp-for="TRID" type="text" placeholder="Enter TRID" />
+
+                        <span asp-validation-for="TRID" class="text-danger"></span>
+                    </div>
+
+                    <div class="field" id="tridHelp" style="display:none;">
+                        <label>Need Help?</label>
+                        <a href="~/uploads/Documents/SIDH_Trainer_Assessor_A4.pdf" target="_blank"
+                           class="form-control d-flex align-items-center gap-2 text-decoration-none">
+                            <em class="icon ni ni-file-pdf"></em>
+                            How to Generate TRID
+                        </a>
+                    </div>
+
+
+                    <!-- ARID -->
+                    <div class="field" id="aridField" style="display:none;">
+                        <label asp-for="ARID">
+                            ARID <span class="req">*</span>
+                        </label>
+
+                        <input asp-for="ARID" type="text" placeholder="Enter ARID" />
+
+                        <span asp-validation-for="ARID" class="text-danger"></span>
+                    </div>
+
+                    <div class="field" id="aridHelp" style="display:none;">
+                        <label>Need Help?</label>
+                        <a href="~/uploads/Documents/SIDH_Trainer_Assessor_A4.pdf" target="_blank"
+                           class="form-control d-flex align-items-center gap-2 text-decoration-none">
+                            <em class="icon ni ni-file-pdf"></em>
+                            How to Generate ARID
+                        </a>
+                    </div>
+                   
+                    <!-- REGISTRATION PURPOSE -->
+
+                    <div class="field" id="registrationPurposeField" style="display:none;">
+                        <label asp-for="RegistrationPurpose">
+                            Purpose of Registration <span class="req">*</span>
+                        </label>
+
+                        <select asp-for="RegistrationPurpose" id="RegistrationPurpose">
+                            <option value="">Select Purpose</option>
+                            <option value="JobRoleUpgrade">QP Addition</option>
+                            <option value="CertificateRenewal">Re-Certification</option>
+                        </select>
+
+                        <span asp-validation-for="RegistrationPurpose" class="text-danger"></span>
+                    </div>
+                    <!-- OLD CERTIFICATE NUMBER -->
+
+                    <div class="field" id="oldCertificateNoField" style="display:none;">
+
+                        <label asp-for="OldCertificateNo">
+                            Old Certificate No. <span class="req">*</span>
+                        </label>
+
+                        <input asp-for="OldCertificateNo"
+                               type="text"
+                               placeholder="Enter Old Certificate Number" />
+
+                        <span asp-validation-for="OldCertificateNo"
+                              class="text-danger"></span>
+
+                    </div>
+
+
+                    <!-- UPLOAD OLD CERTIFICATE -->
+
+                    <div class="field" id="oldCertificateFileField" style="display:none;">
+
+                        <label asp-for="OldCertificateFile">
+                            Upload Old Certificate <span class="req">*</span>
+                        </label>
+
+                        <input asp-for="OldCertificateFile"
+                               type="file"
+                               class="pdf-file"
+                               accept=".pdf,application/pdf" />
+
+                        <span asp-validation-for="OldCertificateFile"
+                              class="text-danger"></span>
+
+                    </div>
+                    @*    new added in 01dec2026 *@
+
                     <!-- Candidate Name -->
 
                     <div class="field">
@@ -232,7 +389,7 @@
                     <div class="field">
 
                         <label asp-for="SIDHApplied">
-                            Applied for Training Request on SIDH
+                            Applied for Training Request on SIDH<span class="req">*</span>
                         </label>
 
                         <select asp-for="SIDHApplied">
@@ -248,12 +405,30 @@
                             <option value="No">
                                 No
                             </option>
-
+                           
                         </select>
+                        <span id="sidhWarning" class="text-danger" style="display:none;">
+                            Applying for a Training Request on SIDH is mandatory.
+                            Please apply on SIDH to proceed with registration.
+                        </span>
 
                     </div>
+                    <!-- Need Help -->
+                    <div class="field">
 
+                        <label>Need Help?</label>
 
+                        <a href="~/uploads/Documents/SIDH_Training_Request_A4.pdf"
+                           target="_blank"
+                           class="form-control d-flex align-items-center gap-2 text-decoration-none">
+
+                            <em class="icon ni ni-file-pdf"></em>
+                            How to Apply Training Request on SIDH
+
+                        </a>
+
+                    </div>
+                   
                     <!-- Scheme -->
 
                     <div class="field">
@@ -267,7 +442,21 @@
                                placeholder="Enter Scheme" />
 
                     </div>
+                    <!-- SIDH -->
+                    <div class="field">
+                        <label>Registered on SIDH Portal?</label>
 
+                        <div class="form-check">
+                            <input asp-for="SIDHPortalRegistered"
+                                   type="checkbox"
+                                   class="form-check-input" />
+
+                            <label asp-for="SIDHPortalRegistered"
+                                   class="form-check-label">
+                                Yes, I have registered on SIDH Portal
+                            </label>
+                        </div>
+                    </div>
 
                 </div>
 
@@ -611,6 +800,7 @@
 
                     <div class="title">
                         Education Qualification
+                        <small>(Diploma/Degree in the relevant field.)</small>
                     </div>
 
                 </div>
@@ -647,12 +837,12 @@
                                 <div class="field">
 
                                     <label>
-                                        Qualification
+                                        Qualification <span class="req">*</span>
                                     </label>
 
                                     <input asp-for="Qualifications[i].Qualification"
                                            type="text"
-                                           placeholder="Enter Qualification" />
+                                           placeholder="Enter Qualification" required />
 
                                 </div>
 
@@ -660,12 +850,12 @@
                                 <div class="field">
 
                                     <label>
-                                        Board / University
+                                        Board / University <span class="req">*</span>
                                     </label>
 
                                     <input asp-for="Qualifications[i].Board"
                                            type="text"
-                                           placeholder="Enter Board / University" />
+                                           placeholder="Enter Board / University" required />
 
                                 </div>
 
@@ -673,12 +863,12 @@
                                 <div class="field">
 
                                     <label>
-                                        Passing Year
+                                        Passing Year <span class="req">*</span>
                                     </label>
 
                                     <input asp-for="Qualifications[i].PassingYear"
                                            type="text"
-                                           placeholder="Passing Year" />
+                                           placeholder="Passing Year" required />
 
                                 </div>
 
@@ -686,12 +876,12 @@
                                 <div class="field">
 
                                     <label>
-                                        Percentage / CGPA
+                                        Percentage / CGPA <span class="req">*</span>
                                     </label>
 
                                     <input asp-for="Qualifications[i].PercentageOrCGPA"
                                            type="text"
-                                           placeholder="Percentage / CGPA" />
+                                           placeholder="Percentage / CGPA" required />
 
                                 </div>
 
@@ -699,13 +889,13 @@
                                 <div class="field">
 
                                     <label>
-                                        Upload Document
+                                        Upload Document <span class="req">*</span>
                                     </label>
 
                                     <input asp-for="Qualifications[i].File"
                                            type="file"
                                            class="pdf-file"
-                                           accept=".pdf,application/pdf" />
+                                           accept=".pdf,application/pdf" required />
 
                                 </div>
 
@@ -838,16 +1028,21 @@
 
                 <div class="left">
 
-                    <div class="step-num">
+                    <div class="step-num align-self-start">
                         5
                     </div>
 
                     <div class="title">
                         Experience
+
+                        <span class="d-block text-muted fw-normal">
+                            (Minimum 2 years of relevant domain experience after acquiring the required qualification.
+                            At least 50% of the required experience must be in the industry.
+                            The remaining experience may include industry and/or training experience.)
+                        </span>
                     </div>
 
                 </div>
-
 
                 <button type="button"
                         class="section-add-btn add-experience">
@@ -878,12 +1073,12 @@
                                 <div class="field">
 
                                     <label>
-                                        Organization Name
+                                        Organization Name <span class="req">*</span>
                                     </label>
 
                                     <input asp-for="Experiences[i].OrganizationName"
                                            type="text"
-                                           placeholder="Organization Name" />
+                                           placeholder="Organization Name" required />
 
                                 </div>
 
@@ -891,12 +1086,12 @@
                                 <div class="field">
 
                                     <label>
-                                        Designation
+                                        Designation <span class="req">*</span>
                                     </label>
 
                                     <input asp-for="Experiences[i].Designation"
                                            type="text"
-                                           placeholder="Designation" />
+                                           placeholder="Designation" required />
 
                                 </div>
 
@@ -904,12 +1099,12 @@
                                 <div class="field">
 
                                     <label>
-                                        From Date
+                                        From Date <span class="req">*</span>
                                     </label>
 
                                     <input asp-for="Experiences[i].FromDate"
                                            type="date"
-                                           class="date-input" />
+                                           class="date-input" required />
 
                                 </div>
 
@@ -917,25 +1112,38 @@
                                 <div class="field">
 
                                     <label>
-                                        To Date
+                                        To Date <span class="req">*</span>
                                     </label>
 
                                     <input asp-for="Experiences[i].ToDate"
                                            type="date"
-                                           class="date-input" />
+                                           class="date-input" required />
 
                                 </div>
 
 
-                                <div class="field">
+                               @*  <div class="field">
 
                                     <label>
-                                        Duration
+                                        Duration <span class="req">*</span>
                                     </label>
 
                                     <input asp-for="Experiences[i].Duration"
                                            type="text"
-                                           placeholder="Duration" />
+                                           placeholder="Duration" required />
+
+                                </div> *@
+                                <div class="field">
+
+                                    <label>
+                                        Duration <span class="req">*</span>
+                                    </label>
+
+                                    <input asp-for="Experiences[i].Duration"
+                                           type="text"
+                                           placeholder="Auto Calculated"
+                                           class="duration-input"
+                                           readonly required />
 
                                 </div>
 
@@ -943,13 +1151,13 @@
                                 <div class="field">
 
                                     <label>
-                                        Upload Document
+                                        Upload Document <span class="req">*</span>
                                     </label>
 
                                     <input asp-for="Experiences[i].File"
                                            type="file"
                                            class="pdf-file"
-                                           accept=".pdf,application/pdf" />
+                                           accept=".pdf,application/pdf" required />
 
                                 </div>
 
@@ -1044,7 +1252,7 @@
                                 </div>
 
 
-                                <div class="field">
+                                @* <div class="field">
 
                                     <label>
                                         Duration
@@ -1054,8 +1262,20 @@
                                            type="text"
                                            placeholder="Duration" />
 
-                                </div>
+                                </div> *@
+                                <div class="field">
 
+                                    <label>
+                                        Duration <span class="req">*</span>
+                                    </label>
+
+                                    <input asp-for="Experiences[0].Duration"
+                                           type="text"
+                                           placeholder="Auto Calculated"
+                                           class="duration-input"
+                                           readonly required />
+
+                                </div>
 
                                 <div class="field">
 
@@ -1157,6 +1377,23 @@
                     </div>
 
 
+                    <div class="field">
+
+                        <label asp-for="PersonImageFile">
+                            Photograph
+                        </label>
+
+                        <input asp-for="PersonImageFile"
+                               type="file"
+                               accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                               class="form-control" />
+
+                        <span asp-validation-for="PersonImageFile"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
                 </div>
 
             </div>
@@ -1197,7 +1434,7 @@
                         <input asp-for="TermsAccepted"
                                type="checkbox" />
 
-                        I agree to the Terms &amp; Conditions.
+                        I meet the applicable eligibility criteria as per NCVET guidelines for the respective ToT/ToA program.
 
                     </label>
 
@@ -3119,6 +3356,35 @@
 
                 if (isSubmitting) return;
 
+
+                //added in 01dec2026
+                        // Validate all dynamically added Qualification and Experience fields
+        const dynamicRequiredFields = form.querySelectorAll(
+            "#qualificationContainer [required], #experienceContainer [required]"
+        );
+
+        const missingField = Array.from(dynamicRequiredFields).find(function (field) {
+            if (field.type === "file") {
+                return !field.files || field.files.length === 0;
+            }
+
+            return !field.value || !field.value.trim();
+        });
+
+        if (missingField) {
+            alert("Please complete all Qualification and Experience fields and upload all required documents.");
+
+            missingField.closest(".accordion")?.classList.add("open");
+
+            missingField.scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+
+            missingField.focus();
+            return;
+        }
+          //added in 01dec2026
                 // Client-side validation
                 if (
                     window.jQuery &&
@@ -3207,5 +3473,239 @@
             }, true);
         });
     </script>
+    @*    new added in 01dec2026 *@
 
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const registrationType = document.getElementById("RegistrationType");
+            const registrantType = document.getElementById("RegistrantType");
+
+            const tridField = document.getElementById("tridField");
+            const aridField = document.getElementById("aridField");
+            const tridHelp = document.getElementById("tridHelp");
+            const aridHelp = document.getElementById("aridHelp");
+            const purposeField = document.getElementById("registrationPurposeField");
+
+            const tridInput = document.getElementById("TRID");
+            const aridInput = document.getElementById("ARID");
+            const purposeSelect = document.getElementById("RegistrationPurpose");
+
+            // Old Certificate fields
+            const oldCertificateNoField = document.getElementById("oldCertificateNoField");
+            const oldCertificateFileField = document.getElementById("oldCertificateFileField");
+
+            const oldCertificateNo = document.getElementById("OldCertificateNo");
+            const oldCertificateFile = document.getElementById("OldCertificateFile");
+
+            if (!registrationType || !registrantType) return;
+
+            function updateRegistrationFields() {
+
+                const type = registrantType.value;
+                const registration = registrationType.value;
+
+                const isTrainer =
+                    type === "Trainer" || type === "MasterTrainer";
+
+                const isAssessor =
+                    type === "Assessor" || type === "MasterAssessor";
+
+                const isExisting = registration === "Existing";
+
+                // TRID / ARID
+                tridField.style.display = isTrainer ? "" : "none";
+                aridField.style.display = isAssessor ? "" : "none";
+                        if (tridHelp) {
+            tridHelp.style.display = isTrainer ? "" : "none";
+        }
+
+        if (aridHelp) {
+            aridHelp.style.display = isAssessor ? "" : "none";
+        }
+
+                tridInput.required = isTrainer;
+                aridInput.required = isAssessor;
+
+                if (!isTrainer) tridInput.value = "";
+                if (!isAssessor) aridInput.value = "";
+
+                // Registration Purpose
+                purposeField.style.display = isExisting ? "" : "none";
+                purposeSelect.required = isExisting;
+
+                if (!isExisting) {
+                    purposeSelect.value = "";
+                }
+
+                // Old Certificate Number
+                if (oldCertificateNoField) {
+                    oldCertificateNoField.style.display =
+                        isExisting ? "" : "none";
+                }
+
+                if (oldCertificateNo) {
+                    oldCertificateNo.required = isExisting;
+
+                    if (!isExisting) {
+                        oldCertificateNo.value = "";
+                    }
+                }
+
+                // Upload Old Certificate
+                if (oldCertificateFileField) {
+                    oldCertificateFileField.style.display =
+                        isExisting ? "" : "none";
+                }
+
+                if (oldCertificateFile) {
+                    oldCertificateFile.required = isExisting;
+
+                    if (!isExisting) {
+                        oldCertificateFile.value = "";
+                    }
+                }
+            }
+
+            registrationType.addEventListener("change", updateRegistrationFields);
+            registrantType.addEventListener("change", updateRegistrationFields);
+
+            updateRegistrationFields();
+        });
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+        const sidhSelect = document.getElementById("SIDHApplied");
+        const sidhWarning = document.getElementById("sidhWarning");
+        const registrationForm = sidhSelect.closest("form");
+
+        // Show warning when No is selected
+        sidhSelect.addEventListener("change", function () {
+
+            if (this.value === "No") {
+                sidhWarning.style.display = "block";
+            }
+            else {
+                sidhWarning.style.display = "none";
+            }
+
+        });
+
+        // Stop form submission if SIDH is not Yes
+        registrationForm.addEventListener("submit", function (e) {
+
+            if (sidhSelect.value !== "Yes") {
+
+                e.preventDefault();
+
+                sidhWarning.style.display = "block";
+
+                sidhSelect.focus();
+            }
+
+        });
+
+    });
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            function calculateDuration(fromInput) {
+
+                const fromName = fromInput.name;
+
+                const baseName = fromName.replace("FromDate", "");
+
+                const toInput = document.querySelector(
+                    `[name="${baseName}ToDate"]`
+                );
+
+                const durationInput = document.querySelector(
+                    `[name="${baseName}Duration"]`
+                );
+
+                if (!toInput || !durationInput) return;
+
+                const fromValue = fromInput.value;
+                const toValue = toInput.value;
+
+                if (!fromValue || !toValue) {
+                    durationInput.value = "";
+                    return;
+                }
+
+                const [fy, fm, fd] = fromValue.split("-").map(Number);
+                const [ty, tm, td] = toValue.split("-").map(Number);
+
+                const fromDate = new Date(fy, fm - 1, fd);
+                const toDate = new Date(ty, tm - 1, td);
+
+                if (toDate < fromDate) {
+                    durationInput.value = "";
+                    toInput.setCustomValidity(
+                        "To Date cannot be earlier than From Date."
+                    );
+                    return;
+                }
+
+                toInput.setCustomValidity("");
+
+                let years = ty - fy;
+                let months = tm - fm;
+                let days = td - fd;
+
+                if (days < 0) {
+                    months--;
+
+                    days += new Date(ty, tm - 1, 0).getDate();
+                }
+
+                if (months < 0) {
+                    years--;
+                    months += 12;
+                }
+
+                durationInput.value =
+                    years + " Years " +
+                    months + " Months " +
+                    days + " Days";
+            }
+
+            // Calculate duration for all experience rows
+            document.querySelectorAll(
+                'input[name$=".FromDate"]'
+            ).forEach(function (input) {
+                calculateDuration(input);
+            });
+
+            // When From Date or To Date changes
+            document.addEventListener("change", function (e) {
+
+                if (
+                    e.target.name &&
+                    (
+                        e.target.name.endsWith(".FromDate") ||
+                        e.target.name.endsWith(".ToDate")
+                    )
+                ) {
+                    const baseName = e.target.name.replace(
+                        /(?:FromDate|ToDate)$/,
+                        ""
+                    );
+
+                    const fromInput = document.querySelector(
+                        `[name="${baseName}FromDate"]`
+                    );
+
+                    if (fromInput) {
+                        calculateDuration(fromInput);
+                    }
+                }
+
+            });
+
+        });
+    </script>
+    @*    new added in 01dec2026 *@
 }

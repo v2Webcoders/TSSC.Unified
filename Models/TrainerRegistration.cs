@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace TSSC.Unified.Models
 {
@@ -126,6 +127,45 @@ namespace TSSC.Unified.Models
 
         public DateTime? FinanceApprovedDate { get; set; }
         public string? FinanceReferenceNo { get; set; }
+
+        //new recoed -- 01dec2026--
+        // Registration Type Details
+
+        [MaxLength(20)]
+        public string? RegistrationType { get; set; }
+
+        [MaxLength(30)]
+        public string? RegistrantType { get; set; }
+
+        [MaxLength(50)]
+        public string? TRID { get; set; }
+
+        [MaxLength(50)]
+        public string? ARID { get; set; }
+
+        [MaxLength(50)]
+        public string? RegistrationPurpose { get; set; }
+        [MaxLength(100)]
+        public string? OldCertificateNo { get; set; }
+
+        [MaxLength(500)]
+        public string? OldCertificateFilePath { get; set; }
+        public bool SIDHPortalRegistered { get; set; }
+
+        public string? PersonImage { get; set; }
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? RegistrationAmount { get; set; }
+        public string? PayUTransactionId { get; set; }
+
+        public string? PayUReferenceId { get; set; }
+        public string EmployeeApprovalStatus { get; set; } = "Pending";
+
+        public string? EmployeeRemarks { get; set; }
+
+        public string? EmployeeReviewedBy { get; set; }
+
+        public DateTime? EmployeeReviewedOn { get; set; }
+        //---------------------------------------
         // Child Records
         public ICollection<TrainerRegistrationQualification>
                 Qualifications

@@ -40,7 +40,25 @@
             </div>
 
         </div>
+        <hr class="my-4" />
 
+        <div class="row">
+            <div class="col-md-12 text-center">
+
+                <label class="form-label fw-semibold">
+                    Registration Fee
+                </label>
+
+                <h2 class="text-primary">
+                    ₹ @(((decimal)ViewBag.Amount).ToString("N2"))
+                </h2>
+
+                <p class="text-soft">
+                    Amount payable for your registration
+                </p>
+
+            </div>
+        </div>
         <hr class="my-4" />
 
         <div class="text-center">
@@ -51,7 +69,7 @@
                 </span>
             </div>
 
-            <form action="/Trainer/Trainer/CompletePayment"
+           @*  <form action="/Trainer/Trainer/CompletePayment"
                   method="post">
 
                 @Html.AntiForgeryToken()
@@ -60,7 +78,21 @@
                         class="btn btn-primary">
                     Pay
                 </button>
+            </form> *@
+
+            <form asp-area="Trainer"
+                  asp-controller="Trainer"
+                  asp-action="InitiateTrainerPayment"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <button type="submit" class="btn btn-primary">
+                    Pay Now
+                </button>
+
             </form>
+
 
         </div>
 

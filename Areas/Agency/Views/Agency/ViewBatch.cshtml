@@ -5,8 +5,19 @@
     Layout = "_Layout";
 
     var batch = ViewBag.Batch as TSSC.Unified.Models.BatchMaster;
+
     var trainers = Model?.ToList()
         ?? new List<TSSC.Unified.Models.BatchMasterTrainer>();
+
+    int loggedInAgencyId = ViewBag.LoggedInAgencyId != null
+        ? Convert.ToInt32(ViewBag.LoggedInAgencyId)
+        : 0;
+
+    bool isDomainAgency = batch != null &&
+        batch.DomainAssessmentAgencyId == loggedInAgencyId;
+
+    bool isPlatformAgency = batch != null &&
+        batch.PlatformAssessmentAgencyId == loggedInAgencyId;
 }
 
 <div class="nk-content-body">
@@ -22,7 +33,7 @@
 
                 <div class="nk-block-des text-soft">
                     <p>
-                        Trainers assigned to this batch.
+                        Batch and trainer details assigned for assessment.
                     </p>
                 </div>
 
@@ -88,11 +99,48 @@
 
                 <div class="col-md-3">
                     <div class="text-soft small">
+                        Training Type
+                    </div>
+
+                    <div class="fw-bold">
+                        @if (isDomainAgency)
+                        {
+                            <span class="badge badge-dim bg-primary">
+                                Domain
+                            </span>
+                        }
+                        else if (isPlatformAgency)
+                        {
+                            <span class="badge badge-dim bg-info">
+                                Platform
+                            </span>
+                        }
+                        else
+                        {
+                            <span>-</span>
+                        }
+                    </div>
+                </div>
+
+
+                <div class="col-md-3">
+                    <div class="text-soft small">
                         Assessment Agency
                     </div>
 
                     <div class="fw-bold">
-                        @(batch?.AssessmentAgency?.AgencyName ?? "-")
+                        @if (isDomainAgency)
+                        {
+                            @(batch?.DomainAssessmentAgency?.AgencyName ?? "-")
+                        }
+                        else if (isPlatformAgency)
+                        {
+                            @(batch?.PlatformAssessmentAgency?.AgencyName ?? "-")
+                        }
+                        else
+                        {
+                            <span>-</span>
+                        }
                     </div>
                 </div>
 
@@ -103,7 +151,18 @@
                     </div>
 
                     <div class="fw-bold">
-                        @(batch?.StartDate?.ToString("dd MMM yyyy") ?? "-")
+                        @if (isDomainAgency)
+                        {
+                            @(batch?.DomainStartDate?.ToString("dd MMM yyyy") ?? "-")
+                        }
+                        else if (isPlatformAgency)
+                        {
+                            @(batch?.PlatformStartDate?.ToString("dd MMM yyyy") ?? "-")
+                        }
+                        else
+                        {
+                            <span>-</span>
+                        }
                     </div>
                 </div>
 
@@ -114,7 +173,40 @@
                     </div>
 
                     <div class="fw-bold">
-                        @(batch?.EndDate?.ToString("dd MMM yyyy") ?? "-")
+                        @if (isDomainAgency)
+                        {
+                            @(batch?.DomainEndDate?.ToString("dd MMM yyyy") ?? "-")
+                        }
+                        else if (isPlatformAgency)
+                        {
+                            @(batch?.PlatformEndDate?.ToString("dd MMM yyyy") ?? "-")
+                        }
+                        else
+                        {
+                            <span>-</span>
+                        }
+                    </div>
+                </div>
+
+
+                <div class="col-md-3">
+                    <div class="text-soft small">
+                        Master Trainer
+                    </div>
+
+                    <div class="fw-bold">
+                        @if (isDomainAgency)
+                        {
+                            @(batch?.DomainMasterTrainer?.CandidateName ?? "Not Assigned")
+                        }
+                        else if (isPlatformAgency)
+                        {
+                            @(batch?.PlatformMasterTrainer?.CandidateName ?? "Not Assigned")
+                        }
+                        else
+                        {
+                            <span>-</span>
+                        }
                     </div>
                 </div>
 
@@ -197,7 +289,6 @@
                             <th>Payment</th>
                             <th>Payment Date</th>
                             <th>Finance</th>
-                           @*  <th>Action</th> *@
                         </tr>
                     </thead>
 
@@ -248,9 +339,11 @@
                                             </span>
                                         }
                                     </td>
+
                                     <td>
                                         @(trainer?.PaymentDate?.ToString("dd-MM-yyyy") ?? "-")
                                     </td>
+
                                     <td>
                                         @if (trainer?.FinanceApproved == true)
                                         {
@@ -266,24 +359,12 @@
                                         }
                                     </td>
 
-                                    @* <td>
-
-                                        <a href="#"
-                                           class="btn btn-sm btn-outline-primary">
-
-                                            <em class="icon ni ni-upload"></em>
-                                            Upload Result
-
-                                        </a>
-
-                                    </td> *@
-
                                 </tr>
 
                                 sno++;
                             }
                         }
-                        else
+                        @* else
                         {
                             <tr>
 
@@ -295,7 +376,7 @@
                                 </td>
 
                             </tr>
-                        }
+                        } *@
 
                     </tbody>
 

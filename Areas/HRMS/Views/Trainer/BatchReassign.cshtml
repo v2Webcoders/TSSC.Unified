@@ -1,0 +1,250 @@
+﻿@model TSSC.Unified.Models.BatchMaster
+
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Batch Reassignment";
+}
+
+<div class="nk-block-head nk-block-head-sm">
+    <div class="nk-block-head-content">
+        <h3 class="nk-block-title page-title">
+            Batch Reassignment
+        </h3>
+    </div>
+</div>
+
+<div class="card card-bordered">
+    <div class="card-inner">
+
+        <form asp-action="SaveBatchReassign"
+              asp-controller="Trainer"
+              asp-area="HRMS"
+              method="post">
+
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+
+            <div class="row g-3">
+
+                <!-- Batch Code -->
+                <div class="col-md-6">
+                    <label class="form-label">Batch Code</label>
+
+                    <input asp-for="BatchCode"
+                           class="form-control"
+                           readonly />
+                </div>
+
+                <!-- Job Role -->
+                <div class="col-md-6">
+                    <label class="form-label">Job Role</label>
+
+                    <input type="text"
+                           class="form-control"
+                           value="@(Model.JobRole?.JobRoleTitle ?? "N/A")"
+                           readonly />
+                </div>
+
+                <!-- TRAINING TYPE GROUP -->
+                <div class="col-12 mt-2">
+                    <h5 class="mb-1">Reassignment Details</h5>
+                    <hr class="mt-2 mb-3" />
+                </div>
+
+                <!-- DOMAIN -->
+                <div class="col-12">
+                    <div class="border rounded p-3 h-100">
+
+                        <h6 class="mb-3">Domain</h6>
+
+                        <div class="row g-3">
+
+                            <!-- Domain Start Date -->
+                            <div class="col-md-6">
+                                <label class="form-label">Domain Start Date</label>
+
+                                <input asp-for="DomainStartDate"
+                                       type="date"
+                                       class="form-control"
+                                       required />
+
+                                <span asp-validation-for="DomainStartDate"
+                                      class="text-danger"></span>
+                            </div>
+
+                            <!-- Domain End Date -->
+                            <div class="col-md-6">
+                                <label class="form-label">Domain End Date</label>
+
+                                <input asp-for="DomainEndDate"
+                                       type="date"
+                                       class="form-control"
+                                       required />
+
+                                <span asp-validation-for="DomainEndDate"
+                                      class="text-danger"></span>
+                            </div>
+
+                            <!-- Domain Master Trainer -->
+                            <div class="col-md-6">
+                                <label class="form-label">Domain Master Trainer</label>
+
+                                <select asp-for="DomainMasterTrainerId"
+                                        asp-items="ViewBag.MasterTrainerList"
+                                        class="form-select">
+
+                                    <option value="">Select Domain Master Trainer</option>
+
+                                </select>
+
+                                <span asp-validation-for="DomainMasterTrainerId"
+                                      class="text-danger"></span>
+                            </div>
+
+                            <!-- Domain Assessment Agency -->
+                            <div class="col-md-6">
+                                <label class="form-label">Domain Assessment Agency</label>
+
+                                <select asp-for="DomainAssessmentAgencyId"
+                                        asp-items="ViewBag.AssessmentAgencyList"
+                                        class="form-select">
+
+                                    <option value="">Select Domain Assessment Agency</option>
+
+                                </select>
+
+                                <span asp-validation-for="DomainAssessmentAgencyId"
+                                      class="text-danger"></span>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PLATFORM -->
+                <div class="col-12">
+                    <div class="border rounded p-3 h-100">
+
+                        <h6 class="mb-3">Platform</h6>
+
+                        <div class="row g-3">
+
+                            <!-- Platform Start Date -->
+                            <div class="col-md-6">
+                                <label class="form-label">Platform Start Date</label>
+
+                                <input asp-for="PlatformStartDate"
+                                       type="date"
+                                       class="form-control"
+                                       required />
+
+                                <span asp-validation-for="PlatformStartDate"
+                                      class="text-danger"></span>
+                            </div>
+
+                            <!-- Platform End Date -->
+                            <div class="col-md-6">
+                                <label class="form-label">Platform End Date</label>
+
+                                <input asp-for="PlatformEndDate"
+                                       type="date"
+                                       class="form-control"
+                                       required />
+
+                                <span asp-validation-for="PlatformEndDate"
+                                      class="text-danger"></span>
+                            </div>
+
+                            <!-- Platform Master Trainer -->
+                            <div class="col-md-6">
+                                <label class="form-label">Platform Master Trainer</label>
+
+                                <select asp-for="PlatformMasterTrainerId"
+                                        asp-items="ViewBag.MasterTrainerList"
+                                        class="form-select">
+
+                                    <option value="">Select Platform Master Trainer</option>
+
+                                </select>
+
+                                <span asp-validation-for="PlatformMasterTrainerId"
+                                      class="text-danger"></span>
+                            </div>
+
+                            <!-- Platform Assessment Agency -->
+                            <div class="col-md-6">
+                                <label class="form-label">Platform Assessment Agency</label>
+
+                                <select asp-for="PlatformAssessmentAgencyId"
+                                        asp-items="ViewBag.AssessmentAgencyList"
+                                        class="form-select">
+
+                                    <option value="">Select Platform Assessment Agency</option>
+
+                                </select>
+
+                                <span asp-validation-for="PlatformAssessmentAgencyId"
+                                      class="text-danger"></span>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="col-12">
+
+                  @*   <button type="submit"
+                            name="ReassignType"
+                            value="Agency"
+                            class="btn btn-primary"
+                            onclick="return confirm('Are you sure you want to Reassign agency?');">
+                      
+                        <em class="icon ni ni-save"></em>
+                        <span>Save Agency Reassignment</span>
+
+                    </button>
+
+                    <button type="submit"
+                            name="ReassignType"
+                            value="Trainer"
+                            class="btn btn-primary"
+                            onclick="return confirm('Are you sure you want to Reassign MasterTrainer?');">
+
+                        <em class="icon ni ni-save"></em>
+                        <span>Save Master Trainer Reassignment</span>
+
+                    </button> *@
+
+                    <button type="submit"
+                            class="btn btn-primary"
+                            onclick="return confirm('Are you sure you want to save the reassignment changes?');">
+
+                        <em class="icon ni ni-save"></em>
+                        <span>Save Changes</span>
+
+                    </button>
+                    <a asp-action="BatchDetails"
+                       asp-controller="Trainer"
+                       asp-area="HRMS"
+                       asp-route-id="@Model.Id"
+                       class="btn btn-outline-secondary">
+
+                        Cancel
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

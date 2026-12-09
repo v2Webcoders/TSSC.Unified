@@ -1,0 +1,132 @@
+﻿@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Payment Status";
+
+    var status = ViewBag.PaymentStatus as string ?? "Pending";
+    var message = ViewBag.PaymentMessage as string ?? "Your payment status is being verified.";
+    var transactionId = ViewBag.TransactionId as string;
+    var referenceId = ViewBag.ReferenceId as string;
+
+    var isSuccess = status.Equals("Success", StringComparison.OrdinalIgnoreCase);
+    var isFailed = status.Equals("Failed", StringComparison.OrdinalIgnoreCase);
+    var isPending = !isSuccess && !isFailed;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card card-bordered">
+            <div class="card-inner text-center p-5">
+
+                @if (isSuccess)
+                {
+                    <div class="mb-3">
+                        <em class="icon ni ni-check-circle-fill text-success"
+                            style="font-size:70px;"></em>
+                    </div>
+                    <h3 class="text-success">Payment Successful!</h3>
+                }
+                else if (isFailed)
+                {
+                    <div class="mb-3">
+                        <em class="icon ni ni-cross-circle-fill text-danger"
+                            style="font-size:70px;"></em>
+                    </div>
+                    <h3 class="text-danger">Payment Failed</h3>
+                }
+                else
+                {
+                    <div class="mb-3">
+                        <em class="icon ni ni-clock text-warning"
+                            style="font-size:70px;"></em>
+                    </div>
+                    <h3 class="text-warning">Payment Processing</h3>
+                }
+
+                <p class="text-soft mt-3">@message</p>
+
+                <div class="border rounded p-3 mt-4 text-start">
+
+                    <div class="row mb-2">
+                        <div class="col-5 text-soft">
+                            PayU Transaction ID
+                        </div>
+                        <div class="col-7 fw-bold">
+                            @(string.IsNullOrWhiteSpace(transactionId) ? "—" : transactionId)
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(referenceId))
+                    {
+                        <div class="row mb-2">
+                            <div class="col-5 text-soft">
+                                PayU Reference ID
+                            </div>
+                            <div class="col-7 fw-bold">
+                                @referenceId
+                            </div>
+                        </div>
+                    }
+
+                    <div class="row">
+                        <div class="col-5 text-soft">
+                            Payment Status
+                        </div>
+                        <div class="col-7">
+                            @if (isSuccess)
+                            {
+                                <span class="badge bg-success">Success</span>
+                            }
+                            else if (isFailed)
+                            {
+                                <span class="badge bg-danger">Failed</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">Pending</span>
+                            }
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="mt-4 d-flex flex-wrap justify-content-center align-items-center gap-2">
+
+                    <a asp-area="Trainer"
+                       asp-controller="Trainer"
+                       asp-action="ApplicationStatus"
+                       class="btn btn-primary">
+                        <em class="icon ni ni-home me-1"></em>
+                        Back to Application Status
+                    </a>
+
+                    @if (isPending && !string.IsNullOrWhiteSpace(transactionId))
+                    {
+                        <a asp-area="Trainer"
+                           asp-controller="Trainer"
+                           asp-action="PaymentResult"
+                           asp-route-txnid="@transactionId"
+                           class="btn btn-outline-secondary">
+                            <em class="icon ni ni-reload me-1"></em>
+                            Refresh Status
+                        </a>
+                    }
+
+                    @if (isFailed)
+                    {
+                        <a asp-area="Trainer"
+                           asp-controller="Trainer"
+                           asp-action="Payment"
+                           class="btn btn-outline-primary">
+                            <em class="icon ni ni-wallet me-1"></em>
+                            Try Again
+                        </a>
+                    }
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
