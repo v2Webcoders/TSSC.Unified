@@ -298,6 +298,27 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 model.DepartmentName = employee.Department?.DepartmentName;
             }
         }
+        //public async Task<IActionResult> MyLeaves()
+        //{
+        //    var applicationUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        //    var employee = await _context.Employee
+        //        .FirstOrDefaultAsync(x => x.ApplicationUserId == applicationUserId);
+
+        //    if (employee == null)
+        //    {
+        //        return NotFound("Employee not found.");
+        //    }
+        //    ViewBag.EmployeeId = employee.EmployeeId;
+        //    var leaveRequests = await _context.LeaveRequest
+        //        .Include(x => x.LeaveType)
+        //        .Where(x => x.EmployeeId == employee.EmployeeId)
+        //        .OrderByDescending(x => x.CreatedDate)
+        //        .ToListAsync();
+
+        //    return View(leaveRequests);
+        //}
+
         public async Task<IActionResult> MyLeaves()
         {
             var applicationUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -306,20 +327,34 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 .FirstOrDefaultAsync(x => x.ApplicationUserId == applicationUserId);
 
             if (employee == null)
-            {
                 return NotFound("Employee not found.");
-            }
+
             ViewBag.EmployeeId = employee.EmployeeId;
+
             var leaveRequests = await _context.LeaveRequest
                 .Include(x => x.LeaveType)
                 .Where(x => x.EmployeeId == employee.EmployeeId)
                 .OrderByDescending(x => x.CreatedDate)
                 .ToListAsync();
 
+            // One query for all approver / manager names (no N+1)
+            var ids = leaveRequests
+                .SelectMany(x => new[] { x.ApprovedBy, x.ApproverId })
+                .Where(id => id.HasValue)
+                .Select(id => id!.Value)
+                .Distinct()
+                .ToList();
+
+            ViewBag.EmployeeNames = await _context.Employee
+     .AsNoTracking()
+     .Where(e => ids.Contains(e.EmployeeId))
+     .Select(e => new { e.EmployeeId, e.FirstName, e.LastName })
+     .ToDictionaryAsync(
+         e => e.EmployeeId,
+         e => ((e.FirstName ?? "") + " " + (e.LastName ?? "")).Trim()); // <- your name column
+
             return View(leaveRequests);
         }
-
-
         [Authorize]
         [HttpGet]
         public async Task<IActionResult> ManageLeaves(string? status = "Pending")
@@ -370,6 +405,21 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 await query
                     .OrderByDescending(x => x.CreatedDate)
                     .ToListAsync();
+
+            var ids = leaveRequests
+            .SelectMany(x => new[] { x.ApprovedBy, x.ApproverId })
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)
+            .Distinct()
+            .ToList();
+
+            ViewBag.EmployeeNames = await _context.Employee
+                .AsNoTracking()
+                .Where(e => ids.Contains(e.EmployeeId))
+                .Select(e => new { e.EmployeeId, e.FirstName, e.LastName })
+                .ToDictionaryAsync(
+                    e => e.EmployeeId,
+                    e => ((e.FirstName ?? "") + " " + (e.LastName ?? "")).Trim());
 
             ViewBag.Status = status;
 

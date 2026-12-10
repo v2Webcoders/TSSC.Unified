@@ -5,6 +5,7 @@
 	Layout = "_Layout";
 	int serial = 1;
 	//int serial = ((Model.PageNumber - 1) * Model.PageSize) + 1;
+    var names = ViewBag.EmployeeNames as Dictionary<int, string> ?? new Dictionary<int, string>();
 }
 
 <div class="nk-block-head nk-block-head-sm">
@@ -173,6 +174,7 @@
                             <th>Total Days</th>
                             <th>Reason</th>
                             <th>Status</th>
+                            <th>@(ViewBag.Status == "Pending" ? "Pending With" : "Actioned By")</th>
                             <th width="130">Action</th>
                         </tr>
                     </thead>
@@ -267,7 +269,33 @@
                                     }
                                 </td>
 
+                                <td>
+                                    @if (item.Status == "Pending")
+                                    {
+                                        @if (item.ApproverId.HasValue && names.TryGetValue(item.ApproverId.Value, out var manager))
+                                        {
+                                            @manager
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">-</span>
+                                        }
+                                    }
+                                    else if (item.ApprovedBy.HasValue && names.TryGetValue(item.ApprovedBy.Value, out var approver))
+                                    {
+                                        @approver
+                                        @if (item.ApprovedDate.HasValue)
+                                        {
+                                            <br />
 
+                                            <small class="text-muted">@item.ApprovedDate.Value.ToString("dd/MM/yyyy")</small>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
 
                                 <td>
                                     <div class="btn-group">

@@ -4,6 +4,7 @@
 @{
 	Layout = "_Layout";
 	int serial = 1;
+    var names = ViewBag.EmployeeNames as Dictionary<int, string> ?? new Dictionary<int, string>();
 	//int serial = ((Model.PageNumber - 1) * Model.PageSize) + 1;
 }
 
@@ -80,6 +81,7 @@
                             <th>Total Days</th>
                             <th>Reason</th>
                             <th>Status</th>
+                            <th>Approved / Actioned By</th>
                             <th width="130">Action</th>
                         </tr>
                     </thead>
@@ -128,7 +130,7 @@
                                         <span class="badge badge-dot bg-success">
                                             Approved
                                         </span>
-
+                                       
                                         <br />
                                         <small class="text-muted">
                                             @item.ApprovedDate?.ToString("dd-MMM-yyyy")
@@ -158,7 +160,22 @@
                                     }
                                 </td>
 
-                               
+                                <td>
+                                    @if (item.ApprovedBy.HasValue && names.TryGetValue(item.ApprovedBy.Value, out var approver))
+                                    {
+                                        @approver
+                                        @if (item.ApprovedDate.HasValue)
+                                        {
+                                            <br />
+
+                                            <small class="text-muted">@item.ApprovedDate.Value.ToString("dd/MMM/yyyy")</small>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
 
                                 <td>
                                     <div class="btn-group">
