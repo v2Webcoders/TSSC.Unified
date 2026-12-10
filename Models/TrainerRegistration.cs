@@ -150,7 +150,7 @@ namespace TSSC.Unified.Models
 
         [MaxLength(500)]
         public string? OldCertificateFilePath { get; set; }
-        public bool SIDHPortalRegistered { get; set; }
+        public bool? SIDHPortalRegistered { get; set; }
 
         public string? PersonImage { get; set; }
         [Column(TypeName = "decimal(18,2)")]
@@ -165,6 +165,13 @@ namespace TSSC.Unified.Models
         public string? EmployeeReviewedBy { get; set; }
 
         public DateTime? EmployeeReviewedOn { get; set; }
+
+
+        [StringLength(12, MinimumLength = 12,
+    ErrorMessage = "Aadhaar number must be 12 digits.")]
+        [RegularExpression(@"^[0-9]{12}$",
+    ErrorMessage = "Please enter a valid 12-digit Aadhaar number.")]
+        public string? AadhaarCardNo { get; set; }
         //---------------------------------------
         // Child Records
         public ICollection<TrainerRegistrationQualification>

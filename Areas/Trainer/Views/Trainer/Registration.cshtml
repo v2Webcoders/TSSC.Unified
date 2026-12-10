@@ -443,8 +443,8 @@
 
                     </div>
                     <!-- SIDH -->
-                    <div class="field">
-                        <label>Registered on SIDH Portal?</label>
+                   @*  <div class="field">
+                        <label>Registered on SIDH Portal?</label>s
 
                         <div class="form-check">
                             <input asp-for="SIDHPortalRegistered"
@@ -456,7 +456,7 @@
                                 Yes, I have registered on SIDH Portal
                             </label>
                         </div>
-                    </div>
+                    </div> *@
 
                 </div>
 
@@ -500,7 +500,7 @@
 
                         <label asp-for="Address">
                             Address
-                            <span class="req">*</span>
+                            
                         </label>
 
                         <textarea asp-for="Address"
@@ -607,7 +607,7 @@
 
                         <label asp-for="Pincode">
                             Pin Code
-                            <span class="req">*</span>
+                            
                         </label>
 
                         <input asp-for="Pincode"
@@ -676,7 +676,7 @@
         </div>
 
 
-        <!-- =====================================================
+     @*    <!-- =====================================================
              3. REFERENCE DETAILS
         ====================================================== -->
 
@@ -780,7 +780,7 @@
 
             </div>
 
-        </div>
+        </div> *@
 
 
         <!-- =====================================================
@@ -795,7 +795,7 @@
                 <div class="left">
 
                     <div class="step-num">
-                        4
+                        3
                     </div>
 
                     <div class="title">
@@ -1029,7 +1029,7 @@
                 <div class="left">
 
                     <div class="step-num align-self-start">
-                        5
+                        4
                     </div>
 
                     <div class="title">
@@ -1316,11 +1316,11 @@
                 <div class="left">
 
                     <div class="step-num">
-                        6
+                        5
                     </div>
 
                     <div class="title">
-                        Documents Upload
+                        Documents 
                     </div>
 
                 </div>
@@ -1333,7 +1333,7 @@
                 <div class="form-grid">
 
 
-                    <div class="field">
+                   @*  <div class="field">
 
                         <label asp-for="AadhaarFile">
 
@@ -1353,9 +1353,9 @@
                         </span>
 
                     </div>
+ *@
 
-
-                    <div class="field">
+                   @*  <div class="field">
 
                         <label asp-for="PanCardFile">
 
@@ -1374,19 +1374,43 @@
                               class="text-danger">
                         </span>
 
+                    </div> *@
+
+                    <div class="field">
+
+                        <label asp-for="AadhaarCardNo">
+                            Aadhaar Card Number
+                            <span class="req">*</span>
+                        </label>
+
+                        <input asp-for="AadhaarCardNo"
+                               type="text"
+                               class="form-control"
+                               placeholder="Enter 12-digit Aadhaar number"
+                               maxlength="12"
+                               minlength="12"
+                               inputmode="numeric"
+                               pattern="[0-9]{12}"
+                               autocomplete="off"
+                               required />
+
+                        <span asp-validation-for="AadhaarCardNo"
+                              class="text-danger">
+                        </span>
+
                     </div>
-
-
                     <div class="field">
 
                         <label asp-for="PersonImageFile">
                             Photograph
+                            <span class="req">*</span>
                         </label>
 
                         <input asp-for="PersonImageFile"
                                type="file"
+                               class="image-file"
                                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                               class="form-control" />
+                               required />
 
                         <span asp-validation-for="PersonImageFile"
                               class="text-danger">
@@ -1413,7 +1437,7 @@
                 <div class="left">
 
                     <div class="step-num">
-                        7
+                        6
                     </div>
 
                     <div class="title">

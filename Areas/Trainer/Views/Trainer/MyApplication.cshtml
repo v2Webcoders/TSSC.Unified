@@ -397,7 +397,7 @@
 <!-- ========================================================= -->
 <!-- REFERENCE DETAILS -->
 <!-- ========================================================= -->
-
+@* 
 <div class="card card-bordered mb-4">
 
     <div class="card-inner">
@@ -481,7 +481,7 @@
 
     </div>
 
-</div>
+</div> *@
 
 
 <!-- ========================================================= -->
@@ -718,7 +718,68 @@
 <!-- ========================================================= -->
 <!-- DOCUMENTS -->
 <!-- ========================================================= -->
+<div class="card card-bordered mb-4">
 
+    <div class="card-inner">
+
+        <h5 class="title mb-4">
+            Documents
+        </h5>
+
+        <div class="row gy-4">
+
+            <!-- Aadhaar Card Number -->
+            <div class="col-md-6">
+
+                <label class="form-label">
+                    Aadhaar Card Number
+                </label>
+
+                <input type="text"
+                       class="form-control"
+                       value="@(Model.AadhaarCardNo ?? "-")"
+                       readonly />
+
+            </div>
+
+            <!-- Photograph -->
+            <div class="col-md-6">
+
+                <label class="form-label">
+                    Photograph
+                </label>
+
+                <div class="mt-2">
+
+                    @if (!string.IsNullOrWhiteSpace(Model.PersonImage))
+                    {
+                        <a href="@Url.Content("~/" + Model.PersonImage.TrimStart('/'))"
+                           target="_blank">
+
+                            <img src="@Url.Content("~/" + Model.PersonImage.TrimStart('/'))"
+                                 alt="Trainer Photograph"
+                                 class="img-thumbnail"
+                                 style="width:120px; height:120px; object-fit:cover;" />
+
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="text-soft">
+                            No Photograph Uploaded
+                        </span>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+@* 
 <div class="card card-bordered mb-4">
 
     <div class="card-inner">
@@ -743,9 +804,9 @@
                             File Name
                         </th>
 
-                       @*  <th>
+                        <th>
                             Status
-                        </th> *@
+                        </th> 
 
                         <th>
                             Action
@@ -771,7 +832,7 @@
                                     @(item.FileName ?? "-")
                                 </td>
 
-                               @*  <td>
+                               <td>
 
                                     @if (item.VerificationStatus == "Approved")
                                     {
@@ -792,7 +853,7 @@
                                         </span>
                                     }
 
-                                </td> *@
+                                </td> 
 
                                 <td>
 
@@ -841,7 +902,7 @@
 
     </div>
 
-</div>
+</div> *@
 
 
 <!-- ========================================================= -->

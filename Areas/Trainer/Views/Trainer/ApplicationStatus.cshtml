@@ -691,7 +691,7 @@
                             }
                         </td>*@
 
-                        <td>
+                        <td class="action-cell">
                             @if (!screeningSuccess)
                             {
                                 <span class="badge badge-dim bg-secondary">
@@ -700,31 +700,32 @@
                             }
                             else
                             {
-                                <div class="d-flex flex-wrap gap-1 align-items-center">
+                                <div class="action-buttons">
 
                                     @if (ViewBag.TrainerInvoiceId != null)
                                     {
                                         <a href="@Url.Action("DownloadTrainerInvoice", "Trainer",
-                                                                      new { area = "Trainer", id = ViewBag.TrainerInvoiceId })"
+                                                               new { area = "Trainer", id = ViewBag.TrainerInvoiceId })"
                                    target="_blank"
-                                   class="btn btn-sm btn-success">
+                                   class="btn btn-sm btn-outline-success action-btn">
 
                                             <em class="icon ni ni-eye"></em>
-                                            View PI
+                                            <span>View PI</span>
                                         </a>
                                                                 }
                                     else
                                     {
                                         <form action="@Url.Action("GenerateTrainerPI", "Trainer",
-                                                                                new { area = "Trainer" })"
-                                      method="post"
-                                      class="d-inline">
+                                                                  new { area = "Trainer" })"
+                                      method="post">
 
                                             @Html.AntiForgeryToken()
 
-                                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-primary action-btn">
+
                                                 <em class="icon ni ni-file-pdf"></em>
-                                                Generate PI
+                                                <span>Generate PI</span>
                                             </button>
                                         </form>
                                                                 }
@@ -732,15 +733,16 @@
                                     @if (!paymentPaid)
                                     {
                                         <form action="@Url.Action("InitiateTrainerPayment", "Trainer",
-                                                                                new { area = "Trainer" })"
-                                      method="post"
-                                      class="d-inline">
+                                                                  new { area = "Trainer" })"
+                                      method="post">
 
                                             @Html.AntiForgeryToken()
 
-                                            <button type="submit" class="btn btn-sm btn-primary">
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-primary action-btn">
+
                                                 <em class="icon ni ni-wallet"></em>
-                                                Pay Now
+                                                <span>Pay Now</span>
                                             </button>
                                         </form>
                                                                 }

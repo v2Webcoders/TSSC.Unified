@@ -571,7 +571,8 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
                     OldCertificateNo = isExistingRegistration
     ? model.OldCertificateNo?.Trim()
     : null,
-                    SIDHPortalRegistered = model.SIDHPortalRegistered,
+                    AadhaarCardNo = model.AadhaarCardNo?.Trim(),
+                    // SIDHPortalRegistered = model.SIDHPortalRegistered,
                     //   new added in 01dec2026 
                     CandidateName = model.CandidateName,
                     DateOfBirth = model.DateOfBirth,
@@ -579,6 +580,8 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
 
                     JobRoleId = model.JobRoleId,
                     TPId = model.TPId,
+
+
                     SPOCName = model.SPOCName,
                     SIDHApplied = model.SIDHApplied,
                     Scheme = model.Scheme,
@@ -606,7 +609,9 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
                     Status = "Pending",
                     CreatedDate = DateTime.Now,
 
-                    EmailVerified = true
+                    EmailVerified = true,
+                    SIDHPortalRegistered = model.SIDHPortalRegistered ?? false
+
                 };
 
                 _context.TrainerRegistration.Add(registration);
@@ -657,80 +662,80 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
                 // 4. AADHAAR
                 // =====================================================
 
-                if (model.AadhaarFile != null &&
-                    model.AadhaarFile.Length > 0)
-                {
-                    string filePath = await SavePdfFile(
-                        model.AadhaarFile,
-                        uploadFolder,
-                        uploadedFiles
-                    );
+                //if (model.AadhaarFile != null &&
+                //    model.AadhaarFile.Length > 0)
+                //{
+                //    string filePath = await SavePdfFile(
+                //        model.AadhaarFile,
+                //        uploadFolder,
+                //        uploadedFiles
+                //    );
 
-                    _context.TrainerRegistrationDocument.Add(
-                        new TrainerRegistrationDocument
-                        {
-                            TrainerRegistrationId = registration.Id,
+                //    _context.TrainerRegistrationDocument.Add(
+                //        new TrainerRegistrationDocument
+                //        {
+                //            TrainerRegistrationId = registration.Id,
 
-                            DocumentType = "Aadhaar",
+                //            DocumentType = "Aadhaar",
 
-                            FileName = Path.GetFileName(
-                                model.AadhaarFile.FileName
-                            ),
+                //            FileName = Path.GetFileName(
+                //                model.AadhaarFile.FileName
+                //            ),
 
-                            FilePath = filePath,
+                //            FilePath = filePath,
 
-                            ContentType =
-                                model.AadhaarFile.ContentType,
+                //            ContentType =
+                //                model.AadhaarFile.ContentType,
 
-                            FileSize =
-                                model.AadhaarFile.Length,
+                //            FileSize =
+                //                model.AadhaarFile.Length,
 
-                            VerificationStatus = "Pending",
+                //            VerificationStatus = "Pending",
 
-                            CreatedDate = DateTime.Now
-                        }
-                    );
-                }
+                //            CreatedDate = DateTime.Now
+                //        }
+                //    );
+                //}
 
 
                 // =====================================================
                 // 5. PAN CARD
                 // =====================================================
 
-                if (model.PanCardFile != null &&
-                    model.PanCardFile.Length > 0)
-                {
-                    string filePath = await SavePdfFile(
-                        model.PanCardFile,
-                        uploadFolder,
-                        uploadedFiles
-                    );
+                //if (model.PanCardFile != null &&
+                //    model.PanCardFile.Length > 0)
+                //{
+                //    string filePath = await SavePdfFile(
+                //        model.PanCardFile,
+                //        uploadFolder,
+                //        uploadedFiles
+                //    );
 
-                    _context.TrainerRegistrationDocument.Add(
-                        new TrainerRegistrationDocument
-                        {
-                            TrainerRegistrationId = registration.Id,
+                //    _context.TrainerRegistrationDocument.Add(
+                //        new TrainerRegistrationDocument
+                //        {
+                //            TrainerRegistrationId = registration.Id,
 
-                            DocumentType = "PAN",
+                //            DocumentType = "PAN",
 
-                            FileName = Path.GetFileName(
-                                model.PanCardFile.FileName
-                            ),
+                //            FileName = Path.GetFileName(
+                //                model.PanCardFile.FileName
+                //            ),
 
-                            FilePath = filePath,
+                //            FilePath = filePath,
 
-                            ContentType =
-                                model.PanCardFile.ContentType,
+                //            ContentType =
+                //                model.PanCardFile.ContentType,
 
-                            FileSize =
-                                model.PanCardFile.Length,
+                //            FileSize =
+                //                model.PanCardFile.Length,
 
-                            VerificationStatus = "Pending",
+                //            VerificationStatus = "Pending",
 
-                            CreatedDate = DateTime.Now
-                        }
-                    );
-                }
+                //            CreatedDate = DateTime.Now
+                //        }
+                //    );
+                //}
 
                 // =====================================
                 // PHOTOGRAPH UPLOAD
@@ -1197,6 +1202,8 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
 
             var model = new TrainerRegistrationViewModel
             {
+                AadhaarCardNo=trainer.AadhaarCardNo,
+                PersonImage=trainer.PersonImage,
                 CandidateName = trainer.CandidateName,
                 DateOfBirth = trainer.DateOfBirth,
                 Gender = trainer.Gender,
@@ -2507,13 +2514,14 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
             // 3. Map registration details into ViewModel
             var model = new TrainerRegistrationViewModel
             {
+                AadhaarCardNo=registration.AadhaarCardNo,
                 RegistrationType = registration.RegistrationType,
                 RegistrantType = registration.RegistrantType,
                 TRID = registration.TRID,
                 ARID = registration.ARID,
                 RegistrationPurpose = registration.RegistrationPurpose,
                 OldCertificateNo = registration.OldCertificateNo,
-                SIDHPortalRegistered = registration.SIDHPortalRegistered,
+                //SIDHPortalRegistered = registration.SIDHPortalRegistered,
 
                 CandidateName = registration.CandidateName,
                 DateOfBirth = registration.DateOfBirth,
@@ -2577,11 +2585,11 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
                 .Where(x => x.TrainerRegistrationId == registration.Id)
                 .ToListAsync();
 
-            ViewBag.AadhaarFilePath = documents
-                .FirstOrDefault(x => x.DocumentType == "Aadhaar")?.FilePath;
+            //ViewBag.AadhaarFilePath = documents
+            //    .FirstOrDefault(x => x.DocumentType == "Aadhaar")?.FilePath;
 
-            ViewBag.PanFilePath = documents
-                .FirstOrDefault(x => x.DocumentType == "PAN")?.FilePath;
+            //ViewBag.PanFilePath = documents
+            //    .FirstOrDefault(x => x.DocumentType == "PAN")?.FilePath;
 
             ViewBag.OldCertificateFilePath = registration.OldCertificateFilePath;
             ViewBag.PersonImage = registration.PersonImage;
@@ -2730,8 +2738,8 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
                 }
             }
 
-            ValidatePdf(model.AadhaarFile, nameof(model.AadhaarFile));
-            ValidatePdf(model.PanCardFile, nameof(model.PanCardFile));
+           // ValidatePdf(model.AadhaarFile, nameof(model.AadhaarFile));
+           // ValidatePdf(model.PanCardFile, nameof(model.PanCardFile));
             ValidatePdf(model.OldCertificateFile, nameof(model.OldCertificateFile));
 
             if (model.Qualifications != null)
@@ -2790,7 +2798,6 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
             try
             {
                 // 5. UPDATE MAIN REGISTRATION DETAILS
-
                 registration.RegistrationType = model.RegistrationType;
                 registration.RegistrantType = model.RegistrantType;
                 registration.TRID = model.TRID;
@@ -2801,7 +2808,7 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
                     ? model.OldCertificateNo?.Trim()
                     : null;
 
-                registration.SIDHPortalRegistered = model.SIDHPortalRegistered;
+               // registration.SIDHPortalRegistered = model.SIDHPortalRegistered;
 
                 registration.CandidateName = model.CandidateName;
                 registration.DateOfBirth = model.DateOfBirth;
@@ -2839,7 +2846,7 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
                 registration.EmployeeRemarks = null;
                 registration.EmployeeReviewedBy = null;
                 registration.EmployeeReviewedOn = null;
-
+                registration.AadhaarCardNo = model.AadhaarCardNo?.Trim();
                 // 6. UPLOAD FOLDER
                 string uploadFolder = Path.Combine(
                     _environment.WebRootPath,
@@ -2869,45 +2876,45 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
                 }
 
                 // 8. AADHAAR AND PAN DOCUMENTS
-                var existingDocuments = await _context.TrainerRegistrationDocument
-                    .Where(x => x.TrainerRegistrationId == registration.Id)
-                    .ToListAsync();
+                //var existingDocuments = await _context.TrainerRegistrationDocument
+                //    .Where(x => x.TrainerRegistrationId == registration.Id)
+                //    .ToListAsync();
 
-                async Task UpdateDocument(IFormFile? file, string documentType)
-                {
-                    if (file == null || file.Length == 0)
-                        return;
+                //async Task UpdateDocument(IFormFile? file, string documentType)
+                //{
+                //    if (file == null || file.Length == 0)
+                //        return;
 
-                    string filePath = await SavePdfFile(
-                        file,
-                        uploadFolder,
-                        uploadedFiles
-                    );
+                //    string filePath = await SavePdfFile(
+                //        file,
+                //        uploadFolder,
+                //        uploadedFiles
+                //    );
 
-                    var document = existingDocuments
-                        .FirstOrDefault(x => x.DocumentType == documentType);
+                //    var document = existingDocuments
+                //        .FirstOrDefault(x => x.DocumentType == documentType);
 
-                    if (document == null)
-                    {
-                        document = new TrainerRegistrationDocument
-                        {
-                            TrainerRegistrationId = registration.Id,
-                            DocumentType = documentType,
-                            CreatedDate = DateTime.Now
-                        };
+                //    if (document == null)
+                //    {
+                //        document = new TrainerRegistrationDocument
+                //        {
+                //            TrainerRegistrationId = registration.Id,
+                //            DocumentType = documentType,
+                //            CreatedDate = DateTime.Now
+                //        };
 
-                        _context.TrainerRegistrationDocument.Add(document);
-                    }
+                //        _context.TrainerRegistrationDocument.Add(document);
+                //    }
 
-                    document.FileName = Path.GetFileName(file.FileName);
-                    document.FilePath = filePath;
-                    document.ContentType = file.ContentType;
-                    document.FileSize = file.Length;
-                    document.VerificationStatus = "Pending";
-                }
+                //    document.FileName = Path.GetFileName(file.FileName);
+                //    document.FilePath = filePath;
+                //    document.ContentType = file.ContentType;
+                //    document.FileSize = file.Length;
+                //    document.VerificationStatus = "Pending";
+                //}
 
-                await UpdateDocument(model.AadhaarFile, "Aadhaar");
-                await UpdateDocument(model.PanCardFile, "PAN");
+                //await UpdateDocument(model.AadhaarFile, "Aadhaar");
+               // await UpdateDocument(model.PanCardFile, "PAN");
 
                 // 9. PHOTOGRAPH
                 if (model.PersonImageFile != null &&

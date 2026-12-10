@@ -51,7 +51,7 @@ namespace TSSC.Unified.ViewModel
         // CONTACT DETAILS
         // =========================
 
-        [Required(ErrorMessage = "Address is required.")]
+       
         public string Address { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Please select State.")]
@@ -66,7 +66,7 @@ namespace TSSC.Unified.ViewModel
         public string? City{ get; set; }
         //public List<SelectListItem> CityList { get; set; }
         //= new List<SelectListItem>();
-        [Required(ErrorMessage = "Pincode is required.")]
+       
         [RegularExpression(
             @"^\d{6}$",
             ErrorMessage = "Please enter a valid 6 digit pincode.")]
@@ -119,8 +119,8 @@ namespace TSSC.Unified.ViewModel
         public string? OldCertificateNo { get; set; }
 
         public IFormFile? OldCertificateFile { get; set; }
-        public bool SIDHPortalRegistered { get; set; }
-
+        public bool? SIDHPortalRegistered { get; set; }
+        public string? PersonImage { get; set; }
         public IFormFile? PersonImageFile { get; set; }
         public string EmployeeApprovalStatus { get; set; } = "Pending";
 
@@ -149,6 +149,10 @@ namespace TSSC.Unified.ViewModel
         // =========================
         // DOCUMENTS
         // =========================
+        [Required(ErrorMessage = "Aadhaar Card Number is required.")]
+        [RegularExpression(@"^[0-9]{12}$",
+    ErrorMessage = "Please enter a valid 12-digit Aadhaar number.")]
+        public string? AadhaarCardNo { get; set; }
 
         public IFormFile? AadhaarFile { get; set; }
 

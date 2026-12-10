@@ -1,13 +1,16 @@
 ﻿@model TSSC.Unified.Models.TrainerRegistration
 
+@using System.Linq
+@using TSSC.Unified.Models
+
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 
 @{
     Layout = "_Layout";
 
-    var qualifications = ViewBag.Qualifications;
-    var experiences = ViewBag.Experiences;
-    var documents = ViewBag.Documents;
+    var qualifications = ((IEnumerable<TrainerRegistrationQualification>)ViewBag.Qualifications).ToList();
+    var experiences = ((IEnumerable<TrainerRegistrationExperience>)ViewBag.Experiences).ToList();
+    var documents = ((IEnumerable<TrainerRegistrationDocument>)ViewBag.Documents).ToList();
 }
 
 <div class="nk-block-head nk-block-head-sm">
@@ -96,7 +99,31 @@
 
                     </div>
 
+                    <!-- Trainer Photograph -->
+                    <div class="col-md-4">
 
+                        <label class="form-label">
+                            Photograph
+                        </label>
+
+                        <div class="mt-2">
+                            @if (!string.IsNullOrWhiteSpace(Model.PersonImage))
+                            {
+                                <a href="@Url.Content("~/" + Model.PersonImage.TrimStart('/'))"
+                                   target="_blank">
+                                    <img src="@Url.Content("~/" + Model.PersonImage.TrimStart('/'))"
+                                         alt="Trainer Photograph"
+                                         class="img-thumbnail"
+                                         style="width:120px; height:120px; object-fit:cover;" />
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="text-soft">No Photograph Uploaded</span>
+                            }
+                        </div>
+
+                    </div>
                     <!-- Date of Birth -->
                     <div class="col-md-4">
 
@@ -256,7 +283,19 @@
                                readonly />
 
                     </div>
+                    <!-- Aadhaar Card Number -->
+<div class="col-md-6">
 
+    <label class="form-label">
+        Aadhaar Card Number
+    </label>
+
+    <input type="text"
+           class="form-control"
+           value="@(Model.AadhaarCardNo ?? "-")"
+           readonly />
+
+</div>
 
                     <!-- Address -->
                     <div class="col-md-12">
@@ -345,7 +384,7 @@
     <!-- REFERENCE DETAILS -->
     <!-- ====================================================== -->
 
-    <div class="col-12">
+   @*  <div class="col-12">
 
         <div class="card card-bordered">
 
@@ -433,250 +472,232 @@
 
         </div>
 
-    </div>
+    </div> *@
 
 
 
-    <!-- ====================================================== -->
+
+ 
+
     <!-- QUALIFICATIONS -->
-    <!-- ====================================================== -->
+    <!-- QUALIFICATIONS -->
 
     <div class="col-12">
-
         <div class="card card-bordered">
-
             <div class="card-inner">
 
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="title mb-4">Qualifications</h5>
 
-                    <h5 class="title mb-0">
-                        Qualifications
-                    </h5>
-
-                </div>
-
-
-                @if (qualifications != null && qualifications.Count > 0)
+                @if (qualifications.Any())
                 {
-
                     <div class="table-responsive">
-
                         <table class="table table-bordered table-hover">
-
                             <thead>
-
                                 <tr>
-
-                                    <th>
-                                        S.No.
-                                    </th>
-
-                                    <th>
-                                        Qualification
-                                    </th>
-
-                                    <th>
-                                        Board / University
-                                    </th>
-
-                                    <th>
-                                        Passing Year
-                                    </th>
-
-                                    <th>
-                                        Percentage / CGPA
-                                    </th>
-
+                                    <th>S.No.</th>
+                                    <th>Qualification</th>
+                                    <th>Board / University</th>
+                                    <th>Passing Year</th>
+                                    <th>Percentage / CGPA</th>
+                                    <th>Document</th>
                                 </tr>
-
                             </thead>
 
-
                             <tbody>
-
                                 @{
                                     int qSerial = 1;
                                 }
 
                                 @foreach (var item in qualifications)
                                 {
-
                                     <tr>
+                                        <td>@qSerial</td>
+                                        <td>@item.Qualification</td>
+                                        <td>@item.Board</td>
+                                        <td>@item.PassingYear</td>
+                                        <td>@item.PercentageOrCGPA</td>
 
                                         <td>
-                                            @qSerial
+                                            @if (!string.IsNullOrWhiteSpace(item.FilePath))
+                                            {
+                                                <a href="@item.FilePath"
+                                                   target="_blank"
+                                                   rel="noopener noreferrer"
+                                                   class="btn btn-sm btn-outline-primary">
+                                                    <em class="icon ni ni-eye"></em>
+                                                    View
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-soft">Not Uploaded</span>
+                                            }
                                         </td>
-
-                                        <td>
-                                            @item.Qualification
-                                        </td>
-
-                                        <td>
-                                            @item.Board
-                                        </td>
-
-                                        <td>
-                                            @item.PassingYear
-                                        </td>
-
-                                        <td>
-                                            @item.PercentageOrCGPA
-                                        </td>
-
                                     </tr>
 
                                     qSerial++;
-
                                 }
-
                             </tbody>
-
                         </table>
-
                     </div>
-
                 }
                 else
                 {
-
                     <div class="text-center text-soft py-4">
                         No qualification details found.
                     </div>
-
                 }
 
             </div>
-
         </div>
-
     </div>
 
 
 
-    <!-- ====================================================== -->
-    <!-- EXPERIENCE -->
-    <!-- ====================================================== -->
-
+    <!-- QUALIFICATION / REGISTRATION DOCUMENTS -->
+@* 
     <div class="col-12">
-
         <div class="card card-bordered">
-
             <div class="card-inner">
 
-                <h5 class="title mb-4">
-                    Experience
-                </h5>
+                <h5 class="title mb-4">Uploaded Documents</h5>
 
-
-                @if (experiences != null && experiences.Count > 0)
+                @if (documents.Any())
                 {
-
                     <div class="table-responsive">
-
                         <table class="table table-bordered table-hover">
-
                             <thead>
-
                                 <tr>
-
-                                    <th>
-                                        S.No.
-                                    </th>
-
-                                    <th>
-                                        Organization
-                                    </th>
-
-                                    <th>
-                                        Designation
-                                    </th>
-
-                                    <th>
-                                        From Date
-                                    </th>
-
-                                    <th>
-                                        To Date
-                                    </th>
-
-                                    <th>
-                                        Duration
-                                    </th>
-
+                                    <th>S.No.</th>
+                                    <th>Document Type</th>
+                                    <th>File Name</th>
+                                    <th>Verification Status</th>
+                                    <th>Action</th>
                                 </tr>
-
                             </thead>
-
-
                             <tbody>
+                                @{
+                                    int dSerial = 1;
+                                }
 
+                                @foreach (var item in documents)
+                                {
+                                    <tr>
+                                        <td>@dSerial</td>
+                                        <td>@item.DocumentType</td>
+                                        <td>@item.FileName</td>
+                                        <td>@item.VerificationStatus</td>
+                                        <td>
+                                            @if (!string.IsNullOrWhiteSpace(item.FilePath))
+                                            {
+                                                <a href="@item.FilePath"
+                                                   target="_blank"
+                                                   class="btn btn-sm btn-outline-primary">
+                                                    <em class="icon ni ni-eye"></em>
+                                                    View
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-soft">Not Uploaded</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                    dSerial++;
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-soft py-4">
+                        No documents uploaded.
+                    </div>
+                }
+
+            </div>
+        </div>
+    </div> *@
+
+
+    <!-- EXPERIENCE -->
+
+    <div class="col-12">
+        <div class="card card-bordered">
+            <div class="card-inner">
+
+                <h5 class="title mb-4">Experience</h5>
+
+                @if (experiences.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead>
+                                <tr>
+                                    <th>S.No.</th>
+                                    <th>Organization</th>
+                                    <th>Designation</th>
+                                    <th>From Date</th>
+                                    <th>To Date</th>
+                                    <th>Duration</th>
+                                    <th>Document</th>
+                                </tr>
+                            </thead>
+                            <tbody>
                                 @{
                                     int eSerial = 1;
                                 }
 
                                 @foreach (var item in experiences)
                                 {
-
                                     <tr>
-
+                                        <td>@eSerial</td>
+                                        <td>@item.OrganizationName</td>
+                                        <td>@item.Designation</td>
+                                        <td>@(item.FromDate?.ToString("dd-MMM-yyyy") ?? "-")</td>
+                                        <td>@(item.ToDate?.ToString("dd-MMM-yyyy") ?? "-")</td>
+                                        <td>@(item.Duration ?? "-")</td>
                                         <td>
-                                            @eSerial
+                                            @if (!string.IsNullOrWhiteSpace(item.FilePath))
+                                            {
+                                                <a href="@item.FilePath"
+                                                   target="_blank"
+                                                   class="btn btn-sm btn-outline-primary">
+                                                    <em class="icon ni ni-eye"></em>
+                                                    View
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-soft">Not Uploaded</span>
+                                            }
                                         </td>
-
-                                        <td>
-                                            @item.OrganizationName
-                                        </td>
-
-                                        <td>
-                                            @item.Designation
-                                        </td>
-
-                                        <td>
-                                            @(item.FromDate?.ToString("dd-MMM-yyyy") ?? "-")
-                                        </td>
-
-                                        <td>
-                                            @(item.ToDate?.ToString("dd-MMM-yyyy") ?? "-")
-                                        </td>
-
-                                        <td>
-                                            @(item.Duration ?? "-")
-                                        </td>
-
                                     </tr>
-
                                     eSerial++;
-
                                 }
-
                             </tbody>
-
                         </table>
-
                     </div>
-
                 }
                 else
                 {
-
                     <div class="text-center text-soft py-4">
                         No experience details found.
                     </div>
-
                 }
 
             </div>
-
         </div>
-
     </div>
+
 
 
 
     <!-- ====================================================== -->
     <!-- DOCUMENTS -->
     <!-- ====================================================== -->
-
+@* 
     <div class="col-12">
 
         <div class="card card-bordered">
@@ -796,7 +817,7 @@
 
         </div>
 
-    </div>
+    </div> *@
 
     <!-- ====================================================== -->
     <!-- REGISTRATION INFORMATION -->
@@ -857,30 +878,28 @@
                     </div>
 
 
-                    @if (Model.EmployeeApprovalStatus == "Pending")
-                    {
-                        <div class="col-12">
-                            <hr class="my-3" />
+                   
+@if (string.Equals(Model.EmployeeApprovalStatus, "Pending", StringComparison.OrdinalIgnoreCase))
+{
+    <div class="col-12">
+        <hr class="my-3" />
+        <h5 class="title mb-3">Employee Approval</h5>
 
-                            <h5 class="title mb-3">Employee Approval</h5>
+        <div class="row gy-3">
+            <div class="col-12">
+                <label class="form-label">Rejection Remarks</label>
+                <textarea id="rejectionRemarks"
+                          class="form-control"
+                          rows="3"
+                          placeholder="Enter rejection remarks"></textarea>
+            </div>
 
-                            <div class="row gy-3">
+            <div class="col-12 d-flex justify-content-end gap-2 mt-2 pb-4">
 
-                                <!-- REMARKS FIRST -->
-                                <div class="col-12">
-                                    <label class="form-label">Rejection Remarks</label>
-
-                                    <textarea id="rejectionRemarks"
-                                          class="form-control"
-                                          rows="3"
-                                          placeholder="Enter rejection remarks"></textarea>
-                                </div>
-                                <!-- APPROVE AND REJECT BELOW REMARKS -->
-                                <div class="col-12 d-flex justify-content-end gap-2 mt-2 pb-4">
-
+                <!-- APPROVE -->
                                     <form asp-area="HRMS"
                                           asp-controller="Trainer"
-                                          asp-action="ApproveRegistration"
+                                          asp-action="ApproveTrainerRegistration"
                                           asp-route-id="@Model.Id"
                                           method="post"
                                           class="mb-0">
@@ -895,9 +914,10 @@
                                         </button>
                                     </form>
 
+                <!-- REJECT -->
                                     <form asp-area="HRMS"
                                           asp-controller="Trainer"
-                                          asp-action="RejectRegistration"
+                                          asp-action="RejectTrainerRegistration"
                                           asp-route-id="@Model.Id"
                                           method="post"
                                           class="mb-0"
@@ -913,11 +933,26 @@
                                         </button>
                                     </form>
 
-                                </div>
+            </div>
+        </div>
+    </div>
+}
 
-                            </div>
-                        </div>
-                    }
+<script>
+    function validateRejectionRemarks() {
+        var remarks = document.getElementById("rejectionRemarks").value.trim();
+
+        if (!remarks) {
+            alert("Please enter rejection remarks.");
+            document.getElementById("rejectionRemarks").focus();
+            return false;
+        }
+
+        document.getElementById("remarksHidden").value = remarks;
+
+        return confirm("Are you sure you want to reject this trainer?");
+    }
+</script>
 
                     <script>
                         function validateRejectionRemarks() {

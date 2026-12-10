@@ -455,7 +455,7 @@
 
                     </div>
                     <!-- SIDH -->
-                    <div class="field">
+                    @*<div class="field">
                         <label>Registered on SIDH Portal?</label>
 
                         <div class="form-check">
@@ -468,7 +468,7 @@
                                 Yes, I have registered on SIDH Portal
                             </label>
                         </div>
-                    </div>
+                    </div>*@
 
                 </div>
 
@@ -512,7 +512,7 @@
 
                         <label asp-for="Address">
                             Address
-                            <span class="req">*</span>
+                           
                         </label>
 
                         <textarea asp-for="Address"
@@ -618,7 +618,7 @@
 
                         <label asp-for="Pincode">
                             Pin Code
-                            <span class="req">*</span>
+                           
                         </label>
 
                         <input asp-for="Pincode"
@@ -691,107 +691,107 @@
              3. REFERENCE DETAILS
         ====================================================== -->
 
-        <div class="accordion open" data-step="3">
+        @*<div class="accordion open" data-step="3">
 
-            <div class="acc-head"
-                 onclick="toggleAcc(this)">
+        //     <div class="acc-head"
+        //          onclick="toggleAcc(this)">
 
-                <div class="left">
+        //         <div class="left">
 
-                    <div class="step-num">
-                        3
-                    </div>
+        //             <div class="step-num">
+        //                 3
+        //             </div>
 
-                    <div class="title">
-                        Reference Details
-                    </div>
+        //             <div class="title">
+        //                 Reference Details
+        //             </div>
 
-                </div>
+        //         </div>
 
-            </div>
-
-
-            <div class="acc-body">
-
-                <div class="form-grid">
+        //     </div>
 
 
-                    <div class="field">
+        //     <div class="acc-body">
 
-                        <label asp-for="ReferenceName">
-                            Name
-                        </label>
-
-                        <input asp-for="ReferenceName"
-                               type="text"
-                               placeholder="Enter Name" />
-
-                    </div>
+        //         <div class="form-grid">
 
 
-                    <div class="field">
+        //             <div class="field">
 
-                        <label asp-for="ReferenceDesignation">
-                            Designation
-                        </label>
+        //                 <label asp-for="ReferenceName">
+        //                     Name
+        //                 </label>
 
-                        <input asp-for="ReferenceDesignation"
-                               type="text"
-                               placeholder="Enter Designation" />
+        //                 <input asp-for="ReferenceName"
+        //                        type="text"
+        //                        placeholder="Enter Name" />
 
-                    </div>
-
-
-                    <div class="field">
-
-                        <label asp-for="ReferenceOrganization">
-                            Organization
-                        </label>
-
-                        <input asp-for="ReferenceOrganization"
-                               type="text"
-                               placeholder="Enter Organization" />
-
-                    </div>
+        //             </div>
 
 
-                    <div class="field">
+        //             <div class="field">
 
-                        <label asp-for="ReferenceEmail">
-                            Email ID
-                        </label>
+        //                 <label asp-for="ReferenceDesignation">
+        //                     Designation
+        //                 </label>
 
-                        <input asp-for="ReferenceEmail"
-                               type="email"
-                               placeholder="Enter Email ID" />
+        //                 <input asp-for="ReferenceDesignation"
+        //                        type="text"
+        //                        placeholder="Enter Designation" />
 
-                        <span asp-validation-for="ReferenceEmail"
-                              class="text-danger">
-                        </span>
-
-                    </div>
+        //             </div>
 
 
-                    <div class="field">
+        //             <div class="field">
 
-                        <label asp-for="ReferenceMobile">
-                            Mobile Number
-                        </label>
+        //                 <label asp-for="ReferenceOrganization">
+        //                     Organization
+        //                 </label>
 
-                        <input asp-for="ReferenceMobile"
-                               type="text"
-                               maxlength="10"
-                               inputmode="numeric"
-                               placeholder="Enter Mobile Number" />
+        //                 <input asp-for="ReferenceOrganization"
+        //                        type="text"
+        //                        placeholder="Enter Organization" />
 
-                    </div>
+        //             </div>
 
 
-                </div>
+        //             <div class="field">
 
-            </div>
+        //                 <label asp-for="ReferenceEmail">
+        //                     Email ID
+        //                 </label>
 
-        </div>
+        //                 <input asp-for="ReferenceEmail"
+        //                        type="email"
+        //                        placeholder="Enter Email ID" />
+
+        //                 <span asp-validation-for="ReferenceEmail"
+        //                       class="text-danger">
+        //                 </span>
+
+        //             </div>
+
+
+        //             <div class="field">
+
+        //                 <label asp-for="ReferenceMobile">
+        //                     Mobile Number
+        //                 </label>
+
+        //                 <input asp-for="ReferenceMobile"
+        //                        type="text"
+        //                        maxlength="10"
+        //                        inputmode="numeric"
+        //                        placeholder="Enter Mobile Number" />
+
+        //             </div>
+
+
+        //         </div>
+
+        //     </div>
+
+        // </div>*@
 
 
         <!-- =====================================================
@@ -806,7 +806,7 @@
                 <div class="left">
 
                     <div class="step-num">
-                        4
+                        3
                     </div>
 
                     <div class="title">
@@ -1048,7 +1048,7 @@
                 <div class="left">
 
                     <div class="step-num align-self-start">
-                        5
+                        4
                     </div>
 
                     <div class="title">
@@ -1343,11 +1343,11 @@
                 <div class="left">
 
                     <div class="step-num">
-                        6
+                        5
                     </div>
 
                     <div class="title">
-                        Documents Upload
+                        Documents 
                     </div>
 
                 </div>
@@ -1360,18 +1360,30 @@
                 <div class="form-grid">
 
                     <div class="field">
-                        <label asp-for="AadhaarFile">Aadhaar</label>
-                        @if (!string.IsNullOrWhiteSpace(ViewBag.AadhaarFilePath as string))
-                        {
-                            <a href="@Url.Content("~/" + (string)ViewBag.AadhaarFilePath)" target="_blank" class="d-block mb-2">
-                                <em class="icon ni ni-file-pdf"></em> View Existing Aadhaar
-                            </a>
-                        }
-                        <input asp-for="AadhaarFile" type="file" class="pdf-file" accept=".pdf,application/pdf" />
-                        <span asp-validation-for="AadhaarFile" class="text-danger"></span>
+
+                        <label asp-for="AadhaarCardNo">
+                            Aadhaar Card Number
+                            <span class="req">*</span>
+                        </label>
+
+                        <input asp-for="AadhaarCardNo"
+                               type="text"
+                               class="form-control"
+                               placeholder="Enter 12-digit Aadhaar number"
+                               maxlength="12"
+                               minlength="12"
+                               inputmode="numeric"
+                               pattern="[0-9]{12}"
+                               autocomplete="off"
+                               required />
+
+                        <span asp-validation-for="AadhaarCardNo"
+                              class="text-danger">
+                        </span>
+
                     </div>
 
-                    <div class="field">
+                   @* <div class="field">
                         <label asp-for="PanCardFile">PAN Card Copy</label>
                         @if (!string.IsNullOrWhiteSpace(ViewBag.PanFilePath as string))
                         {
@@ -1381,7 +1393,7 @@
                         }
                         <input asp-for="PanCardFile" type="file" class="pdf-file" accept=".pdf,application/pdf" />
                         <span asp-validation-for="PanCardFile" class="text-danger"></span>
-                    </div>
+                    </div>*@
 
                     <div class="field">
                         <label asp-for="PersonImageFile">Photograph</label>
@@ -1436,7 +1448,7 @@
                 <div class="left">
 
                     <div class="step-num">
-                        7
+                        6
                     </div>
 
                     <div class="title">

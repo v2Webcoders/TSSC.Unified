@@ -7,9 +7,10 @@ using Microsoft.EntityFrameworkCore;
 using QUIZAPP;
 using QUIZAPP.Models;
 using QUIZAPP.Services;
+using System.Net.NetworkInformation;
 using TSSC.Unified.Models;
 using TSSC.Unified.ViewModel;
-
+using System.Linq;
 namespace TSSC.Unified.Areas.HRMS.Controllers
 {
     [Area("HRMS")]
@@ -2950,7 +2951,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             }
 
             trainer.EmployeeApprovalStatus = "Approved";
-            trainer.EmployeeRemarks = remarks.Trim();
+            trainer.EmployeeRemarks = remarks?.Trim();
             trainer.EmployeeReviewedBy = employee.EmployeeId.ToString();
             trainer.EmployeeReviewedOn = DateTime.Now;
 
