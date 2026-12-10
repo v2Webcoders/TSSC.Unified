@@ -377,6 +377,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 {
                     Id = x.Id,
                     BatchId = x.BatchId,
+                    TemplateType = x.TemplateType,     // add this
                     StartDate = x.StartDate,
                     EndDate = x.EndDate,
                     Status = x.Status,
@@ -437,17 +438,24 @@ namespace TSSC.Unified.Areas.TP.Controllers
         [HttpGet]
         public async Task<IActionResult> Details(int id)
         {
+            var tpId = GetCurrentTPId();
+            var isAdmin = User.IsInRole("Admin");
+
             var batch = await _context.Batches
                 .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.Id == id);
-
+                .FirstOrDefaultAsync(x => x.Id == id &&
+                                          (isAdmin || (tpId.HasValue && x.TPId == tpId.Value)));
             if (batch == null)
                 return NotFound();
+
 
             var model = new BatchDetailsVM
             {
                 Id = batch.Id,
                 BatchId = batch.BatchId,
+                TemplateType = batch.TemplateType,            // new
+                ApprovedOn = batch.ApprovedOn,                // new
+                ApprovalRemarks = batch.ApprovalRemarks,      // new
                 SchemeId = batch.SchemeId ?? 0,
                 ProjectId = batch.ProjectId ?? 0,
                 TrainingCenterId = batch.TrainingCenterId ?? 0,
@@ -490,6 +498,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
             model.Candidates = await _context.BatchCandidates
                 .AsNoTracking()
                 .Where(x => x.BatchRecordId == batch.Id)
+                .OrderBy(x => x.SourceCandidateId)            // new
                 .Select(x => new BatchCandidateDetailsVM
                 {
                     CandidateId = x.Candidate.Id,
@@ -525,7 +534,12 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     Remarks = x.Remarks
                 })
                 .ToListAsync();
-
+            model.UploadHistory = await _context.BatchUploadLogs
+                .AsNoTracking()
+                .Where(l => l.BatchRecordId == batch.Id)
+                .OrderByDescending(l => l.UploadedOn)
+                .Take(10)
+                .ToListAsync();
             return View(model);
         }
 

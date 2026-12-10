@@ -9,6 +9,7 @@ namespace TSSC.Unified.ViewModel
     using System;
     using System.Collections.Generic;
     using System.ComponentModel.DataAnnotations;
+    using TSSC.Unified.Models;
 
     public class BatchVM : IValidatableObject
     {
@@ -238,9 +239,9 @@ namespace TSSC.Unified.ViewModel
     {
         public int Id { get; set; }
 
-        public string BatchId { get; set; } 
+        public string BatchId { get; set; }
 
-        public string TemplateType { get; set; } = "Paid";
+        public string TemplateType { get; set; } = string.Empty;
 
         public DateTime StartDate { get; set; }
 
@@ -331,7 +332,7 @@ namespace TSSC.Unified.ViewModel
         public DateTime EndDate { get; set; }
 
         public string? Status { get; set; }
-        public string? TemplateType { get; set; }
+        //public string? TemplateType { get; set; }
 
         public DateTime CreatedOn { get; set; }
 
@@ -340,6 +341,9 @@ namespace TSSC.Unified.ViewModel
 
         // Candidate Summary
         public int TotalCandidates { get; set; }
+
+        public string TemplateType { get; set; } = string.Empty;
+        public List<BatchUploadLog> UploadHistory { get; set; } = new();
 
         // Enrolled Candidates
         public List<BatchCandidateDetailsVM> Candidates { get; set; } = new();

@@ -11,6 +11,13 @@
 		<!-- Page Header -->
 		<div class="nk-content-inner">
 			<div class="nk-content-body">
+				@if (TempData["SuccessMessage"] is string ok)
+				{
+					<div class="alert alert-success alert-dismissible fade show" role="alert">
+						<em class="icon ni ni-check-circle"></em> @ok
+						<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+					</div>
+				}
 				<div class="nk-block-head nk-block-head-sm">
 					<div class="nk-block-between">
 						<div class="nk-block-head-content">
@@ -157,7 +164,7 @@
 																<span class="fw-bold text-primary">
 																	@item.BatchId
 																</span>
-
+																<span class="badge bg-light text-dark ms-1">@item.TemplateType</span>
 															</td>
 															<td data-order="@item.CreatedOn.ToString("yyyyMMdd")"> @item.CreatedOn.ToString("dd-MM-yyyy") </td>
 															<td>
