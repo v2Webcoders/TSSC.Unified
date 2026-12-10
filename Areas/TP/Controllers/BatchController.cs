@@ -836,6 +836,113 @@ namespace TSSC.Unified.Areas.TP.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> Reupload(int id)
+        {
+            var vm = await BuildReuploadVMAsync(id);
+            return vm == null ? NotFound() : View(vm);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Reupload(BatchReuploadVM input)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var vm = await BuildReuploadVMAsync(input.Id);       // batch must belong to this TP
+            if (vm == null || string.IsNullOrEmpty(userId)) return NotFound();
+
+            vm.CandidateFile = input.CandidateFile;
+            vm.ConfirmReplace = input.ConfirmReplace;
+
+            // Replace guard (single place; extended later for certificates)
+            var guard = await _importService.CanReplaceCandidatesAsync(vm.Id);
+            if (!guard.Allowed)
+                ModelState.AddModelError(string.Empty, guard.Reason ?? "Candidates cannot be replaced for this batch.");
+
+            if (!input.ConfirmReplace)
+                ModelState.AddModelError(nameof(input.ConfirmReplace), "Please confirm that the candidate list will be replaced.");
+
+            var file = input.CandidateFile;
+            CandidateParseResult? parse = null;
+
+            if (file == null || file.Length == 0)
+                ModelState.AddModelError(nameof(input.CandidateFile), "Please select the Excel file.");
+            else if (!string.Equals(Path.GetExtension(file.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
+                ModelState.AddModelError(nameof(input.CandidateFile), "Only .xlsx files are supported.");
+            else if (file.Length > 5 * 1024 * 1024)
+                ModelState.AddModelError(nameof(input.CandidateFile), "The Excel file cannot exceed 5 MB.");
+            else if (ModelState.IsValid)
+            {
+                parse = _importService.Parse(file, vm.TemplateType, vm.BatchId);
+                if (!parse.Success)
+                {
+                    ViewBag.ImportErrors = parse.Errors;
+                    ModelState.AddModelError(nameof(input.CandidateFile),
+                        $"The Excel file has {parse.Errors.Count} error(s). Nothing was changed.");
+                    await LogUploadAsync(vm.Id, vm.TemplateType, file.FileName, userId,
+                        0, 0, parse.Errors.Count, "Failed", parse.Errors);
+                }
+            }
+
+            if (!ModelState.IsValid) return View(vm);
+
+            await using var tx = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var batch = await _context.Batches.FirstAsync(b => b.Id == vm.Id);
+                var save = await _importService.SaveAsync(batch, vm.TemplateType, parse!.Rows, removeMissing: true);
+
+                if (save.Errors.Count > 0)
+                {
+                    await tx.RollbackAsync();
+                    _context.ChangeTracker.Clear();
+                    ViewBag.ImportErrors = save.Errors;
+                    ModelState.AddModelError(nameof(input.CandidateFile),
+                        $"The Excel file has {save.Errors.Count} error(s). Nothing was changed.");
+                    await LogUploadAsync(vm.Id, vm.TemplateType, file!.FileName, userId,
+                        parse.Rows.Count, 0, save.Errors.Count, "Failed", save.Errors);
+                    return View(vm);
+                }
+
+                batch.UpdatedOn = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+                await LogUploadAsync(vm.Id, vm.TemplateType, file!.FileName, userId,
+                    parse.Rows.Count, parse.Rows.Count, 0, "Success", null);
+                await tx.CommitAsync();
+
+                TempData["SuccessMessage"] =
+                    $"Batch {vm.BatchId} updated. Added {save.EnrollmentsAdded}, updated {save.EnrollmentsUpdated}, " +
+                    $"removed {save.EnrollmentsRemoved}.";
+                return RedirectToAction(nameof(Details), new { id = vm.Id });
+            }
+            catch (Exception)
+            {
+                await tx.RollbackAsync();
+                _context.ChangeTracker.Clear();
+                ModelState.AddModelError(string.Empty, "The candidate list could not be updated. Please try again.");
+                return View(vm);
+            }
+        }
+
+        private async Task<BatchReuploadVM?> BuildReuploadVMAsync(int id)
+        {
+            var tpId = GetCurrentTPId();
+            if (!tpId.HasValue) return null;
+
+            var batch = await _context.Batches.AsNoTracking()
+                .FirstOrDefaultAsync(b => b.Id == id && b.TPId == tpId.Value &&
+                                          (b.TemplateType == "CSR" || b.TemplateType == "Paid"));
+            if (batch == null) return null;
+
+            return new BatchReuploadVM
+            {
+                Id = batch.Id,
+                BatchId = batch.BatchId,
+                TemplateType = batch.TemplateType,
+                CurrentCandidateCount = await _context.BatchCandidates.CountAsync(x => x.BatchRecordId == batch.Id)
+            };
+        }
+
+        [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
             var tpId = GetCurrentTPId();

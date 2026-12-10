@@ -1,0 +1,81 @@
+﻿@using TSSC.Unified.ViewModel
+@using TSSC.Unified.Services
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@model BatchReuploadVM
+@{
+    Layout = "_Layout";
+}
+
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+
+                <div class="nk-block-head nk-block-head-sm">
+                    <h3 class="nk-block-title page-title">Replace Candidates: @Model.BatchId</h3>
+                    <div class="nk-block-des text-soft">
+                        <p>@Model.TemplateType batch. Currently @Model.CurrentCandidateCount candidate(s).</p>
+                    </div>
+                </div>
+
+                <div class="card card-bordered">
+                    <div class="card-inner">
+
+                        <div class="alert alert-warning">
+                            <strong>The uploaded file becomes the full candidate list.</strong>
+                            Candidates already in this batch but missing from the file will be removed from the batch.
+                            Their candidate records are kept. Nothing is changed if the file has any error.
+                        </div>
+
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                        <form asp-area="TP" asp-controller="Batch" asp-action="Reupload" method="post" enctype="multipart/form-data">
+                            <input type="hidden" asp-for="Id" />
+
+                            <div class="form-group mb-3">
+                                <label asp-for="CandidateFile" class="form-label">Candidate Excel (@Model.TemplateType) <span class="text-danger">*</span></label>
+                                <input asp-for="CandidateFile" type="file" class="form-control" accept=".xlsx" />
+                                <span asp-validation-for="CandidateFile" class="text-danger"></span>
+                                <div class="form-note">
+                                    Every row must have Batch ID <strong>@Model.BatchId</strong>.
+                                    <a asp-area="TP" asp-controller="Batch" asp-action="DownloadTemplate"
+                                       asp-route-templateType="@Model.TemplateType">Download @Model.TemplateType template</a>
+                                </div>
+                            </div>
+
+                            <div class="form-check mb-3">
+                                <input asp-for="ConfirmReplace" type="checkbox" class="form-check-input" />
+                                <label asp-for="ConfirmReplace" class="form-check-label">
+                                    I understand the candidate list of this batch will be replaced by this file.
+                                </label>
+                                <div><span asp-validation-for="ConfirmReplace" class="text-danger"></span></div>
+                            </div>
+
+                            @if (ViewBag.ImportErrors is List<ImportError> errs && errs.Any())
+                            {
+                                <div class="table-responsive mb-3" style="max-height:320px;overflow:auto;">
+                                    <table class="table table-sm table-bordered">
+                                        <thead><tr><th>Row</th><th>Column</th><th>Problem</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var e in errs)
+                                            {
+                                                <tr><td>@e.Row</td><td>@e.Column</td><td>@e.Message</td></tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+
+                            <button type="submit" class="btn btn-primary">Replace Candidates</button>
+                            <a asp-area="TP" asp-controller="Batch" asp-action="Index" class="btn btn-outline-light">Cancel</a>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<partial name="_ValidationScriptsPartial" />
+ }
