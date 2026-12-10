@@ -532,6 +532,24 @@
             schemeSelect.addEventListener("change", loadCenters);
             projectSelect.addEventListener("change", loadCenters);
             jobRoleSelect.addEventListener("change", loadCenters);
+
+                    const trainerSelect = document.getElementById("TrainerRegistrationId");
+        const trainersUrl = '@Url.Action("GetTrainers", "Batch", new { area = "TP" })';
+
+        async function loadTrainers() {
+            trainerSelect.innerHTML = '<option value="">Select Trainer</option>';
+            if (!jobRoleSelect.value) return;
+            const url = new URL(trainersUrl, window.location.origin);
+            url.searchParams.set("jobRoleId", jobRoleSelect.value);
+            const res = await fetch(url.toString(), { headers: { "X-Requested-With": "XMLHttpRequest" } });
+            if (!res.ok) return;
+            (await res.json()).forEach(t => {
+                const o = document.createElement("option");
+                o.value = t.value; o.textContent = t.text;
+                trainerSelect.appendChild(o);
+            });
+        }
+        jobRoleSelect.addEventListener("change", loadTrainers);
         });
     </script>
 }

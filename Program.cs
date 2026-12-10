@@ -35,7 +35,7 @@ builder.Services.AddDbContext<AppdbContext>(options => options.UseSqlServer(conn
 builder.Services.AddSingleton<IFileProvider>(
                   new PhysicalFileProvider(Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"))
                   );
-builder.Services.AddScoped<IExcelTemplateService, ExcelTemplateService>();
+
 
 //builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
 //{
@@ -93,6 +93,8 @@ builder.Services.AddScoped<StandardsHeadApprovalService>();
 builder.Services.AddScoped<SampleEmployeeSeeder>();
 
 builder.Services.AddScoped<ITPNotifier, TPNotifier>();
+builder.Services.AddScoped<IExcelTemplateService, ExcelTemplateService>();
+builder.Services.AddScoped<ICandidateImportService, CandidateImportService>();
 builder.Services.AddMemoryCache();
 
 var app = builder.Build();

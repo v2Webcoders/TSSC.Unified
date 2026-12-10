@@ -1,292 +1,270 @@
 ﻿@model IEnumerable<TSSC.Unified.ViewModel.BatchIndexVM>
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
-    ViewData["Title"] = "Batch List";
-    Layout = "_Layout";
+	ViewData["Title"] = "Batch List";
+	Layout = "_Layout";
 }
 
 <div class="nk-content">
-    <div class="container-fluid">
+	<div class="container-fluid">
 
-        <!-- Page Header -->
-        <div class="nk-content-inner">
-            <div class="nk-content-body">
+		<!-- Page Header -->
+		<div class="nk-content-inner">
+			<div class="nk-content-body">
+				<div class="nk-block-head nk-block-head-sm">
+					<div class="nk-block-between">
+						<div class="nk-block-head-content">
+							<h3 class="nk-block-title page-title">Batch Management</h3>
+							<div class="nk-block-des text-soft">
+								<p>View and manage your training batches.</p>
+							</div>
+						</div>
 
-                <div class="nk-block-head nk-block-head-sm">
-                    <div class="nk-block-between">
-                        <div class="nk-block-head-content">
-                            <h3 class="nk-block-title page-title">Batch Management</h3>
-                            <div class="nk-block-des text-soft">
-                                <p>View and manage your training batches.</p>
-                            </div>
-                        </div>
+						<div class="nk-block-head-content">
+							<a asp-area="TP"
+							   asp-controller="Batch"
+							   asp-action="Create"
+							   class="btn btn-primary">
+								<em class="icon ni ni-plus"></em>
+								<span>Create Batch</span>
+							</a>
+						</div>
+					</div>
+				</div>
 
-                        <div class="nk-block-head-content">
-                            <a asp-area="TP"
-                               asp-controller="Batch"
-                               asp-action="Create"
-                               class="btn btn-primary">
-                                <em class="icon ni ni-plus"></em>
-                                <span>Create Batch</span>
-                            </a>
-                        </div>
-                    </div>
-                </div>
+				<!-- Batch Summary -->
+				<div class="nk-block">
+					<div class="row g-gs">
+						<div class="col-md-4">
+							<div class="card card-bordered">
+								<div class="card-inner">
+									<div class="d-flex justify-content-between">
+										<div>
+											<span class="text-soft">Total Batches</span>
+											<h3 class="mt-1">@Model.Count()</h3>
+										</div>
+										<div class="icon-circle icon-circle-lg bg-primary-dim">
+											<em class="icon ni ni-list"></em>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
 
-                <!-- Batch Summary -->
-                <div class="nk-block">
-                    <div class="row g-gs">
-                        <div class="col-md-4">
-                            <div class="card card-bordered">
-                                <div class="card-inner">
-                                    <div class="d-flex justify-content-between">
-                                        <div>
-                                            <span class="text-soft">Total Batches</span>
-                                            <h3 class="mt-1">@Model.Count()</h3>
-                                        </div>
-                                        <div class="icon-circle icon-circle-lg bg-primary-dim">
-                                            <em class="icon ni ni-list"></em>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+						<div class="col-md-4">
+							<div class="card card-bordered">
+								<div class="card-inner">
+									<div class="d-flex justify-content-between">
+										<div>
+											<span class="text-soft">Approved Batches</span>
+											<h3 class="mt-1">
+												@Model.Count(x =>
+																								string.Equals(x.Status, "Approved",
+																								StringComparison.OrdinalIgnoreCase))
+											</h3>
+										</div>
+										<div class="icon-circle icon-circle-lg bg-success-dim">
+											<em class="icon ni ni-check-circle"></em>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
 
-                        <div class="col-md-4">
-                            <div class="card card-bordered">
-                                <div class="card-inner">
-                                    <div class="d-flex justify-content-between">
-                                        <div>
-                                            <span class="text-soft">Approved Batches</span>
-                                            <h3 class="mt-1">
-                                                @Model.Count(x =>
-                                                         string.Equals(x.Status, "Approved",
-                                                         StringComparison.OrdinalIgnoreCase))
-                                            </h3>
-                                        </div>
-                                        <div class="icon-circle icon-circle-lg bg-success-dim">
-                                            <em class="icon ni ni-check-circle"></em>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+						<div class="col-md-4">
+							<div class="card card-bordered">
+								<div class="card-inner">
+									<div class="d-flex justify-content-between">
+										<div>
+											<span class="text-soft">Total Candidates</span>
+											<h3 class="mt-1">@Model.Sum(x => x.CandidateCount)</h3>
+										</div>
+										<div class="icon-circle icon-circle-lg bg-info-dim">
+											<em class="icon ni ni-users"></em>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
 
-                        <div class="col-md-4">
-                            <div class="card card-bordered">
-                                <div class="card-inner">
-                                    <div class="d-flex justify-content-between">
-                                        <div>
-                                            <span class="text-soft">Total Candidates</span>
-                                            <h3 class="mt-1">@Model.Sum(x => x.CandidateCount)</h3>
-                                        </div>
-                                        <div class="icon-circle icon-circle-lg bg-info-dim">
-                                            <em class="icon ni ni-users"></em>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+				<!-- Batch Table -->
+				<div class="nk-block">
+					<div class="card card-bordered">
+						<div class="card-inner-group">
 
-                <!-- Batch Table -->
-                <div class="nk-block">
-                    <div class="card card-bordered">
-                        <div class="card-inner-group">
+							<div class="card-inner">
+								<div class="card-title-group">
+									<div class="card-title">
+										<h5 class="title">Training Batch List</h5>
+									</div>
+									<div class="card-tools">
+										<span class="text-soft small">
+											Total: @Model.Count() batches
+										</span>
+									</div>
+								</div>
+							</div>
 
-                            <div class="card-inner">
-                                <div class="card-title-group">
-                                    <div class="card-title">
-                                        <h5 class="title">Training Batch List</h5>
-                                    </div>
-                                    <div class="card-tools">
-                                        <span class="text-soft small">
-                                            Total: @Model.Count() batches
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
+							<div class="card-inner p-0">
+								<div class="table-responsive">
 
-                            <div class="card-inner p-0">
-                                <div class="table-responsive">
-                                    <table class="datatable-init-export table table-tranx table_custom table-bordered dataTable no-footer dtr-inline collapsed">
-                                        <thead class="table-light">
-                                            <tr>
-                                                <th>Batch Details</th>
-                                                <th>Project / Scheme</th>
-                                                <th>Training Details</th>
-                                                <th>Trainer</th>
-                                                <th>Duration</th>
-                                                <th>Candidates</th>
-                                                <th>Status</th>
-                                                <th>Monitoring</th>
-                                                <th>Action</th>
-                                            </tr>
-                                        </thead>
+									@if (!Model.Any())
+									{
+										<div class="text-center py-5">
+											<em class="icon ni ni-folder-open" style="font-size:35px;"></em>
+											<h6 class="mt-2">No Batches Found</h6>
+											<p class="text-soft">You have not created any training batches yet.</p>
+											<a asp-area="TP" asp-controller="Batch" asp-action="Create" class="btn btn-primary btn-sm">
+												Create Your First Batch
+											</a>
+										</div>
+									}
+									else
+									{
+										<div class="table-responsive">
+											<table class="datatable-init-export table table-tranx table_custom table-bordered dataTable no-footer dtr-inline collapsed">
+												<thead class="table-light">
+													<tr>
+														<th>Batch Details</th>
+														<th>Created On</th>
+														<th>Project / Scheme</th>
+														<th>Training Details</th>
+														<th>Trainer</th>
+														<th>Duration</th>
+														<th>Candidates</th>
+														<th>Status</th>
+														<th>Action</th>
+													</tr>
+												</thead>
 
-                                        <tbody>
-                                            @if (Model.Any())
-                                            {
-                                                foreach (var item in Model)
-                                                {
-                                                    var statusClass = item.Status?.ToLower() switch
-                                                    {
-                                                        "approved" => "bg-success",
-                                                        "rejected" => "bg-danger",
-                                                        "pending" => "bg-warning text-dark",
-                                                        "completed" => "bg-info",
-                                                        _ => "bg-light text-dark"
-                                                    };
+												<tbody>
 
-                                                    <tr>
-                                                        <td>
-                                                            <span class="fw-bold text-primary">
-                                                                @item.BatchId
-                                                            </span>
-                                                            <div class="small text-soft">
-                                                                Created:
-                                                                @item.CreatedOn.ToString("dd-MMM-yyyy")
-                                                            </div>
-                                                        </td>
+													@foreach (var item in Model)
+													{
+														var statusClass = item.Status?.ToLower() switch
+														{
+															"approved" => "bg-success",
+															"rejected" => "bg-danger",
+															"pending" => "bg-warning text-dark",
+															"completed" => "bg-info",
+															_ => "bg-light text-dark"
+														};
 
-                                                        <td>
-                                                            <div class="fw-medium">
-                                                                @(item.ProjectName ?? "N/A")
-                                                            </div>
-                                                            <div class="small text-soft">
-                                                                @(item.SchemeName ?? "N/A")
-                                                            </div>
-                                                        </td>
+														<tr>
+															<td>
+																<span class="fw-bold text-primary">
+																	@item.BatchId
+																</span>
 
-                                                        <td>
-                                                            <div class="fw-medium">
-                                                                @(item.JobRoleName ?? "N/A")
-                                                            </div>
-                                                            <div class="small text-soft">
-                                                                @(item.CenterName ?? "N/A")
-                                                            </div>
-                                                        </td>
+															</td>
+															<td data-order="@item.CreatedOn.ToString("yyyyMMdd")"> @item.CreatedOn.ToString("dd-MM-yyyy") </td>
+															<td>
+																<div class="fw-medium">
+																	@(item.ProjectName ?? "N/A")
+																</div>
+																<div class="small text-soft">
+																	@(item.SchemeName ?? "N/A")
+																</div>
+															</td>
 
-                                                        <td>
-                                                            @(item.TrainerName ?? "Not Assigned")
-                                                        </td>
+															<td>
+																<div class="fw-medium">
+																	@(item.JobRoleName ?? "N/A")
+																</div>
+																<div class="small text-soft">
+																	@(item.CenterName ?? "N/A")
+																</div>
+															</td>
 
-                                                        <td>
-                                                            <div>
-                                                                <span class="small text-soft">From:</span>
-                                                                @item.StartDate.ToString("dd-MMM-yyyy")
-                                                            </div>
-                                                            <div>
-                                                                <span class="small text-soft">To:</span>
-                                                                @item.EndDate.ToString("dd-MMM-yyyy")
-                                                            </div>
-                                                        </td>
+															<td>
+																@(item.TrainerName ?? "Not Assigned")
+															</td>
 
-                                                        <td>
-                                                            <span class="badge bg-info-dim text-info">
-                                                                @item.CandidateCount
-                                                            </span>
-                                                        </td>
+															<td>
+																<div>
+																	<span class="small text-soft">From:</span>
+																	@item.StartDate.ToString("dd-MMM-yyyy")
+																</div>
+																<div>
+																	<span class="small text-soft">To:</span>
+																	@item.EndDate.ToString("dd-MMM-yyyy")
+																</div>
+															</td>
 
-                                                        <td>
-                                                            <span class="badge @statusClass">
-                                                                @(item.Status ?? "N/A")
-                                                            </span>
+															<td>
+																<span class="badge bg-info-dim text-info">
+																	@item.CandidateCount
+																</span>
+															</td>
 
-                                                            @if (item.ApprovedOn.HasValue)
-                                                            {
-                                                                <div class="small text-soft mt-1">
-                                                                    @item.ApprovedOn.Value.ToString("dd-MMM-yyyy")
-                                                                </div>
-                                                            }
-                                                        </td>
+															<td>
+																<span class="badge @statusClass">
+																	@(item.Status ?? "N/A")
+																</span>
 
-                                                        <td>
-                                                            @if (item.MonitoringDateTime.HasValue)
-                                                            {
-                                                                <div class="fw-medium">
-                                                                    @item.MonitoringDateTime.Value.ToString("dd-MMM-yyyy")
-                                                                </div>
-                                                                <span class="badge bg-light text-dark">
-                                                                    @(item.MonitoringStatus ?? "N/A")
-                                                                </span>
-                                                            }
-                                                            else
-                                                            {
-                                                                <span class="text-soft small">
-                                                                    Not Monitored
-                                                                </span>
-                                                            }
-                                                        </td>
+																@if (item.ApprovedOn.HasValue)
+																{
+																	<div class="small text-soft mt-1">
+																		@item.ApprovedOn.Value.ToString("dd-MMM-yyyy")
+																	</div>
+																}
+															</td>
 
-                                                        <td>
-                                                            <div class="dropdown">
-                                                                <a href="#"
-                                                                   class="btn btn-sm btn-icon btn-trigger"
-                                                                   data-bs-toggle="dropdown">
-                                                                    <em class="icon ni ni-more-h"></em>
-                                                                </a>
 
-                                                                <div class="dropdown-menu dropdown-menu-end">
-                                                                    <ul class="link-list-opt no-bdr">
-                                                                        <li>
-                                                                            <a asp-area="TP"
-                                                                               asp-controller="Batch"
-                                                                               asp-action="Details"
-                                                                               asp-route-id="@item.Id">
-                                                                                <em class="icon ni ni-eye"></em>
-                                                                                <span>View Details</span>
-                                                                            </a>
-                                                                        </li>
-                                                                    </ul>
-                                                                </div>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
 
-                                                    @if (!string.IsNullOrWhiteSpace(item.ApprovalRemarks))
-                                                    {
-                                                        <tr class="bg-light">
-                                                            <td colspan="9">
-                                                                <small>
-                                                                    <strong>Approval Remarks:</strong>
-                                                                    @item.ApprovalRemarks
-                                                                </small>
-                                                            </td>
-                                                        </tr>
-                                                    }
-                                                }
-                                            }
-                                            else
-                                            {
-                                                <tr>
-                                                    <td colspan="9" class="text-center py-5">
-                                                        <em class="icon ni ni-folder-open"
-                                                            style="font-size: 35px;"></em>
-                                                        <h6 class="mt-2">No Batches Found</h6>
-                                                        <p class="text-soft">
-                                                            You have not created any training batches yet.
-                                                        </p>
-                                                        <a asp-area="TP"
-                                                           asp-controller="Batch"
-                                                           asp-action="Create"
-                                                           class="btn btn-primary btn-sm">
-                                                            Create Your First Batch
-                                                        </a>
-                                                    </td>
-                                                </tr>
-                                            }
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
+															<td>
+																<div class="dropdown">
+																	<a href="#"
+																	   class="btn btn-sm btn-icon btn-trigger"
+																	   data-bs-toggle="dropdown"
+																	   data-bs-popper-config='{"strategy":"fixed"}'>
+																		<em class="icon ni ni-more-h"></em>
+																	</a>
+																	<div class="dropdown-menu dropdown-menu-end" style="z-index:999 !important">
+																		<ul class="link-list-opt no-bdr">
+																			@if (item.TemplateType == "CSR" || item.TemplateType == "Paid")
+																			{
+																				<li>
+																					<a asp-area="TP" asp-controller="Batch" asp-action="Reupload" asp-route-id="@item.Id">
+																						<em class="icon ni ni-upload"></em><span>Replace Candidates</span>
+																					</a>
+																				</li>
+																			}
 
-                        </div>
-                    </div>
-                </div>
+																			<li>
+																				<a asp-area="TP"
+																				   asp-controller="Batch"
+																				   asp-action="Details"
+																				   asp-route-id="@item.Id">
+																					<em class="icon ni ni-eye"></em>
+																					<span>View Details</span>
+																				</a>
+																			</li>
 
-            </div>
-        </div>
-    </div>
+																		</ul>
+																	</div>
+																</div>
+															</td>
+														</tr>
+													}
+
+
+												</tbody>
+											</table>
+
+										</div>
+									}
+
+								</div>
+							</div>
+
+						</div>
+					</div>
+				</div>
+
+			</div>
+		</div>
+	</div>
 </div>

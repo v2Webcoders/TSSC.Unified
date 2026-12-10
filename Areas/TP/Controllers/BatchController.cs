@@ -213,7 +213,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 ModelState.AddModelError(nameof(vm.JobRoleId), "Select a valid approved job role.");
 
             if (!await _context.TrainingCenter.AnyAsync(x =>
-                    x.Id == vm.TrainingCenterId && x.Status == "Approved" && x.CreatedBy == userId &&
+                    x.Id == vm.TrainingCenterId && x.Status == "Approved" &&
                     x.SchemeId == vm.SchemeId && x.ProjectId == vm.ProjectId && x.JobRoleId == vm.JobRoleId))
                 ModelState.AddModelError(nameof(vm.TrainingCenterId),
                     "Select one of your approved training centers for this scheme, project and job role.");
@@ -807,7 +807,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
             var centers = await _context.TrainingCenter.AsNoTracking()
                 .Where(x => x.SchemeId == schemeId && x.ProjectId == projectId &&
-                            x.JobRoleId == jobRoleId && x.Status == "Approved" && x.CreatedBy == userId)
+                            x.JobRoleId == jobRoleId && x.Status == "Approved")
                 .OrderBy(x => x.TrainingCenterName)
                 .Select(x => new
                 {
