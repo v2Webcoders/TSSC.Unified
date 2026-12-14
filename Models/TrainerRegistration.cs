@@ -27,8 +27,10 @@ namespace TSSC.Unified.Models
             public int? JobRoleId { get; set; }
 
             public int? TPId { get; set; }
+        public string? TPType { get; set; }
+        public string? OtherTPName { get; set; }
 
-            [MaxLength(200)]
+        [MaxLength(200)]
             public string? SPOCName { get; set; }
 
             [MaxLength(10)]
@@ -172,6 +174,7 @@ namespace TSSC.Unified.Models
         [RegularExpression(@"^[0-9]{12}$",
     ErrorMessage = "Please enter a valid 12-digit Aadhaar number.")]
         public string? AadhaarCardNo { get; set; }
+        public bool EmailOtpVerify { get; set; } = false;
         //---------------------------------------
         // Child Records
         public ICollection<TrainerRegistrationQualification>

@@ -70,6 +70,7 @@ namespace QUIZAPP
         public DbSet<TrainerRegistrationQualification> TrainerRegistrationQualification { get; set; }
         public DbSet<RegistrationFeeMaster> RegistrationFeeMaster { get; set; }
         public DbSet<TrainerInvoice> TrainerInvoices { get; set; }
+        public DbSet<EmailOtpVerification> EmailOtpVerifications { get; set; }
 
 
         //public DbSet<Certificate> Certificates { get; set; }
@@ -154,8 +155,10 @@ namespace QUIZAPP
             entity.HasNoKey();
             entity.ToView("vw_StandardsHeadApprovals", "dbo");
         });
+            modelBuilder.Entity<EmailOtpVerification>()
+    .ToTable("EmailOtpVerification", "dbo");
 
-    }
+        }
 }
     
     }

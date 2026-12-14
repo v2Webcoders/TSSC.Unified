@@ -345,7 +345,7 @@
 
                     <!-- TP -->
 
-                    <div class="field">
+                  @*   <div class="field">
 
                         <label class="form-label">
                             TP / Training Provider
@@ -366,9 +366,35 @@
                               class="text-danger">
                         </span>
 
+                    </div> *@
+                    <div class="field">
+                        <label class="form-label">TP / Training Provider</label>
+
+                        <select id="TPSelection" class="form-select">
+                            <option value="">Select TP</option>
+                            <option value="Self">Self</option>
+                            <option value="Others">Others</option>
+
+                            @foreach (var tp in Model.TPList)
+                            {
+                                <option value="@tp.Value">@tp.Text</option>
+                            }
+                        </select>
+
+                        <input type="hidden" asp-for="TPType" id="TPType" />
+                        <input type="hidden" asp-for="TPId" id="TPId" />
+
+                        <span asp-validation-for="TPType" class="text-danger"></span>
                     </div>
 
+                    <div class="field" id="otherTPDiv" style="display:none;">
+                        <label class="form-label">Enter TP Name</label>
 
+                        <input asp-for="OtherTPName"
+                               id="OtherTPName"
+                               class="form-control"
+                               placeholder="Type Training Provider Name" />
+                    </div>
                     <!-- SPOC -->
 
                     <div class="field">
@@ -629,7 +655,7 @@
 
                     <!-- EMAIL -->
 
-                    <div class="field">
+                   @*  <div class="field">
 
                         <label asp-for="Email">
                             Official Email ID
@@ -644,8 +670,60 @@
                               class="text-danger">
                         </span>
 
+                    </div> *@
+
+                    <div class="field">
+                        <label asp-for="Email">
+                            Official Email ID <span class="req">*</span>
+                        </label>
+
+                        <div class="d-flex gap-2 align-items-center">
+                            <input asp-for="Email"
+                                   type="email"
+                                   id="Email"
+                                   class="form-control flex-grow-1"
+                                   style="min-width: 0;"
+                                   placeholder="Enter Email ID" />
+
+                            <button type="button"
+                                    id="sendEmailOtp"
+                                    class="btn btn-primary"
+                                    style="width: 100px; flex-shrink: 0;">
+                                Send OTP
+                            </button>
+                        </div>
+
+                        <span asp-validation-for="Email" class="text-danger"></span>
+
+                        <div id="emailOtpSection" style="display:none;margin-top:12px;">
+                            <label class="form-label">Enter Email OTP</label>
+
+                            <div class="d-flex gap-2">
+                                <input type="text"
+                                       id="EmailOtp"
+                                       class="form-control"
+                                       maxlength="6"
+                                       inputmode="numeric"
+                                       placeholder="Enter 6-digit OTP" />
+
+                                <button type="button"
+                                        id="verifyEmailOtp"
+                                        class="btn btn-success"
+                                        style="width: 110px; flex-shrink: 0;">
+                                    Verify OTP
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="emailOtpMessage" class="mt-2"></div>
+
+                        <input type="hidden"
+                               asp-for="EmailOtpVerify"
+                               id="EmailOtpVerify" />
                     </div>
 
+
+                    @Html.AntiForgeryToken()
 
                     <!-- MOBILE -->
 
@@ -3729,5 +3807,238 @@
 
         });
     </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const tpDropdown = document.getElementById("TPSelection");
+            const tpType = document.getElementById("TPType");
+            const tpId = document.getElementById("TPId");
+            const otherTPDiv = document.getElementById("otherTPDiv");
+            const otherTPName = document.getElementById("OtherTPName");
+
+            tpDropdown.addEventListener("change", function () {
+
+                const selectedValue = this.value;
+
+                // Reset values
+                tpType.value = "";
+                tpId.value = "";
+                otherTPDiv.style.display = "none";
+
+                if (selectedValue === "Self") {
+
+                    tpType.value = "Self";
+
+                }
+                else if (selectedValue === "Others") {
+
+                    tpType.value = "Others";
+                    otherTPDiv.style.display = "block";
+
+                }
+                else if (selectedValue !== "") {
+
+                    tpType.value = "TP";
+                    tpId.value = selectedValue;
+
+                }
+
+            });
+
+        });
+    </script>
+
+   @*  for email verification *@
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const emailInput = document.getElementById("Email");
+            const sendBtn = document.getElementById("sendEmailOtp");
+            const verifyBtn = document.getElementById("verifyEmailOtp");
+            const otpSection = document.getElementById("emailOtpSection");
+            const otpInput = document.getElementById("EmailOtp");
+            const message = document.getElementById("emailOtpMessage");
+
+            // Correct hidden field ID
+            const verifiedInput = document.getElementById("EmailOtpVerify");
+
+            // Anti-forgery token
+            const tokenInput = document.querySelector(
+                'input[name="__RequestVerificationToken"]'
+            );
+
+            if (!emailInput || !sendBtn || !verifyBtn ||
+                !otpSection || !otpInput || !message ||
+                !verifiedInput || !tokenInput) {
+                console.error("Email OTP elements or anti-forgery token not found.");
+                return;
+            }
+
+            const token = tokenInput.value;
+
+            let verifiedEmail = "";
+
+            function showMessage(text, success) {
+                message.textContent = text;
+                message.className = success
+                    ? "text-success mt-2"
+                    : "text-danger mt-2";
+            }
+
+            // Reset verification when email changes
+            emailInput.addEventListener("input", function () {
+
+                const currentEmail = emailInput.value.trim().toLowerCase();
+
+                if (currentEmail !== verifiedEmail) {
+
+                    verifiedInput.value = "false";
+                    verifiedEmail = "";
+
+                    emailInput.readOnly = false;
+                    sendBtn.disabled = false;
+                    verifyBtn.disabled = false;
+                    otpInput.readOnly = false;
+
+                    otpSection.style.display = "none";
+                    otpInput.value = "";
+
+                    if (message.textContent !== "") {
+                        showMessage("Email changed. Please verify again.", false);
+                    }
+                }
+            });
+
+            // SEND OTP
+            sendBtn.addEventListener("click", async function () {
+
+                const email = emailInput.value.trim();
+
+                if (!email || !emailInput.checkValidity()) {
+                    emailInput.reportValidity();
+                    return;
+                }
+
+                sendBtn.disabled = true;
+                sendBtn.textContent = "Sending...";
+
+                const formData = new FormData();
+                formData.append("email", email);
+                formData.append("__RequestVerificationToken", token);
+
+                try {
+
+                    const response = await fetch(
+                        '@Url.Action("SendEmailOtp", "Trainer", new { area = "Trainer" })',
+                        {
+                            method: "POST",
+                            body: formData,
+                            headers: {
+                                "X-Requested-With": "XMLHttpRequest"
+                            }
+                        }
+                    );
+
+                    const result = await response.json();
+
+                    showMessage(
+                        result.message || "Something went wrong.",
+                        response.ok && result.success
+                    );
+
+                    if (response.ok && result.success) {
+                        otpSection.style.display = "block";
+                        otpInput.value = "";
+                        otpInput.focus();
+                    }
+
+                }
+                catch (error) {
+
+                    console.error("Send OTP error:", error);
+                    showMessage("Unable to send OTP. Please try again.", false);
+
+                }
+                finally {
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = "Send OTP";
+                }
+            });
+
+            // VERIFY OTP
+            verifyBtn.addEventListener("click", async function () {
+
+                const email = emailInput.value.trim();
+                const otp = otpInput.value.trim();
+
+                if (!email || !emailInput.checkValidity()) {
+                    emailInput.reportValidity();
+                    return;
+                }
+
+                if (!/^[0-9]{6}$/.test(otp)) {
+                    showMessage("Please enter a valid 6-digit OTP.", false);
+                    return;
+                }
+
+                verifyBtn.disabled = true;
+                verifyBtn.textContent = "Verifying...";
+
+                const formData = new FormData();
+                formData.append("email", email);
+                formData.append("otp", otp);
+                formData.append("__RequestVerificationToken", token);
+
+                try {
+
+                    const response = await fetch(
+                        '@Url.Action("VerifyEmailOtp", "Trainer", new { area = "Trainer" })',
+                        {
+                            method: "POST",
+                            body: formData,
+                            headers: {
+                                "X-Requested-With": "XMLHttpRequest"
+                            }
+                        }
+                    );
+
+                    const result = await response.json();
+
+                    showMessage(
+                        result.message || "Something went wrong.",
+                        response.ok && result.success
+                    );
+
+                    if (response.ok && result.success) {
+
+                        verifiedInput.value = "true";
+                        verifiedEmail = email.toLowerCase();
+
+                        emailInput.readOnly = true;
+                        sendBtn.disabled = true;
+                        verifyBtn.disabled = true;
+                        otpInput.readOnly = true;
+                    }
+
+                }
+                catch (error) {
+
+                    console.error("Verify OTP error:", error);
+                    showMessage("OTP verification failed. Please try again.", false);
+
+                }
+                finally {
+
+                    if (verifiedInput.value !== "true") {
+                        verifyBtn.disabled = false;
+                        verifyBtn.textContent = "Verify OTP";
+                    }
+                }
+            });
+
+        });
+    </script>
+
     @*    new added in 01dec2026 *@
 }

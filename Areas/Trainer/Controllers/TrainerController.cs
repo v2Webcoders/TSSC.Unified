@@ -74,14 +74,14 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
         [HttpGet]
         public IActionResult GetLocationByPincode(string pincode)
         {
-            if (string.IsNullOrWhiteSpace(pincode))
-            {
-                return Json(new
-                {
-                    success = false,
-                    message = "Pincode is required."
-                });
-            }
+            //if (string.IsNullOrWhiteSpace(pincode))
+            //{
+            //    return Json(new
+            //    {
+            //        success = false,
+            //        message = "Pincode is required."
+            //    });
+            //}
 
             pincode = pincode.Trim();
 
@@ -428,6 +428,24 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
                     );
                 }
             }
+
+            //for email verification
+
+            var emailOtp = model.Email?.Trim().ToLowerInvariant();
+
+            bool isEmailVerified = await _context.EmailOtpVerifications
+                .AnyAsync(x =>
+                    x.Email == emailOtp &&
+                    x.IsVerified &&
+                    x.ExpiryTime >= DateTime.Now);
+
+            if (!isEmailVerified)
+            {
+                ModelState.AddModelError(
+                    nameof(model.Email),
+                    "Please verify your email address before registration."
+                );
+            }
             //added in 01dec2026
 
 
@@ -561,6 +579,7 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
 
                 var registration = new TrainerRegistration
                 {
+                    EmailOtpVerify = isEmailVerified,
                     RegistrationMode = "Online",
                     //   new added in 01dec2026 
                     RegistrationType = model.RegistrationType,
@@ -572,6 +591,16 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
     ? model.OldCertificateNo?.Trim()
     : null,
                     AadhaarCardNo = model.AadhaarCardNo?.Trim(),
+
+                    TPType = model.TPType,
+
+                    TPId = model.TPType == "TP"
+    ? model.TPId
+    : null,
+
+                    OtherTPName = model.TPType == "Others"
+    ? model.OtherTPName?.Trim()
+    : null,
                     // SIDHPortalRegistered = model.SIDHPortalRegistered,
                     //   new added in 01dec2026 
                     CandidateName = model.CandidateName,
@@ -579,7 +608,7 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
                     Gender = model.Gender,
 
                     JobRoleId = model.JobRoleId,
-                    TPId = model.TPId,
+                   // TPId = model.TPId,
 
 
                     SPOCName = model.SPOCName,
@@ -3123,6 +3152,208 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
 
                 return ReturnValidationFailure();
             }
+        }
+
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SendEmailOtp(string email)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+                return Json(new { success = false, message = "Please enter email." });
+
+            email = email.Trim().ToLowerInvariant();
+
+            if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute()
+                .IsValid(email))
+            {
+                return Json(new { success = false, message = "Invalid email address." });
+            }
+
+            // Check duplicate email
+            bool emailExists = await _context.TrainerRegistration
+                .AnyAsync(x => x.Email != null && x.Email.ToLower() == email);
+
+            if (emailExists)
+                return Json(new { success = false, message = "This email is already registered." });
+
+            // Get latest OTP
+            var previousOtp = await _context.Set<EmailOtpVerification>()
+      .Where(x => x.Email == email)
+      .OrderByDescending(x => x.Id)
+      .FirstOrDefaultAsync();
+
+            // Resend cooldown: 30 seconds
+            if (previousOtp != null &&
+                previousOtp.CreatedDate.AddSeconds(30) > DateTime.Now)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Please wait 30 seconds before requesting another OTP."
+                });
+            }
+
+            // Invalidate previous OTP
+            if (previousOtp != null)
+            {
+                previousOtp.IsVerified = false;
+            }
+
+            // Generate secure 6-digit OTP
+            string otp = System.Security.Cryptography.RandomNumberGenerator
+                .GetInt32(100000, 1000000).ToString();
+
+            var otpRecord = new EmailOtpVerification
+            {
+                Email = email,
+                OTP = otp,
+                ExpiryTime = DateTime.Now.AddMinutes(5),
+                IsVerified = false,
+                Attempts = 0,
+                CreatedDate = DateTime.Now
+            };
+
+            _context.EmailOtpVerifications.Add(otpRecord);
+            await _context.SaveChangesAsync();
+
+            try
+            {
+                string templatePath = Path.Combine(
+                    _environment.WebRootPath,
+                    "EmailTemplates",
+                    "EmailOtp.html"
+                );
+
+                if (!System.IO.File.Exists(templatePath))
+                {
+                    _logger.LogError("OTP Template not found: {Path}", templatePath);
+
+                    return Json(new
+                    {
+                        success = false,
+                        message = "OTP email template not found."
+                    });
+                }
+
+                var replacements = new Dictionary<string, string>
+    {
+        { "OTP", otp },
+        { "ExpiryMinutes", "5" }
+    };
+
+                string result = await _emailService.SendEmailAsync(
+                    email,
+                    "Email Verification OTP - TSSC",
+                    templatePath,
+                    replacements
+                );
+
+                if (result != "True")
+                {
+                    _logger.LogError(
+                        "OTP Email failed. Service returned: {Result}",
+                        result
+                    );
+
+                    return Json(new
+                    {
+                        success = false,
+                        message = "OTP email could not be sent. Please check logs."
+                    });
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    message = "OTP sent successfully to your email."
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "OTP email sending error.");
+
+                return Json(new
+                {
+                    success = false,
+                    message = "OTP email sending failed."
+                });
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> VerifyEmailOtp(string email, string otp)
+        {
+            email = email?.Trim().ToLowerInvariant() ?? "";
+            otp = otp?.Trim() ?? "";
+
+            if (string.IsNullOrWhiteSpace(email) ||
+                !System.Text.RegularExpressions.Regex.IsMatch(otp, @"^\d{6}$"))
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Please enter a valid 6-digit OTP."
+                });
+            }
+
+            // Get latest OTP only
+            var otpRecord = await _context.EmailOtpVerifications
+                .Where(x => x.Email == email)
+                .OrderByDescending(x => x.Id)
+                .FirstOrDefaultAsync();
+
+            if (otpRecord == null || otpRecord.IsVerified)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Please request a new OTP."
+                });
+            }
+
+            if (otpRecord.ExpiryTime < DateTime.Now)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "OTP has expired. Please resend OTP."
+                });
+            }
+
+            if (otpRecord.Attempts >= 5)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Maximum attempts reached. Please request a new OTP."
+                });
+            }
+
+            otpRecord.Attempts++;
+
+            if (otpRecord.OTP != otp)
+            {
+                await _context.SaveChangesAsync();
+
+                return Json(new
+                {
+                    success = false,
+                    message = "Incorrect OTP. Please try again."
+                });
+            }
+
+            otpRecord.IsVerified = true;
+
+            await _context.SaveChangesAsync();
+
+            return Json(new
+            {
+                success = true,
+                message = "Email verified successfully."
+            });
         }
 
     }

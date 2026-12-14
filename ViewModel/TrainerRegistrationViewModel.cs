@@ -40,6 +40,8 @@ namespace TSSC.Unified.ViewModel
         //[Required(ErrorMessage = "Please select TP / AB.")]
         public int? TPId { get; set; }
         public List<SelectListItem> TPList { get; set; }= new List<SelectListItem>();
+        public string? TPType { get; set; }
+        public string? OtherTPName { get; set; }
         public string? SPOCName { get; set; }
 
         public string? SIDHApplied { get; set; }
@@ -52,7 +54,7 @@ namespace TSSC.Unified.ViewModel
         // =========================
 
        
-        public string Address { get; set; } = string.Empty;
+        public string? Address { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Please select State.")]
         public int? StateId { get; set; }
@@ -62,7 +64,7 @@ namespace TSSC.Unified.ViewModel
         public int? DistrictId { get; set; }
         public List<SelectListItem> DistrictList { get; set; }
         = new List<SelectListItem>();
-        [Required(ErrorMessage = "Please select City.")]
+        //[Required(ErrorMessage = "Please select City.")]
         public string? City{ get; set; }
         //public List<SelectListItem> CityList { get; set; }
         //= new List<SelectListItem>();
@@ -70,7 +72,7 @@ namespace TSSC.Unified.ViewModel
         [RegularExpression(
             @"^\d{6}$",
             ErrorMessage = "Please enter a valid 6 digit pincode.")]
-        public string Pincode { get; set; } = string.Empty;
+        public string? Pincode { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Email is required.")]
         [EmailAddress(ErrorMessage = "Please enter a valid email.")]
@@ -129,6 +131,8 @@ namespace TSSC.Unified.ViewModel
         public string? EmployeeReviewedBy { get; set; }
 
         public DateTime? EmployeeReviewedOn { get; set; }
+
+        public bool EmailOtpVerify { get; set; } = false;
 
         // =========================
         // QUALIFICATION
