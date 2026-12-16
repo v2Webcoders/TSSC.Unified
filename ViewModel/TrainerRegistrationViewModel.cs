@@ -40,6 +40,8 @@ namespace TSSC.Unified.ViewModel
         //[Required(ErrorMessage = "Please select TP / AB.")]
         public int? TPId { get; set; }
         public List<SelectListItem> TPList { get; set; }= new List<SelectListItem>();
+        public string? TPType { get; set; }
+        public string? OtherTPName { get; set; }
         public string? SPOCName { get; set; }
 
         public string? SIDHApplied { get; set; }
@@ -51,8 +53,8 @@ namespace TSSC.Unified.ViewModel
         // CONTACT DETAILS
         // =========================
 
-        [Required(ErrorMessage = "Address is required.")]
-        public string Address { get; set; } = string.Empty;
+       
+        public string? Address { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Please select State.")]
         public int? StateId { get; set; }
@@ -62,15 +64,15 @@ namespace TSSC.Unified.ViewModel
         public int? DistrictId { get; set; }
         public List<SelectListItem> DistrictList { get; set; }
         = new List<SelectListItem>();
-        [Required(ErrorMessage = "Please select City.")]
+        //[Required(ErrorMessage = "Please select City.")]
         public string? City{ get; set; }
         //public List<SelectListItem> CityList { get; set; }
         //= new List<SelectListItem>();
-        [Required(ErrorMessage = "Pincode is required.")]
+       
         [RegularExpression(
             @"^\d{6}$",
             ErrorMessage = "Please enter a valid 6 digit pincode.")]
-        public string Pincode { get; set; } = string.Empty;
+        public string? Pincode { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Email is required.")]
         [EmailAddress(ErrorMessage = "Please enter a valid email.")]
@@ -100,6 +102,37 @@ namespace TSSC.Unified.ViewModel
 
         public string? ReferenceMobile { get; set; }
 
+        // =========================
+        // REGISTRATION TYPE DETAILS
+        // =========================
+
+        public string? RegistrationType { get; set; }
+
+        public string? RegistrantType { get; set; }
+
+        public string? TRID { get; set; }
+
+        public string? ARID { get; set; }
+
+        public string? RegistrationPurpose { get; set; }
+
+        // OLD CERTIFICATE DETAILS
+
+        public string? OldCertificateNo { get; set; }
+
+        public IFormFile? OldCertificateFile { get; set; }
+        public bool? SIDHPortalRegistered { get; set; }
+        public string? PersonImage { get; set; }
+        public IFormFile? PersonImageFile { get; set; }
+        public string EmployeeApprovalStatus { get; set; } = "Pending";
+
+        public string? EmployeeRemarks { get; set; }
+
+        public string? EmployeeReviewedBy { get; set; }
+
+        public DateTime? EmployeeReviewedOn { get; set; }
+
+        public bool EmailOtpVerify { get; set; } = false;
 
         // =========================
         // QUALIFICATION
@@ -120,6 +153,10 @@ namespace TSSC.Unified.ViewModel
         // =========================
         // DOCUMENTS
         // =========================
+        [Required(ErrorMessage = "Aadhaar Card Number is required.")]
+        [RegularExpression(@"^[0-9]{12}$",
+    ErrorMessage = "Please enter a valid 12-digit Aadhaar number.")]
+        public string? AadhaarCardNo { get; set; }
 
         public IFormFile? AadhaarFile { get; set; }
 
@@ -143,6 +180,7 @@ namespace TSSC.Unified.ViewModel
             "true",
             ErrorMessage = "Please accept the declaration.")]
         public bool AuthenticityAccepted { get; set; }
+
     }
 
 

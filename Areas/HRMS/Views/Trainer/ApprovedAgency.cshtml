@@ -11,7 +11,7 @@
     <div class="nk-block-between">
         <div class="nk-block-head-content">
             <h3 class="nk-block-title page-title">
-                Approved Assessment Agencies
+                Approved Batches
             </h3>
         </div>
     </div>
@@ -24,10 +24,8 @@
         {
             <div class="alert alert-success alert-dismissible fade show">
                 @TempData["msg"]
-                <button type="button"
-                        class="btn-close"
-                        data-bs-dismiss="alert">
-                </button>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="alert"></button>
             </div>
         }
 
@@ -35,25 +33,24 @@
         {
             <div class="alert alert-danger alert-dismissible fade show">
                 @TempData["error"]
-                <button type="button"
-                        class="btn-close"
-                        data-bs-dismiss="alert">
-                </button>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="alert"></button>
             </div>
         }
 
         <div class="table-responsive">
 
-            <table class="datatable-init-export table table-tranx table_custom table-bordered dataTable no-footer dtr-inline collapsed">
+            <table class="datatable-init-export table table-tranx table_custom table-bordered">
 
                 <thead>
                     <tr>
                         <th>S.No.</th>
                         <th>Batch Code</th>
-                        <th>Batch Name</th>
                         <th>Job Role</th>
-                        <th>Assessment Agency</th>
-                        <th>Assigned Date</th>
+                        <th>Domain Assessment Agency</th>
+                        <th>Domain Assigned Date</th>
+                        <th>Platform Assessment Agency</th>
+                        <th>Platform Assigned Date</th>
                         <th>Approved By</th>
                         <th>Approved Date</th>
                         <th>Status</th>
@@ -61,7 +58,6 @@
                 </thead>
 
                 <tbody>
-
                     @if (Model != null && Model.Any())
                     {
                         foreach (var item in Model)
@@ -74,19 +70,23 @@
                                 </td>
 
                                 <td>
-                                    @(item.BatchName ?? "-")
-                                </td>
-
-                                <td>
                                     @(item.JobRole?.JobRoleTitle ?? "-")
                                 </td>
 
                                 <td>
-                                    @(item.AssessmentAgency?.AgencyName ?? "-")
+                                    @(item.DomainAssessmentAgency?.AgencyName ?? "-")
                                 </td>
 
                                 <td>
-                                    @(item.AssignedDate?.ToString("dd-MMM-yyyy hh:mm tt") ?? "-")
+                                    @(item.DomainAssignedDate?.ToString("dd-MMM-yyyy hh:mm tt") ?? "-")
+                                </td>
+
+                                <td>
+                                    @(item.PlatformAssessmentAgency?.AgencyName ?? "-")
+                                </td>
+
+                                <td>
+                                    @(item.PlatformAssignedDate?.ToString("dd-MMM-yyyy hh:mm tt") ?? "-")
                                 </td>
 
                                 <td>
@@ -94,33 +94,31 @@
                                 </td>
 
                                 <td>
-                                    @(item.VerticalHeadApprovedDate?
-                                                                .ToString("dd-MMM-yyyy hh:mm tt") ?? "-")
-                        </td>
+                                    @(item.VerticalHeadApprovedDate?.ToString("dd-MMM-yyyy hh:mm tt") ?? "-")
+                                </td>
 
                                 <td>
                                     <span class="badge bg-success">
-                                        Approved
+                                        @item.AgencyApprovalStatus
                                     </span>
                                 </td>
                             </tr>
 
-                                        serial++;
+                            serial++;
                         }
                     }
-                   @*  else
+                    @* else
                     {
                         <tr>
-                            <td colspan="9" class="text-center">
-                                No approved Assessment Agency requests found.
+                            <td colspan="10" class="text-center">
+                                No approved batches found.
                             </td>
                         </tr>
                     } *@
-
                 </tbody>
+
             </table>
 
         </div>
-
     </div>
 </div>

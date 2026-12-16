@@ -24,7 +24,7 @@
 
             <div class="row g-3">
 
-                <!-- Batch Name -->
+               @*  <!-- Batch Name -->
                 <div class="col-md-6">
                     <label class="form-label">
                         Batch Name
@@ -37,8 +37,20 @@
                     <span asp-validation-for="BatchName"
                           class="text-danger"></span>
                 </div>
+ *@
+                <!-- Batch Code -->
+                <div class="col-md-6">
+                    <label class="form-label">
+                        Batch Code
+                    </label>
 
+                    <input asp-for="BatchCode"
+                           class="form-control"
+                           readonly />
 
+                    <span asp-validation-for="BatchCode"
+                          class="text-danger"></span>
+                </div>
                 <!-- Job Role -->
                 <div class="col-md-6">
                     <label class="form-label">
@@ -58,68 +70,110 @@
                     <span asp-validation-for="JobRoleId"
                           class="text-danger"></span>
                 </div>
-                
 
-                <!-- TP -->
-                <div class="col-md-6">
-                    <label class="form-label">
-                        Training Partner
-                    </label>
 
-                    <select asp-for="TPId"
-                            asp-items="Model.TPList"
-                            class="form-select">
-
-                        <option value="">
-                            Select Training Partner
-                        </option>
-
-                    </select>
-
-                    <span asp-validation-for="TPId"
-                          class="text-danger"></span>
+                <!-- TRAINING TYPE GROUP -->
+                <div class="col-12 mt-2">
+                    <h5 class="mb-1">Training Type</h5>
+                    <hr class="mt-2 mb-3" />
                 </div>
 
+                <!-- DOMAIN TRAINING -->
+                <div class="col-12">
+                    <div class="border rounded p-3 h-100">
+                        <h6 class="mb-3">Domain</h6>
 
-                <!-- Start Date -->
-                <div class="col-md-3">
-                    <label class="form-label">
-                        Start Date
-                    </label>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Domain Start Date</label>
+                                <input asp-for="DomainStartDate"
+                                       type="date"
+                                       class="form-control" />
+                                <span asp-validation-for="DomainStartDate"
+                                      class="text-danger"></span>
+                            </div>
 
-                    <input asp-for="StartDate"
-                           type="date"
-                           class="form-control" />
+                            <div class="col-md-6">
+                                <label class="form-label">Domain End Date</label>
+                                <input asp-for="DomainEndDate"
+                                       type="date"
+                                       class="form-control" />
+                                <span asp-validation-for="DomainEndDate"
+                                      class="text-danger"></span>
+                            </div>
 
-                    <span asp-validation-for="StartDate"
-                          class="text-danger"></span>
+                            <div class="col-6">
+                                <label class="form-label">Domain Master Trainer</label>
+                                <select asp-for="DomainMasterTrainerId"
+                                        asp-items="Model.MasterTrainerList"
+                                        class="form-select">
+                                    <option value="">Select Domain Master Trainer</option>
+                                </select>
+                                <span asp-validation-for="DomainMasterTrainerId"
+                                      class="text-danger"></span>
+                            </div>
+
+                            <div class="col-6">
+                                <label class="form-label">Domain Assessment Agency</label>
+                                <select asp-for="DomainAssessmentAgencyId"
+                                        asp-items="Model.AssessmentAgencyList"
+                                        class="form-select">
+                                    <option value="">Select Domain Assessment Agency</option>
+                                </select>
+                                <span asp-validation-for="DomainAssessmentAgencyId"
+                                      class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
+                <!-- PLATFORM TRAINING -->
+                <div class="col-12">
+                    <div class="border rounded p-3 h-100">
+                        <h6 class="mb-3">Platform</h6>
 
-                <!-- End Date -->
-                <div class="col-md-3">
-                    <label class="form-label">
-                        End Date
-                    </label>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Platform Start Date</label>
+                                <input asp-for="PlatformStartDate"
+                                       type="date"
+                                       class="form-control" />
+                                <span asp-validation-for="PlatformStartDate"
+                                      class="text-danger"></span>
+                            </div>
 
-                    <input asp-for="EndDate"
-                           type="date"
-                           class="form-control" />
+                            <div class="col-md-6">
+                                <label class="form-label">Platform End Date</label>
+                                <input asp-for="PlatformEndDate"
+                                       type="date"
+                                       class="form-control" />
+                                <span asp-validation-for="PlatformEndDate"
+                                      class="text-danger"></span>
+                            </div>
 
-                    <span asp-validation-for="EndDate"
-                          class="text-danger"></span>
-                </div>
+                            <div class="col-6">
+                                <label class="form-label">Platform Master Trainer</label>
+                                <select asp-for="PlatformMasterTrainerId"
+                                        asp-items="Model.MasterTrainerList"
+                                        class="form-select">
+                                    <option value="">Select Platform Master Trainer</option>
+                                </select>
+                                <span asp-validation-for="PlatformMasterTrainerId"
+                                      class="text-danger"></span>
+                            </div>
 
-
-                <!-- Trainer -->
-                <div class="col-md-6">
-                    <label class="form-label">
-                        Batch Master Trainer
-                    </label>
-
-                    <input asp-for="BatchMasterTrainer"
-                           class="form-control"
-                           placeholder="Enter trainer" />
+                            <div class="col-6">
+                                <label class="form-label">Platform Assessment Agency</label>
+                                <select asp-for="PlatformAssessmentAgencyId"
+                                        asp-items="Model.AssessmentAgencyList"
+                                        class="form-select">
+                                    <option value="">Select Platform Assessment Agency</option>
+                                </select>
+                                <span asp-validation-for="PlatformAssessmentAgencyId"
+                                      class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
 

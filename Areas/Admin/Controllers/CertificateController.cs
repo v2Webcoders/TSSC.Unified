@@ -3344,7 +3344,7 @@ namespace TSSC.Unified.Areas.Admin.Controllers
                 string fontPath = Path.Combine(
                     Directory.GetCurrentDirectory(),
                     "wwwroot",
-                    "Fonts",
+                    "fonts",
                     "MTCORSVA.TTF"
                 );
 

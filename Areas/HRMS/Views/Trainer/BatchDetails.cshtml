@@ -1,6 +1,7 @@
 ﻿@model TSSC.Unified.Models.BatchMaster
 
 @{
+    ViewData["Title"] = "Batch Details";
     Layout = "_Layout";
 
     var trainers = ViewBag.BatchTrainers
@@ -12,48 +13,71 @@
 
 <div class="nk-block-head nk-block-head-sm">
     <div class="nk-block-between">
+
         <div class="nk-block-head-content">
             <h3 class="nk-block-title page-title">
                 Batch Details
             </h3>
 
             <div class="nk-block-des text-soft">
-                <p>View batch information and assigned trainers.</p>
+                <p>View batch information, Domain and Platform details, and assigned trainers.</p>
             </div>
         </div>
 
-        <div class="nk-block-head-content">
+        @*<div class="nk-block-head-content">
             <a href="/HRMS/Trainer/BatchList"
                class="btn btn-outline-primary">
                 <em class="icon ni ni-arrow-left"></em>
                 Back to Batch List
             </a>
+        </div>*@
+        <div class="nk-block-head-content">
+
+            <div class="d-flex flex-wrap gap-2">
+                <a href="/HRMS/Trainer/BatchReassign?id=@Model.Id"
+                   class="btn btn-primary">
+
+                    <em class="icon ni ni-edit"></em>
+                   Batch Reassign
+
+                </a>
+
+                <!-- BACK -->
+
+                <a href="/HRMS/Trainer/BatchList"
+                   class="btn btn-outline-secondary">
+
+                    <em class="icon ni ni-arrow-left"></em>
+                    Back to Batch List
+
+                </a>
+
+            </div>
+
         </div>
+
     </div>
 </div>
 
-<!-- Batch Information -->
+
+<!-- BATCH INFORMATION -->
+
 <div class="card card-bordered mb-3">
+
     <div class="card-inner">
+
         <h5 class="title mb-3">Batch Information</h5>
 
         <div class="row g-3">
 
             <div class="col-md-4">
                 <label class="form-label">Batch Code</label>
-                <div class="form-control-wrap">
-                    <input class="form-control"
-                           value="@Model.BatchCode"
-                           readonly />
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <label class="form-label">Batch Name</label>
                 <input class="form-control"
-                       value="@Model.BatchName"
+                       value="@(Model.BatchCode ?? "-")"
                        readonly />
             </div>
+
+          
 
             <div class="col-md-4">
                 <label class="form-label">Job Role</label>
@@ -62,40 +86,166 @@
                        readonly />
             </div>
 
-            <div class="col-md-4">
-                <label class="form-label">Training Partner</label>
-                <input class="form-control"
-                       value="@partnerName"
-                       readonly />
-            </div>
-
-            <div class="col-md-4">
-                <label class="form-label">Start Date</label>
-                <input class="form-control"
-                       value="@Model.StartDate"
-                       readonly />
-            </div>
-
-            <div class="col-md-4">
-                <label class="form-label">End Date</label>
-                <input class="form-control"
-                       value="@Model.EndDate"
-                       readonly />
-            </div>
+           
 
             <div class="col-md-4">
                 <label class="form-label">Batch Status</label>
                 <input class="form-control"
-                       value="@Model.Status"
+                       value="@(Model.Status ?? "-")"
                        readonly />
             </div>
 
             <div class="col-md-4">
-                <label class="form-label">Assessment Agency ID</label>
+                <label class="form-label">Created On</label>
                 <input class="form-control"
-                       value="@(Model.AssessmentAgencyId?.ToString() ?? "-")"
+                       value="@Model.CreatedDate.ToString("dd-MMM-yyyy")"
                        readonly />
             </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- DOMAIN DETAILS -->
+
+<div class="card card-bordered mb-3">
+
+    <div class="card-inner">
+
+        <div class="card-title-group mb-3">
+
+            <div class="card-title">
+                <h5 class="title">Domain Details</h5>
+            </div>
+
+            <div class="card-tools">
+                <span class="badge badge-dim bg-primary">
+                    Domain
+                </span>
+            </div>
+
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-md-4">
+                <label class="form-label">Domain Assessment Agency</label>
+                <input class="form-control"
+                       value="@(Model.DomainAssessmentAgency?.AgencyName ?? "-")"
+                       readonly />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Domain Start Date</label>
+                <input class="form-control"
+                       value="@(Model.DomainStartDate?.ToString("dd-MMM-yyyy") ?? "-")"
+                       readonly />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Domain End Date</label>
+                <input class="form-control"
+                       value="@(Model.DomainEndDate?.ToString("dd-MMM-yyyy") ?? "-")"
+                       readonly />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Domain Master Trainer</label>
+                <input class="form-control"
+                       value="@(Model.DomainMasterTrainer?.CandidateName ?? "Not Assigned")"
+                       readonly />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Domain Assigned Date</label>
+                <input class="form-control"
+                       value="@(Model.DomainAssignedDate?.ToString("dd-MMM-yyyy") ?? "-")"
+                       readonly />
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- PLATFORM DETAILS -->
+
+<div class="card card-bordered mb-3">
+
+    <div class="card-inner">
+
+        <div class="card-title-group mb-3">
+
+            <div class="card-title">
+                <h5 class="title">Platform Details</h5>
+            </div>
+
+            <div class="card-tools">
+                <span class="badge badge-dim bg-info">
+                    Platform
+                </span>
+            </div>
+
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-md-4">
+                <label class="form-label">Platform Assessment Agency</label>
+                <input class="form-control"
+                       value="@(Model.PlatformAssessmentAgency?.AgencyName ?? "-")"
+                       readonly />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Platform Start Date</label>
+                <input class="form-control"
+                       value="@(Model.PlatformStartDate?.ToString("dd-MMM-yyyy") ?? "-")"
+                       readonly />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Platform End Date</label>
+                <input class="form-control"
+                       value="@(Model.PlatformEndDate?.ToString("dd-MMM-yyyy") ?? "-")"
+                       readonly />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Platform Master Trainer</label>
+                <input class="form-control"
+                       value="@(Model.PlatformMasterTrainer?.CandidateName ?? "Not Assigned")"
+                       readonly />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Platform Assigned Date</label>
+                <input class="form-control"
+                       value="@(Model.PlatformAssignedDate?.ToString("dd-MMM-yyyy") ?? "-")"
+                       readonly />
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- APPROVAL INFORMATION -->
+
+<div class="card card-bordered mb-3">
+
+    <div class="card-inner">
+
+        <h5 class="title mb-3">Approval Information</h5>
+
+        <div class="row g-3">
 
             <div class="col-md-4">
                 <label class="form-label">Agency Approval Status</label>
@@ -119,20 +269,27 @@
             </div>
 
             <div class="col-md-4">
-                <label class="form-label">Created On</label>
+                <label class="form-label">Approved Date</label>
                 <input class="form-control"
-                       value="@Model.CreatedDate"
+                       value="@(Model.VerticalHeadApprovedDate?.ToString("dd-MMM-yyyy") ?? "-")"
                        readonly />
             </div>
 
         </div>
+
     </div>
+
 </div>
 
-<!-- Assigned Trainers -->
+
+<!-- ASSIGNED TRAINERS -->
+
 <div class="card card-bordered">
+
     <div class="card-inner">
+
         <div class="card-title-group mb-3">
+
             <div class="card-title">
                 <h5 class="title">Assigned Trainers</h5>
             </div>
@@ -142,11 +299,15 @@
                     Total: @trainers.Count
                 </span>
             </div>
+
         </div>
 
         <div class="table-responsive">
+
             <table class="table table-bordered table-hover">
+
                 <thead class="table-primary text-dark">
+
                     <tr>
                         <th>S.No.</th>
                         <th>Registration No.</th>
@@ -154,9 +315,11 @@
                         <th>Email</th>
                         <th>Mobile</th>
                     </tr>
+
                 </thead>
 
                 <tbody>
+
                     @if (trainers.Any())
                     {
                         var serial = 1;
@@ -164,28 +327,39 @@
                         foreach (var trainer in trainers)
                         {
                             <tr>
+
                                 <td>@serial</td>
-                                <td>@trainer.RegistrationNo</td>
+
                                 <td>
-                                    <strong>@trainer.CandidateName</strong>
+                                    @(trainer.RegistrationNo ?? "-")
                                 </td>
-                                <td>@trainer.Email</td>
-                                <td>@trainer.Mobile</td>
+
+                                <td>
+                                    <strong>
+                                        @(trainer.CandidateName ?? "-")
+                                    </strong>
+                                </td>
+
+                                <td>
+                                    @(trainer.Email ?? "-")
+                                </td>
+
+                                <td>
+                                    @(trainer.Mobile ?? "-")
+                                </td>
+
                             </tr>
 
                             serial++;
                         }
                     }
-                    else
-                    {
-                        <tr>
-                            <td colspan="5" class="text-center">
-                                No trainers assigned to this batch.
-                            </td>
-                        </tr>
-                    }
+
                 </tbody>
+
             </table>
+
         </div>
+
     </div>
+
 </div>

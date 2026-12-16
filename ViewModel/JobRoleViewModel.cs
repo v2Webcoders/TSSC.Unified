@@ -29,7 +29,8 @@ namespace TSSC.Unified.ViewModel
 
         [DataType(DataType.Date)]
         public DateTime? ValidTo { get; set; }
-
+        [Required(ErrorMessage = "Please select Job Role Category.")]
+        public string? JobRoleCategory { get; set; }
         public List<JobRoleDocumentViewModel> Documents { get; set; }
             = new List<JobRoleDocumentViewModel>();
     }

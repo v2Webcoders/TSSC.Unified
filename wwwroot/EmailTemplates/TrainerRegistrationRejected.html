@@ -1,0 +1,52 @@
+﻿
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Trainer Registration Rejected</title>
+</head>
+<body style="margin:0; padding:20px; font-family:Arial,sans-serif; background:#f4f6f9;">
+
+    <div style="max-width:650px; margin:auto; background:#ffffff; padding:30px; border-radius:8px;">
+
+        <h2 style="color:#dc3545;">Trainer Registration Requires Changes</h2>
+
+        <p>Dear {{Name}},</p>
+
+        <p>
+            Your trainer registration
+            (<strong>{{RegistrationNo}}</strong>)
+            has been reviewed by the TSSC team and requires some changes.
+        </p>
+
+        <div style="background:#fff3f3; border-left:4px solid #dc3545; padding:15px; margin:20px 0;">
+            <strong>Rejection Remarks:</strong>
+            <p style="margin-bottom:0;">{{Remarks}}</p>
+        </div>
+
+        <h3 style="color:#333;">Edit Access Enabled</h3>
+
+        <p>
+            Your registration edit access has been enabled.
+            Please log in to your trainer account and open the
+            <strong>Edit Registration</strong> tab from the sidebar.
+        </p>
+
+        <p>
+            Update your registration details according to the remarks
+            and resubmit the form for review.
+        </p>
+
+        <p>
+            <a href="{{BaseUrl}}"
+               style="display:inline-block; background:#0d6efd; color:#ffffff; padding:12px 22px; text-decoration:none; border-radius:5px;">
+                Visit TSSC Portal
+            </a>
+        </p>
+
+        <p>Regards,<br><strong>TSSC Team</strong></p>
+
+    </div>
+
+</body>
+</html>

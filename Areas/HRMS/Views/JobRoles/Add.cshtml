@@ -324,7 +324,24 @@
 
                     </div>
 
+                    <div class="col-md-6">
+                        <div class="form-group">
 
+                            <label class="form-label" asp-for="JobRoleCategory">
+                                Job Role Category <span class="text-danger">*</span>
+                            </label>
+
+                            <select asp-for="JobRoleCategory" class="form-select">
+                                <option value="">Select Category</option>
+                                <option value="Technical">Technical</option>
+                                <option value="Non-Technical">Non-Technical</option>
+                            </select>
+
+                            <span asp-validation-for="JobRoleCategory"
+                                  class="text-danger"></span>
+
+                        </div>
+                    </div>
                     <!-- Description -->
 
                     <div class="col-md-12">
@@ -352,127 +369,7 @@
                     <!-- JOB ROLE DOCUMENTS -->
                     <!-- ========================================= -->
 
-                    @* <div class="col-12 mt-3 mb-3">
-
-                        <div style="border-left:4px solid #D9622F;
-                                    padding:5px 0 5px 12px;">
-
-                            <h5 class="mb-0 d-flex align-items-center gap-2"
-                                style="color:#1B2A4A;">
-
-                                <em class="ni ni-file-text"></em>
-
-                                Job Role Documents
-
-                            </h5>
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="col-12">
-
-                        <div id="documentContainer">
-
-                            <!-- First Document Row -->
-
-                            <div class="document-row">
-
-                                <div class="row gy-3 align-items-end">
-
-                                    <div class="col-md-3">
-
-                                        <label class="form-label">
-                                            Document Type
-                                        </label>
-
-                                        <select name="Documents[0].DocumentType"
-                                                class="form-select document-type">
-
-                                            <option value="">
-                                                Select Document Type
-                                            </option>
-
-                                            <option value="QP">QP</option>
-                                            <option value="MockTest">Mock Test</option>
-                                            <option value="MC">MC</option>
-                                            <option value="FG">FG</option>
-                                            <option value="PH">PH</option>
-                                            <option value="ToolList">Tool List</option>
-
-                                        </select>
-
-                                    </div>
-
-
-                                    <div class="col-md-3">
-
-                                        <label class="form-label">
-                                            Language
-                                        </label>
-
-                                        <select name="Documents[0].Language"
-                                                class="form-select language-select">
-
-                                            <option value="">
-                                                Select Language
-                                            </option>
-
-                                            <option value="English">
-                                                English
-                                            </option>
-
-                                            <option value="Hindi">
-                                                Hindi
-                                            </option>
-
-                                            <option value="Marathi">
-                                                Marathi
-                                            </option>
-
-                                            <option value="RL">
-                                                RL
-                                            </option>
-
-                                        </select>
-
-                                    </div>
-
-
-                                    <div class="col-md-4">
-
-                                        <label class="form-label">
-                                            Upload File
-                                        </label>
-
-                                        <input type="file"
-                                               name="Documents[0].File"
-                                               class="form-control" 
-                                               accept=".pdf,application/pdf" />
-
-                                    </div>
-
-
-                                    <div class="col-md-2">
-
-                                        <button type="button"
-                                                class="btn btn-sm btn-outline-primary btn-icon add-document"
-                                                title="Add Document">
-
-                                            <em class="icon ni ni-plus"></em>
-
-                                        </button>
-
-                                    </div>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div> *@
+                   
                     <div class="col-12 mt-3 mb-3">
 
                         <div style="border-left:4px solid #D9622F;
