@@ -206,6 +206,53 @@
 						}
 						<span asp-validation-for="MembershipFeePlanId" class="text-danger"></span>
 					</div>
+
+					<div class="field full">
+						<label>Registration Type <span class="req">*</span></label>
+
+						<label class="plan-row @(Model.RegistrationRoute == "Referral" ? "on" : "")">
+							<input type="radio" asp-for="RegistrationRoute" value="Referral" />
+							<span class="name">
+								Regional Head Referral
+								<small class="d-block text-soft">You were referred by a TSSC Regional Head</small>
+							</span>
+						</label>
+
+						<label class="plan-row @(Model.RegistrationRoute == "Independent" ? "on" : "")">
+							<input type="radio" asp-for="RegistrationRoute" value="Independent" />
+							<span class="name">
+								Independent Registration
+								<small class="d-block text-soft">I am registering directly with TSSC</small>
+							</span>
+						</label>
+
+						<span asp-validation-for="RegistrationRoute" class="text-danger"></span>
+					</div>
+
+					<div class="field full" id="referralBox" style="display:none;">
+						<label>Select Regional Head <span class="req">*</span></label>
+						<select asp-for="ReferredRegionalUserId">
+							<option value="">Select Regional Head</option>
+							@foreach (var g in ((ViewBag.RegionalHeads as List<SelectListItem>) ?? new List<SelectListItem>())
+												.GroupBy(i => i.Group?.Name))
+							{
+								<optgroup label="@g.Key">
+									@foreach (var u in g)
+									{
+										<option value="@u.Value" selected="@(Model.ReferredRegionalUserId == u.Value)">@u.Text</option>
+									}
+								</optgroup>
+							}
+						</select>
+						<span asp-validation-for="ReferredRegionalUserId" class="text-danger"></span>
+					</div>
+
+					<div class="field full" id="independentBox" style="display:none;">
+						<label>Allocated To</label>
+						<input type="text" class="form-control" value="@(ViewBag.IndependentOwnerName ?? "Affiliation Team")" readonly />
+						
+					</div>
+
 					<div class="field">
 						<label asp-for="OrganizationName">Organization Name <span class="req">*</span></label>
 						<input asp-for="OrganizationName" type="text" />
@@ -873,6 +920,15 @@
 			first?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 		}
 	});
+		function toggleRoute() {
+		const r = document.querySelector('input[name="RegistrationRoute"]:checked');
+		document.getElementById('referralBox').style.display    = r && r.value === 'Referral'    ? '' : 'none';
+		document.getElementById('independentBox').style.display = r && r.value === 'Independent' ? '' : 'none';
+		if (r && r.value !== 'Referral') document.getElementById('ReferredRegionalUserId').value = '';
+	}
+	document.querySelectorAll('input[name="RegistrationRoute"]').forEach(x => x.addEventListener('change', toggleRoute));
+	toggleRoute();
+
 </script>
 <script>
 	document.querySelectorAll('.plan-row input[type=radio]').forEach(function (r) {

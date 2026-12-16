@@ -34,146 +34,6 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
             _tpNotifier = tpNotifier;
         }
 
-        //public async Task<IActionResult> Index(string tab = "pending")
-        //{
-        //    var user = await _userManager.GetUserAsync(User);
-
-        //    if (user == null)
-        //        return Unauthorized();
-
-        //    tab = (tab ?? "pending").ToLowerInvariant();
-
-        //    if (tab != "pending" &&
-        //        tab != "approved" &&
-        //        tab != "rejected")
-        //    {
-        //        tab = "pending";
-        //    }
-
-        //    var userId = user.Id;
-
-        //    Get the stages assigned to the current user's roles.
-        //    var roles = await _userManager.GetRolesAsync(user);
-
-        //    var approvers = await _context.TPWorkflowApprovers
-        //        .Where(x => x.IsActive)
-        //        .ToListAsync();
-
-        //    Only include stages assigned to this user or one of their roles.
-        //    var assignedStageCodes = approvers
-        //        .Where(x =>
-        //            (x.ApproverType == "User" &&
-        //             x.ApplicationUserId == userId)
-        //            ||
-        //            (x.ApproverType == "Role" &&
-        //             x.RoleName != null &&
-        //             roles.Contains(x.RoleName)))
-        //        .Select(x => x.StageCode)
-        //        .Distinct()
-        //        .ToList();
-
-        //    if (!assignedStageCodes.Any())
-        //        return Forbid();
-
-        //    IQueryable<TPRegistration> query =
-        //        _context.TPRegistrations;
-
-        //    if (tab == "pending")
-        //    {
-        //        Show registrations currently awaiting one of this user's stages.
-        //        query = query.Where(x =>
-        //            assignedStageCodes.Contains(x.CurrentStage) &&
-        //            x.OverallApprovalStatus != "Approved" &&
-        //            x.OverallApprovalStatus != "Rejected");
-        //    }
-        //    else
-        //    {
-        //        For completed decisions, filter by the stages assigned to this user.
-        //         A registration appears if the user was assigned to a stage
-        //         whose recorded outcome matches the selected tab.
-        //        var matchingStageCodes = approvers
-        //            .Where(x =>
-        //                assignedStageCodes.Contains(x.StageCode))
-        //            .Select(x => x.StageCode)
-        //            .Distinct()
-        //            .ToList();
-
-        //        if (tab == "approved")
-        //        {
-        //            query = query.Where(x =>
-        //                matchingStageCodes.Contains("REGIONAL") &&
-        //                    x.Regional_Head_Status == "Approved"
-        //                ||
-        //                matchingStageCodes.Contains("AFFILIATIONS") &&
-        //                    x.Affiliations_Status == "Approved"
-        //                ||
-        //                matchingStageCodes.Contains("FINANCE") &&
-        //                    x.Finance_Status == "Approved"
-        //                ||
-        //                matchingStageCodes.Contains("VERTICAL_HEAD") &&
-        //                    x.Vertical_Head_Status == "Approved"
-        //                ||
-        //                matchingStageCodes.Contains("SENIOR_REVIEWER_1") &&
-        //                    x.SeniorReviewer1_Status == "Approved"
-        //                ||
-        //                matchingStageCodes.Contains("SENIOR_REVIEWER_2") &&
-        //                    x.SeniorReviewer2_Status == "Approved"
-        //                ||
-        //                matchingStageCodes.Contains("CEO") &&
-        //                    x.CEO_Status == "Approved"
-        //                ||
-        //                matchingStageCodes.Contains("PAYMENT_PROCESS") &&
-        //                    x.PaymentProcess_Status == "Approved"
-        //                ||
-        //                matchingStageCodes.Contains("FINANCE_CERTIFICATE") &&
-        //                    x.FinanceCertificate_Status == "Approved"
-        //                ||
-        //                matchingStageCodes.Contains("CERTIFICATE_ISSUANCE") &&
-        //                    x.CertificateIssuance_Status == "Approved");
-        //        }
-        //        else // rejected
-        //        {
-        //            query = query.Where(x =>
-        //                matchingStageCodes.Contains("REGIONAL") &&
-        //                    x.Regional_Head_Status == "Rejected"
-        //                ||
-        //                matchingStageCodes.Contains("AFFILIATIONS") &&
-        //                    x.Affiliations_Status == "Rejected"
-        //                ||
-        //                matchingStageCodes.Contains("FINANCE") &&
-        //                    x.Finance_Status == "Rejected"
-        //                ||
-        //                matchingStageCodes.Contains("VERTICAL_HEAD") &&
-        //                    x.Vertical_Head_Status == "Rejected"
-        //                ||
-        //                matchingStageCodes.Contains("SENIOR_REVIEWER_1") &&
-        //                    x.SeniorReviewer1_Status == "Rejected"
-        //                ||
-        //                matchingStageCodes.Contains("SENIOR_REVIEWER_2") &&
-        //                    x.SeniorReviewer2_Status == "Rejected"
-        //                ||
-        //                matchingStageCodes.Contains("CEO") &&
-        //                    x.CEO_Status == "Rejected"
-        //                ||
-        //                matchingStageCodes.Contains("PAYMENT_PROCESS") &&
-        //                    x.PaymentProcess_Status == "Rejected"
-        //                ||
-        //                matchingStageCodes.Contains("FINANCE_CERTIFICATE") &&
-        //                    x.FinanceCertificate_Status == "Rejected"
-        //                ||
-        //                matchingStageCodes.Contains("CERTIFICATE_ISSUANCE") &&
-        //                    x.CertificateIssuance_Status == "Rejected");
-        //        }
-        //    }
-
-        //    var registrations = await query
-        //        .OrderByDescending(x => x.CreatedOn)
-        //        .ToListAsync();
-
-        //    ViewBag.CurrentTab = tab;
-
-        //    return View(query);
-        //}
         public async Task<IActionResult> Index(string tab = "pending")
         {
             var user = await _userManager.GetUserAsync(User);
@@ -217,13 +77,27 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
                 bool hasRegional = assignedStageCodes.Contains("REGIONAL");
                 var otherStages = assignedStageCodes.Where(c => c != "REGIONAL").ToList();
 
+                ///// 15-12-26 Commented to activate OwnereId Filter
+                //query = query.Where(x =>
+                //x.OverallApprovalStatus != "Approved" &&
+                //x.OverallApprovalStatus != "Rejected" &&
+                //(
+                //    (x.CurrentStage != null && otherStages.Contains(x.CurrentStage)
+                //        && (x.CurrentStage != "AFFILIATIONS_ASSIGN"
+                //            || x.IndependentOwnerUserId == null
+                //            || x.IndependentOwnerUserId == userId)) ||
+                //    (hasRegional && x.CurrentStage == "REGIONAL" && x.AssignedRegionalUserId == userId)
+                //));
+
+                var affStages = new[] { "AFFILIATIONS_ASSIGN", "AFFILIATIONS_VERIFY" };
+
                 query = query.Where(x =>
                     x.OverallApprovalStatus != "Approved" &&
                     x.OverallApprovalStatus != "Rejected" &&
                     (
-                        (x.CurrentStage != null && otherStages.Contains(x.CurrentStage)) ||
-                        (hasRegional && x.CurrentStage == "REGIONAL"
-                            && x.AssignedRegionalUserId == userId)
+                        (x.CurrentStage != null && otherStages.Contains(x.CurrentStage)
+                            && (!affStages.Contains(x.CurrentStage) || x.IndependentOwnerUserId == userId)) ||
+                        (hasRegional && x.CurrentStage == "REGIONAL" && x.AssignedRegionalUserId == userId)
                     ));
             }
             else
@@ -242,8 +116,8 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
                 //bool hasCertIssue = assignedStageCodes.Contains("CERTIFICATE_ISSUANCE");
 
                 query = query.Where(x =>
-                    (hasAffilAssign && x.Affiliations_Status == status) ||
-                    (hasRegional && x.Regional_Head_Status == status && x.AssignedRegionalUserId == userId)||
+                    (hasAffilAssign && x.Affiliations_Status == status && x.IndependentOwnerUserId == userId) ||
+                    (hasRegional && x.Regional_Head_Status == status && x.AssignedRegionalUserId == userId) ||
                     (hasFinance && x.Finance_Status == status) ||
                     (hasVertical && x.Vertical_Head_Status == status) ||
                     (hasSenior1 && x.SeniorReviewer1_Status == status) ||
@@ -251,7 +125,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
                     (hasCeo && x.CEO_Status == status) ||
                     (hasFinCert && (x.FinanceCertificate_Status == status ||
                (tab == "rejected" && x.FinanceCertificate_Status == "Returned"))) ||
-                    (hasAffilVerify && x.AffiliationsVerify_Status == status));
+                    (hasAffilVerify && x.AffiliationsVerify_Status == status && x.IndependentOwnerUserId == userId));
             }
 
             var registrations = await query
@@ -269,6 +143,9 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
         MobileNumber = x.MobileNumber,
         CreatedOn = x.CreatedOn,
         Status = x.Status,
+
+        RegistrationRoute = x.RegistrationRoute,
+        ReferredRegionalUserId = x.ReferredRegionalUserId,
 
         AssignedRegionalUserId = x.AssignedRegionalUserId,
 
@@ -373,20 +250,28 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
 
             // Regional stage: the assignment itself is the permission.
             // All other stages: must match the approver row (role or user).
+            var stage = current.StageCode;
+            bool ownerOk = stage is not ("AFFILIATIONS_ASSIGN" or "AFFILIATIONS_VERIFY")
+               || registration.IndependentOwnerUserId == user.Id;
             bool canAct = current != null
                 && !string.Equals(current.ApproverType, "System", StringComparison.OrdinalIgnoreCase)
                 && (registration.CurrentStage == "REGIONAL"
                     ? registration.AssignedRegionalUserId == user.Id
-                    : IsAssigned(current, user, roles));
+                    : IsAssigned(current, user, roles) && ownerOk);
 
             ViewBag.CanAct = canAct;
 
             // Dropdown for Affiliations: employees of the Regional department
             if (canAct && registration.CurrentStage == "AFFILIATIONS_ASSIGN")
             {
+                //ViewBag.RegionalUsers = (await GetRegionalEmployeesAsync())
+                //    .Select(x => new SelectListItem(x.Name, x.UserId))
+                //    .ToList();
                 ViewBag.RegionalUsers = (await GetRegionalEmployeesAsync())
-                    .Select(x => new SelectListItem(x.Name, x.UserId))
-                    .ToList();
+                .Select(x => new SelectListItem(x.Name, x.UserId)
+                {
+                    Group = new SelectListGroup { Name = x.Region }
+                }).ToList();
             }
 
             // Show who it is assigned to (employee name, falling back to login name)
@@ -406,24 +291,37 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
             return View(registration);
         }
 
-        private async Task<List<(string UserId, string Name)>> GetRegionalEmployeesAsync()
-        {
-            var regionalDeptId = 24;
+        //private async Task<List<(string UserId, string Name)>> GetRegionalEmployeesAsync()
+        //{
+        //    var regionalDeptId = 24;
 
+        //    var list = await _context.Employee
+        //        .AsNoTracking()
+        //        .Where(e => e.IsActive
+        //                 && e.DepartmentId == regionalDeptId
+        //                 && e.ApplicationUserId != null)
+        //        .OrderBy(e => e.FirstName)
+        //        .Select(e => new { e.ApplicationUserId, e.FirstName, e.LastName, e.EmployeeCode })
+        //        .ToListAsync();
+
+        //    return list
+        //        .Select(e => (e.ApplicationUserId!, $"{e.FirstName} {e.LastName} ({e.EmployeeCode})".Trim()))
+        //        .ToList();
+        //}
+        private async Task<List<(string UserId, string Name, string Region)>> GetRegionalEmployeesAsync()
+        {
             var list = await _context.Employee
                 .AsNoTracking()
-                .Where(e => e.IsActive
-                         && e.DepartmentId == regionalDeptId
-                         && e.ApplicationUserId != null)
-                .OrderBy(e => e.FirstName)
-                .Select(e => new { e.ApplicationUserId, e.FirstName, e.LastName, e.EmployeeCode })
+                .Where(e => e.Region != null && e.ApplicationUserId != null)
+                .OrderBy(e => e.Region).ThenBy(e => e.FirstName)
+                .Select(e => new { e.ApplicationUserId, e.FirstName, e.LastName, e.EmployeeCode, e.Region })
                 .ToListAsync();
 
-            return list
-                .Select(e => (e.ApplicationUserId!, $"{e.FirstName} {e.LastName} ({e.EmployeeCode})".Trim()))
-                .ToList();
+            return list.Select(e => (
+                e.ApplicationUserId!,
+                $"{e.FirstName} {e.LastName} ({e.EmployeeCode})".Trim(),
+                e.Region!)).ToList();
         }
-
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Decide(int id, string decision, string? remarks,
                                                 string? assignedRegionalUserId)
@@ -453,9 +351,16 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
 
             // Regional stage: the assignment itself is the permission.
             // All other stages: must match the approver row (role or user).
+            //bool allowed = stage == "REGIONAL"
+            //    ? reg.AssignedRegionalUserId == user.Id
+            //    : IsAssigned(current, user, roles);
+
+            bool ownerOk = stage is not ("AFFILIATIONS_ASSIGN" or "AFFILIATIONS_VERIFY")
+               || reg.IndependentOwnerUserId == user.Id;
+
             bool allowed = stage == "REGIONAL"
                 ? reg.AssignedRegionalUserId == user.Id
-                : IsAssigned(current, user, roles);
+                : IsAssigned(current, user, roles) && ownerOk;
 
             if (!allowed) return Forbid();
 
@@ -483,8 +388,11 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
             }
 
             // ----- stage specific rules -----
-            if (stage == "AFFILIATIONS_ASSIGN" && decision == "Approved")
+            //if (stage == "AFFILIATIONS_ASSIGN" && decision == "Approved")
+            if (stage == "AFFILIATIONS_ASSIGN" && decision == "Approved" &&
+            string.IsNullOrEmpty(reg.AssignedRegionalUserId))
             {
+                //V1
                 //if (string.IsNullOrEmpty(assignedRegionalUserId) ||
                 //    !(await _userManager.GetUsersInRoleAsync("RegionalHead"))
                 //        .Any(u => u.Id == assignedRegionalUserId))
@@ -546,11 +454,26 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
                 reg.PaymentProcess_Status = "Pending";
                 reg.CurrentStage = "PAYMENT_PROCESS";
             }
+            //else if (decision == "Rejected")
+            //{
+            //    reg.OverallApprovalStatus = "Rejected";
+            //    reg.Status = "Rejected";
+            //    reg.OverallApprovalStatusUpdatedOn = now;
+            //}
             else if (decision == "Rejected")
             {
                 reg.OverallApprovalStatus = "Rejected";
                 reg.Status = "Rejected";
+                reg.RejectedStage = stage;
                 reg.OverallApprovalStatusUpdatedOn = now;
+                _context.TPRejectionLogs.Add(new TPRejectionLog
+                {
+                    TPRegistrationId = reg.Id,
+                    StageCode = stage,
+                    Remarks = remarks,
+                    RejectedBy = approvedBy,
+                    RejectedOn = now
+                });
             }
             else
             {
@@ -574,12 +497,71 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
                     reg.CertificateIssuance_ApprovedBy = approvedBy;
                     reg.CertificateIssuance_Date = now;
                 }
-                var next = stage == "AFFILIATIONS_VERIFY"
-                ? "COMPLETED"
-                : stages.FirstOrDefault(x => x.SequenceNo > current.SequenceNo)?.StageCode ?? "COMPLETED";
+                //Commented on 14-12-26 V1
+                //var next = stage == "AFFILIATIONS_VERIFY"
+                //? "COMPLETED"
+                //: stages.FirstOrDefault(x => x.SequenceNo > current.SequenceNo)?.StageCode ?? "COMPLETED";
+                //reg.CurrentStage = next;
 
+                //Commented on 15-12-26 V2
+                //var entryStage = reg.RegistrationRoute == "Referral" ? "REGIONAL" : "AFFILIATIONS_ASSIGN";
+
+                //string next;
+                //if (!string.IsNullOrEmpty(reg.ResumeStage) && stage == entryStage)
+                //{
+                //    next = reg.ResumeStage;          // jump to the recorded stage
+                //    reg.ResumeStage = null;
+                //}
+                //else
+                //{
+                //    next = stage == "AFFILIATIONS_VERIFY" ? "COMPLETED"
+                //         : stages.FirstOrDefault(x => x.SequenceNo > current.SequenceNo)?.StageCode ?? "COMPLETED";
+                //}
+                //if (next == "COMPLETED")
+                //{
+                //    reg.OverallApprovalStatus = "Approved";
+                //    reg.Status = "Approved";
+                //}
+                //else
+                //{
+                //    reg.OverallApprovalStatus = "In_Progress";
+                //    reg.Status = "Under Review";
+                //}
+                //reg.CurrentStage = next;
+
+                //ADDED ON 15-12-26 V3
+                var regionalSeq = stages.First(s => s.StageCode == "REGIONAL").SequenceNo;
+                var afterRegional = stages.First(s => s.SequenceNo > regionalSeq).StageCode;   // FINANCE
+                bool referral = reg.RegistrationRoute == "Referral";
+                var entryStage = referral ? "REGIONAL" : "AFFILIATIONS_ASSIGN";
+
+                //string next;
+                //if (!string.IsNullOrEmpty(reg.ResumeStage) && stage == entryStage)
+                //{
+                //    next = reg.ResumeStage;                 // resubmission: jump to the recorded stage
+                //    reg.ResumeStage = null;
+                //}
+                //else if (stage == "AFFILIATIONS_VERIFY")
+                //    next = "COMPLETED";
+                //else if (referral && stage == "REGIONAL")
+                //    next = "AFFILIATIONS_ASSIGN";           // Referral: Regional, then Nitin
+                //else if (referral && stage == "AFFILIATIONS_ASSIGN")
+                //    next = afterRegional;                   // Referral: Nitin, then Finance Head
+                //else
+                //    next = stages.FirstOrDefault(x => x.SequenceNo > current.SequenceNo)?.StageCode ?? "COMPLETED";
+
+                string next;
+                if (stage == "REGIONAL" && !string.IsNullOrEmpty(reg.ResumeStage))
+                {
+                    next = reg.ResumeStage;              // resubmission: straight to the rejected stage
+                    reg.ResumeStage = null;
+                }
+                else if (stage == "AFFILIATIONS_VERIFY") next = "COMPLETED";
+                else if (referral && stage == "REGIONAL")
+                    next = reg.Affiliations_Status == "Approved" ? afterRegional : "AFFILIATIONS_ASSIGN";
+                else if (referral && stage == "AFFILIATIONS_ASSIGN") next = afterRegional;
+                else next = stages.FirstOrDefault(x => x.SequenceNo > current.SequenceNo)?.StageCode ?? "COMPLETED";
                 reg.CurrentStage = next;
-
                 if (next == "COMPLETED")
                 {
                     reg.OverallApprovalStatus = "Approved";
@@ -590,7 +572,6 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
                     reg.OverallApprovalStatus = "In_Progress";
                     reg.Status = "Under Review";
                 }
-
                 reg.OverallApprovalStatusUpdatedOn = now;
             }
 
@@ -749,14 +730,14 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
             if (selectedIds.Count == 0 || selectedIds.Count > 100)
                 return BadRequest("Select between 1 and 100 registrations.");
 
-            
+
             var registrations = await _context.TPRegistrations
     .Where(r => selectedIds.Contains(r.Id))
     .ToDictionaryAsync(r => r.Id);
             if (registrations.Count != selectedIds.Count)
                 return BadRequest("One or more registrations are invalid.");
 
-            
+
             // Create Excel workbook
             using var workbook = new XLWorkbook();
 
@@ -1125,7 +1106,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
         [Authorize, HttpGet]
         public async Task<IActionResult> DownloadInvoice(int id)
         {
-            
+
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return Challenge();
             var roles = await _userManager.GetRolesAsync(user);
@@ -1137,7 +1118,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
                        && (a.StageCode == "FINANCE" || a.StageCode == "FINANCE_CERTIFICATE"));
 
             if (!allowed) return NotFound();
-            
+
 
             // Staff only: must have an Employee record
             var isStaff = await _context.Employee

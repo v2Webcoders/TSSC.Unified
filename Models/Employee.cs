@@ -175,6 +175,9 @@ namespace TSSC.Unified.Models
         public DateTime? RelievingDate { get; set; }
 
         public string? BiometricCode { get; set; }
+
+        [StringLength(50)]
+        public string? Region { get; set; }
     }
     public class Department
     {

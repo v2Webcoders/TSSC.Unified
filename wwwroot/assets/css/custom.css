@@ -45,3 +45,271 @@ table.nowrap th, table.nowrap td {
 }
 
 
+
+
+/*APPROVAL FLOW;*/
+
+.fm-scroll {
+    overflow-x: auto;
+    padding: 8px 0 12px;
+}
+
+.fm-wrap {
+    display: flex;
+    align-items: flex-start;
+    min-width: max-content;
+}
+
+/* Branches: two fixed-height rows. Dot centres sit at y=17 and y=109 */
+.fm-branches {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+    .fm-branches .fm-row {
+        height: 64px;
+    }
+
+.fm-row {
+    display: flex;
+    align-items: flex-start;
+}
+
+/* Branch label, centred on the dot */
+.fm-tag {
+    width: 130px;
+    flex: 0 0 130px;
+    height: 26px;
+    margin: 4px 14px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 999px;
+}
+
+.fm-tag-ref {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.fm-tag-ind {
+    background: #ede9fe;
+    color: #6d28d9;
+}
+
+/* Step */
+.fm-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 96px;
+    flex: 0 0 96px;
+    position: relative;
+}
+
+.fm-dot {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #e5e7eb;
+    color: #374151;
+    font-weight: 600;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+}
+
+.fm-label {
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.2;
+    color: #1f2937;
+}
+
+.fm-sub {
+    display: block;
+    font-weight: 400;
+    font-size: 11px;
+    color: #6b7280;
+}
+
+/* Line from a dot to the next dot (centre of the dot = 17px) */
+.fm-step::after {
+    content: "";
+    position: absolute;
+    top: 16px;
+    left: calc(50% + 17px);
+    width: calc(100% - 34px);
+    height: 2px;
+    background: #cbd5e1;
+}
+/* Last step of each branch: stop at the edge of its box, the merge continues it */
+.fm-branches .fm-step:last-child::after {
+    width: calc(50% - 17px);
+}
+
+.fm-common .fm-step:last-child::after {
+    display: none;
+}
+
+/* First common step: line coming in from the merge */
+.fm-common .fm-step:first-child::before {
+    content: "";
+    position: absolute;
+    top: 16px;
+    left: 0;
+    width: calc(50% - 17px);
+    height: 2px;
+    background: #cbd5e1;
+}
+
+/* Common row: its dot centre must sit at the midpoint of 17 and 109 = 63px */
+.fm-common {
+    margin-top: 46px;
+}
+
+/* Merge connector, same height as .fm-branches (64 + 28 + 64 = 156px) */
+.fm-merge {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 156px;
+    background: linear-gradient(#cbd5e1, #cbd5e1) 0 16px / 28px 2px no-repeat, /* top branch in    */
+    linear-gradient(#cbd5e1, #cbd5e1) 0 108px / 28px 2px no-repeat, /* bottom branch in */
+    linear-gradient(#cbd5e1, #cbd5e1) 27px 16px / 2px 94px no-repeat, /* vertical join    */
+    linear-gradient(#cbd5e1, #cbd5e1) 28px 62px / 28px 2px no-repeat; /* single line out  */
+}
+
+/* Payment (TP) and final step */
+.fm-tp .fm-dot {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.fm-done .fm-dot {
+    background: #22c55e;
+    color: #fff;
+}
+
+
+
+/* TP Progress Flow */
+.ap-scroll {
+    overflow-x: auto;
+    padding: 6px 0 10px;
+}
+
+.ap-steps {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    min-width: max-content;
+}
+
+.ap-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 104px;
+    flex: 0 0 104px;
+    position: relative;
+}
+
+.ap-dot {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e5e7eb;
+    color: #6b7280;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.ap-label {
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.25;
+    color: #1f2937;
+}
+
+.ap-sub {
+    display: block;
+    font-weight: 400;
+    font-size: 11px;
+    color: #6b7280;
+}
+
+.ap-now {
+    color: #b45309;
+    font-weight: 600;
+}
+
+.ap-bad {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+/* connector to the next step */
+.ap-step::after {
+    content: "";
+    position: absolute;
+    top: 16px;
+    left: calc(50% + 17px);
+    width: calc(100% - 34px);
+    height: 2px;
+    background: #e5e7eb;
+}
+
+.ap-step:last-child::after {
+    display: none;
+}
+
+.ap-done::after {
+    background: #22c55e;
+}
+
+/* states */
+.ap-done .ap-dot {
+    background: #22c55e;
+    color: #fff;
+}
+
+.ap-current .ap-dot {
+    background: #fef3c7;
+    color: #b45309;
+    box-shadow: 0 0 0 4px rgba(245,158,11,.25);
+}
+
+.ap-rejected .ap-dot {
+    background: #ef4444;
+    color: #fff;
+}
+
+.ap-pending .ap-label {
+    color: #6b7280;
+}
+
+.bg-purple {
+    background: #7c3aed !important;
+}
+
+
+
+
+
+
