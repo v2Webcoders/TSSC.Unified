@@ -135,6 +135,18 @@ public class TPNotifier : ITPNotifier
             ids.Clear();
             if (!string.IsNullOrEmpty(reg.AssignedRegionalUserId)) ids.Add(reg.AssignedRegionalUserId);
         }
+        //Added for Flow Version 3
+        //if (reg.CurrentStage == "AFFILIATIONS_ASSIGN" && !string.IsNullOrEmpty(reg.IndependentOwnerUserId))
+        //{
+        //    ids.Clear();
+        //    ids.Add(reg.IndependentOwnerUserId);
+        //}
+        if ((reg.CurrentStage is "AFFILIATIONS_ASSIGN" or "AFFILIATIONS_VERIFY")
+            && !string.IsNullOrEmpty(reg.IndependentOwnerUserId))
+        {
+            ids.Clear();
+            ids.Add(reg.IndependentOwnerUserId);
+        }
         if (ids.Count == 0) return;
 
         var people = await _users.Users.Where(u => ids.Contains(u.Id)).ToListAsync();

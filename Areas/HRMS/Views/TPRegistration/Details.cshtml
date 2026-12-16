@@ -38,11 +38,38 @@
 		</div>
 	</div>
 </div>
+<partial name="_ApprovalProgress" model="Model" />
 <div class="card card-bordered mt-4">
 	<div class="card-inner">
+		
 		<h5 class="title mb-4">Affiliation Details</h5>
 
 		<div class="row g-gs">
+			<div class="col-md-6">
+				<span class="sub-text">Registration Route</span>
+				<p>
+					<span class="badge rounded-pill bg-outline-success">
+						@(Model.RegistrationRoute == "Referral" ? "Referral" : "Independent")
+					</span>
+				</p>
+			</div>
+			
+			@if (Model.RegistrationRoute == "Independent"
+					&& !string.IsNullOrEmpty(ViewBag.AssignedRegionalName as string))
+			{
+				<div class="col-md-6">
+					<span class="sub-text">Assigned Regional</span>
+					<p><strong>@ViewBag.AssignedRegionalName</strong></p>
+				</div>
+			}
+			else if (Model.RegistrationRoute == "Referral"
+			&& !string.IsNullOrEmpty(ViewBag.AssignedRegionalName as string))
+			{
+				<div class="col-md-6">
+					<span class="sub-text">Referred Regional</span>
+					<p><strong>@ViewBag.AssignedRegionalName</strong></p>
+				</div>
+			}
 			<div class="col-md-6">
 				<span class="sub-text">Membership Type</span>
 				<p><strong>@Model.MembershipType</strong></p>
@@ -58,7 +85,7 @@
 				<p>
 					<strong>
 						@(Model.MembershipFee.HasValue
-													? "₹" +f.Total.ToString("N2", new System.Globalization.CultureInfo("en-IN"))
+													? "₹" + f.Total.ToString("N2", new System.Globalization.CultureInfo("en-IN"))
 													: "-")
 					</strong>
 				</p>
@@ -113,20 +140,13 @@
 					</p>
 				</div>
 			}
-
-			@if (!string.IsNullOrEmpty(ViewBag.AssignedRegionalName as string))
-			{
-				<div class="col-md-6">
-					<span class="sub-text">Assigned Regional</span>
-					<p><strong>@ViewBag.AssignedRegionalName</strong></p>
-				</div>
-			}
 		</div>
 	</div>
 </div>
 <div class="card card-bordered">
 	<div class="card-inner">
 		<div class="row g-gs align-items-center">
+			
 			<div class="col-md-8">
 				<h5 class="title mb-1">@Model.OrganizationName</h5>
 				<span class="text-soft">
@@ -409,18 +429,27 @@
 @{
 	var currentStage = Model.CurrentStage?.ToUpperInvariant();
 	bool canAct = ViewBag.CanAct == true;
-
+	
+	
 	// string Badge(string? status, string code) =>
-	// status == "Approved" ? $"<span class='badge bg-success'>{(code == "AFFILIATIONS_ASSIGN" ? "Assigned" : "Approved")}</span>" :
+	// status == "Approved" ? "<span class='badge bg-success'>{(code == "AFFILIATIONS_ASSIGN" && Model.RegistrationRoute == "Independent" ? "Assigned" : "Approved")}</span>" :
+	// status == "Skipped" && code == "AFFILIATIONS_ASSIGN"
+	// 	? "<span class='badge bg-light text-secondary border'>Skipped</span>":
 	// status == "Rejected" ? "<span class='badge bg-danger'>Rejected</span>" :
+	// status == "Returned" ? "<span class='badge bg-warning text-dark'>Returned to TP</span>" :
 	// currentStage == code ? "<span class='badge bg-warning'>Action Required</span>" :
 	// "<span class='badge bg-light text-dark'>Pending</span>";
+	bool isReferral = Model.RegistrationRoute == "Referral";
+	bool needsAllocation = string.IsNullOrEmpty(Model.AssignedRegionalUserId);   // Independent, before allocation
+
 	string Badge(string? status, string code) =>
-	status == "Approved" ? $"<span class='badge bg-success'>{(code == "AFFILIATIONS_ASSIGN" ? "Assigned" : "Approved")}</span>" :
-	status == "Rejected" ? "<span class='badge bg-danger'>Rejected</span>" :
-	status == "Returned" ? "<span class='badge bg-warning text-dark'>Returned to TP</span>" :
-	currentStage == code ? "<span class='badge bg-warning'>Action Required</span>" :
-	"<span class='badge bg-light text-dark'>Pending</span>";
+		status == "Approved"
+			? $"<span class='badge bg-success'>{(code == "AFFILIATIONS_ASSIGN" && !isReferral ? "Assigned" : "Approved")}</span>" :
+		status == "Rejected" ? "<span class='badge bg-danger'>Rejected</span>" :
+		status == "Returned" ? "<span class='badge bg-warning text-dark'>Returned to TP</span>" :
+		status == "Skipped" ? "<span class='badge bg-light text-dark'>Skipped</span>" :
+		currentStage == code ? "<span class='badge bg-warning'>Action Required</span>" :
+		"<span class='badge bg-light text-dark'>Pending</span>";
 
 	async Task StageCard(string title, string code, string? status, string? remarks,
 						string? by, DateTime? date, string approveText = "Approve")
@@ -456,16 +485,25 @@
 					  action="@Url.Action("Decide", "TPRegistration", new { area = "HRMS" })">
 					@Html.AntiForgeryToken()
 					<input type="hidden" name="id" value="@Model.Id" />
-
-					@if (code == "AFFILIATIONS_ASSIGN")
+					@if (code == "AFFILIATIONS_ASSIGN" && !needsAllocation && !string.IsNullOrEmpty(ViewBag.AssignedRegionalName as string))
+					{
+					<p class="small text-soft">Regional: <strong>@ViewBag.AssignedRegionalName</strong></p>
+					}
+					@if (code == "AFFILIATIONS_ASSIGN" && string.IsNullOrEmpty(Model.AssignedRegionalUserId))
 					{
 						<div class="form-group mb-3">
 							<label class="form-label">Assign to Regional <span class="text-danger">*</span></label>
 							<select name="assignedRegionalUserId" id="assignedRegional" class="form-control">
 								<option value="">Select Regional user</option>
-								@foreach (var u in (ViewBag.RegionalUsers as List<SelectListItem>) ?? new List<SelectListItem>())
+								@foreach (var g in ((ViewBag.RegionalUsers as List<SelectListItem>) ?? new List<SelectListItem>())
+												.GroupBy(i => i.Group?.Name ?? "Other"))
 								{
-									<option value="@u.Value">@u.Text</option>
+									<optgroup label="@g.Key">
+										@foreach (var u in g)
+										{
+											<option value="@u.Value">@u.Text</option>
+										}
+									</optgroup>
 								}
 							</select>
 						</div>
@@ -519,7 +557,7 @@
 			<h5 class="title mb-0">Approval Workflow</h5>
 			<span class="badge bg-primary">@Model.CurrentStage</span>
 		</div>
-
+		
 		@if (TempData["error"] != null)
 		{
 			<div class="alert alert-danger">@TempData["error"]</div>
@@ -528,16 +566,59 @@
 		{
 			<div class="alert alert-success">@TempData["success"]</div>
 		}
+		@{
+			var isIndependent = Model.RegistrationRoute == "Independent";
+
+			var affiliationsTitle = isIndependent
+			? "1. Affiliations (Assign to Regional)"
+			: "2.1 Affiliations (Review)";
+
+			var buttonText = isIndependent ? "Assign to Regional" : "Approve";
+		}
+
+		@if (isIndependent)
+		{
+			await StageCard(
+			affiliationsTitle,
+			"AFFILIATIONS_ASSIGN",
+			Model.Affiliations_Status,
+			Model.Affiliations_Remarks,
+			Model.Affiliations_ApprovedBy,
+			Model.Affiliations_Date,
+			buttonText
+			);
+		}
+		@if (Model.RegistrationRoute == "Independent"
+				&& !string.IsNullOrEmpty(ViewBag.AssignedRegionalName as string))
+		{
+			<p class="small text-soft mt-2 mb-3">
+				Assigned Regional:
+				<strong>@ViewBag.AssignedRegionalName</strong>
+			</p>
+		}
+		else if (Model.RegistrationRoute == "Referral"
+		&& !string.IsNullOrEmpty(ViewBag.AssignedRegionalName as string))
+		{
+			<p class="small text-soft mt-2 mb-3">
+				Referred Regional:
+				<strong>@ViewBag.AssignedRegionalName</strong>
+			</p>
+		}
 
 		@{
-			await StageCard("1. Affiliations (Assign to Regional)", "AFFILIATIONS_ASSIGN", Model.Affiliations_Status, Model.Affiliations_Remarks, Model.Affiliations_ApprovedBy, Model.Affiliations_Date, "Assign to Regional");
-		}
-		@if (!string.IsNullOrEmpty(ViewBag.AssignedRegionalName as string))
-		{
-			<p class="small text-soft mt-n2 mb-3">Assigned Regional: <strong>@ViewBag.AssignedRegionalName</strong></p>
-		}
-		@{
 			StageCard("2. Regional", "REGIONAL", Model.Regional_Head_Status, Model.Regional_Head_Remarks, Model.Regional_Head_ApprovedBy, Model.Regional_Head_Date);
+		}
+		@if (!isIndependent)
+		{
+			await StageCard(
+			affiliationsTitle,
+			"AFFILIATIONS_ASSIGN",
+			Model.Affiliations_Status,
+			Model.Affiliations_Remarks,
+			Model.Affiliations_ApprovedBy,
+			Model.Affiliations_Date,
+			buttonText
+			);
 		}
 		@{
 			StageCard("3. Finance Head (Mr. Surender Singh)", "FINANCE", Model.Finance_Status, Model.Finance_Remarks, Model.Finance_ApprovedBy, Model.Finance_Date);
@@ -695,7 +776,7 @@
 		</div>
 
 		@{
-			StageCard("9. Finance: Payment Confirmation (Ms. Richa)", "FINANCE_CERTIFICATE", Model.FinanceCertificate_Status, Model.FinanceCertificate_Remarks, Model.FinanceCertificate_ApprovedBy, Model.FinanceCertificate_Date, "Verify Payment & Generate Invoice");
+			StageCard("9. Finance: Payment Confirmation (Ms. Shivani)", "FINANCE_CERTIFICATE", Model.FinanceCertificate_Status, Model.FinanceCertificate_Remarks, Model.FinanceCertificate_ApprovedBy, Model.FinanceCertificate_Date, "Verify Payment & Generate Invoice");
 		}
 		@{
 			StageCard("10. Affiliations (Verify)", "AFFILIATIONS_VERIFY", Model.AffiliationsVerify_Status, Model.AffiliationsVerify_Remarks, Model.AffiliationsVerify_ApprovedBy, Model.AffiliationsVerify_Date, "Verify");

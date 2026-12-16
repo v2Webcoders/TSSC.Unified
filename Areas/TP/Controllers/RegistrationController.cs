@@ -78,7 +78,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 MembershipType = membershipType,
                 MembershipFeePlanId = planId                   // only used if an old link passes planId
             };
-
+            await LoadRouteDataAsync();
             LoadFinancialYears();
 
             return View(model);
@@ -138,9 +138,27 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 ModelState.AddModelError(nameof(model.MembershipFeePlanId), "Select a membership plan.");
             }
 
-
+            //Added for Registration Type Flow Version 3
+            string? ownerId = _configuration["Affiliation:DefaultOwnerUserId"]; ;
+            if (model.RegistrationRoute == "Referral")
+            {
+                var ok = !string.IsNullOrEmpty(model.ReferredRegionalUserId) &&
+                    await _context.Employee.AnyAsync(e => e.ApplicationUserId == model.ReferredRegionalUserId && e.Region != null);
+                if (!ok) ModelState.AddModelError(nameof(model.ReferredRegionalUserId), "Select a Regional Head.");
+            }
+            else if (model.RegistrationRoute == "Independent")
+            {
+               
+                if (string.IsNullOrEmpty(ownerId))
+                    ModelState.AddModelError("", "Independent registration is not available right now.");
+                model.ReferredRegionalUserId = null;   // ignore anything posted
+            }
+            else
+            {
+                ModelState.AddModelError(nameof(model.RegistrationRoute), "Select a valid registration type.");
+            }
             if (!ModelState.IsValid)
-                return InvalidResult(model);
+                return await InvalidResult(model);
 
             const long maxPdfSize = 2 * 1024 * 1024; // 2 MB
 
@@ -190,12 +208,12 @@ namespace TSSC.Unified.Areas.TP.Controllers
             }
 
             if (!ModelState.IsValid)
-                return InvalidResult(model);
+                return await InvalidResult(model);
 
             if (!await _roleManager.RoleExistsAsync("TrainingPartner"))
             {
                 ModelState.AddModelError("", "TrainingPartner role is not configured.");
-                return InvalidResult(model);
+                return await InvalidResult(model);
             }
 
             var existingUser = await _userManager.FindByEmailAsync(model.Email);
@@ -203,7 +221,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
             {
                 ModelState.AddModelError(nameof(model.Email),
                     "An account already exists with this email address.");
-                return InvalidResult(model);
+                return await InvalidResult(model);
             }
 
             TPRegistration? application = null;
@@ -273,11 +291,20 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
                     Status = "Submitted",
                     OverallApprovalStatus = "In_Progress",
-                    CurrentStage = firstStage,
+                    //CurrentStage = firstStage,
                     OwnerEmail = string.IsNullOrWhiteSpace(model.OwnerEmail) ? null : model.OwnerEmail.Trim(),
                     OwnerContactNumber = string.IsNullOrWhiteSpace(model.OwnerContactNumber) ? null : model.OwnerContactNumber.Trim(),
 
-                    CreatedOn = DateTime.UtcNow
+                    CreatedOn = DateTime.UtcNow,
+
+                    RegistrationRoute = model.RegistrationRoute,
+                    ReferredRegionalUserId = model.RegistrationRoute == "Referral" ? model.ReferredRegionalUserId : null,
+                    IndependentOwnerUserId = ownerId,
+                    AssignedRegionalUserId = model.RegistrationRoute == "Referral" ? model.ReferredRegionalUserId : null,
+                    AssignedRegionalOn = model.RegistrationRoute == "Referral" ? DateTime.UtcNow : null,
+                    //Affiliations_Status = model.RegistrationRoute == "Referral" ? "Skipped" : "Pending",
+                    Affiliations_Status = "Pending",
+                    CurrentStage = model.RegistrationRoute == "Referral" ? "REGIONAL" : firstStage,
                 };
 
                 _context.TPRegistrations.Add(application);
@@ -343,6 +370,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                             ["ApplicationId"] = application.Id.ToString(),
                             ["LoginUrl"] = $"{baseUrl}/Account/Login"
                         });
+                    await _tpNotifier.NotifyProgressAsync(application, null, "Submitted");
                 }
                 catch (Exception emailException)
                 {
@@ -388,18 +416,37 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     : "Registration could not be submitted. Please try again.";
 
                 ModelState.AddModelError("", message);
-                return InvalidResult(model);
+                return await InvalidResult(model);
             }
         }
 
         // ---------- helpers: add to the controller ----------
 
-        private IActionResult InvalidResult(TPRegistrationVM model)
+        //private IActionResult InvalidResult(TPRegistrationVM model)
+        //{
+        //    if (!IsAjax)
+        //    {
+        //        LoadFinancialYears();      // add this
+        //        return View(model);
+        //    }
+
+        //    var errors = ModelState
+        //        .Where(kv => kv.Value?.Errors.Count > 0)
+        //        .ToDictionary(
+        //            kv => kv.Key,
+        //            kv => kv.Value!.Errors.Select(e => e.ErrorMessage).ToArray());
+
+        //    return BadRequest(new { errors });
+        //}
+        private async Task<IActionResult> InvalidResult(TPRegistrationVM model)
         {
             if (!IsAjax)
             {
-                LoadFinancialYears();      // add this
-                return View(model);
+                await LoadPlans(CategoryFromType(model.MembershipType)!);
+                await LoadRouteDataAsync();
+                LoadFinancialYears();
+
+                return View("Create", model);
             }
 
             var errors = ModelState
@@ -410,7 +457,6 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
             return BadRequest(new { errors });
         }
-
         private static async Task<bool> HasValidSignatureAsync(IFormFile file, string extension)
         {
             var header = new byte[8];
@@ -532,7 +578,19 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
             if (registration == null)
                 return NotFound();   // same response for "not found" and "not yours"
+            // Show who it is assigned to (employee name, falling back to login name)
+            if (!string.IsNullOrEmpty(registration.AssignedRegionalUserId))
+            {
+                var assignee = await _context.Employee
+                    .AsNoTracking()
+                    .Where(e => e.ApplicationUserId == registration.AssignedRegionalUserId)
+                    .Select(e => new { e.FirstName, e.LastName, e.EmployeeCode })
+                    .FirstOrDefaultAsync();
 
+                ViewBag.AssignedRegionalName = assignee != null
+                    ? $"{assignee.FirstName} {assignee.LastName} ({assignee.EmployeeCode})".Trim()
+                    : (await _userManager.FindByIdAsync(registration.AssignedRegionalUserId))?.UserName;
+            }
             return View(registration);
         }
 
@@ -549,7 +607,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
             if (application == null)
                 return NotFound();
-
+            await LoadRouteDataAsync();
             // Editable only when the application was rejected at an approval stage
             bool canEdit = string.Equals(application.OverallApprovalStatus, "Rejected",
                 StringComparison.OrdinalIgnoreCase);
@@ -602,7 +660,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 PANNumber = application.PANNumber,
                 IsGSTAvailable = application.IsGSTAvailable,
                 GSTNumber = application.GSTNumber,
-
+                RegistrationRoute = application.RegistrationRoute,
+                ReferredRegionalUserId = application.ReferredRegionalUserId,
                 SectorExperience = application.SectorExperience,
                 YearsOfExperience = application.YearsOfExperience,
                 PreviousProjects = application.PreviousProjects,
@@ -1043,26 +1102,26 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 // RESUBMIT: stay on the same stage, reset it and the stages after it
                 // =================================================
 
-                var stageOrder = new[]
-                {
-    "AFFILIATIONS_ASSIGN", "REGIONAL", "FINANCE", "VERTICAL_HEAD",
-    "SENIOR_REVIEWER_1", "SENIOR_REVIEWER_2", "CEO",
-    "PAYMENT_PROCESS", "FINANCE_CERTIFICATE", "AFFILIATIONS_VERIFY"
-};
+//                var stageOrder = new[]
+//                {
+//    "AFFILIATIONS_ASSIGN", "REGIONAL", "FINANCE", "VERTICAL_HEAD",
+//    "SENIOR_REVIEWER_1", "SENIOR_REVIEWER_2", "CEO",
+//    "PAYMENT_PROCESS", "FINANCE_CERTIFICATE", "AFFILIATIONS_VERIFY"
+//};
 
-                var stage = application.CurrentStage?.Trim().ToUpperInvariant();
-                var startIndex = Array.IndexOf(stageOrder, stage);
+//                var stage = application.CurrentStage?.Trim().ToUpperInvariant();
+//                var startIndex = Array.IndexOf(stageOrder, stage);
 
-                if (startIndex < 0)
-                {
-                    ModelState.AddModelError("", $"Unknown current stage: {application.CurrentStage}");
-                    ViewBag.Documents = await _context.TPRegistrationDocuments
-                        .Where(x => x.TPRegistrationId == application.Id).ToListAsync();
-                    return View(model);
-                }
+//                if (startIndex < 0)
+//                {
+//                    ModelState.AddModelError("", $"Unknown current stage: {application.CurrentStage}");
+//                    ViewBag.Documents = await _context.TPRegistrationDocuments
+//                        .Where(x => x.TPRegistrationId == application.Id).ToListAsync();
+//                    return View(model);
+//                }
 
-                for (var i = startIndex; i < stageOrder.Length; i++)
-                    ResetStage(application, stageOrder[i]);
+//                for (var i = startIndex; i < stageOrder.Length; i++)
+//                    ResetStage(application, stageOrder[i]);
 
                 // The certificate is stamped by the Verify stage, so clear it too
                 application.CertificateIssuance_Status = "Pending";
@@ -1073,12 +1132,31 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 // CurrentStage is deliberately NOT changed.
                 // AssignedRegionalUserId is deliberately NOT cleared, so the same Regional user gets it back.
 
+                //application.Status = "Under Review";
+                //application.OverallApprovalStatus = "In_Progress";
+                //application.OverallApprovalStatusUpdatedOn = DateTime.UtcNow;
+                //application.UpdatedOn = DateTime.UtcNow;
+
+                var rejected = application.RejectedStage ?? application.CurrentStage;
+                var entry = application.RegistrationRoute == "Referral" ? "REGIONAL" : "AFFILIATIONS_ASSIGN";
+
+                var order = new[] { "AFFILIATIONS_ASSIGN","REGIONAL","FINANCE","VERTICAL_HEAD",
+    "SENIOR_REVIEWER_1","SENIOR_REVIEWER_2","CEO","PAYMENT_PROCESS",
+    "FINANCE_CERTIFICATE","AFFILIATIONS_VERIFY" };
+
+                // reset the entry stage (for re-review) and the rejected stage onwards
+                ResetStage(application, entry);
+                for (var i = Array.IndexOf(order, rejected); i >= 0 && i < order.Length; i++)
+                    ResetStage(application, order[i]);
+
+                //if (application.RegistrationRoute == "Referral")
+                //    application.Affiliations_Status = "Pending";   // keep the skipped step as is
+
+                application.CurrentStage = entry;
+                application.ResumeStage = rejected == entry ? null : rejected;
+                application.RejectedStage = null;
                 application.Status = "Under Review";
                 application.OverallApprovalStatus = "In_Progress";
-                application.OverallApprovalStatusUpdatedOn = DateTime.UtcNow;
-                application.UpdatedOn = DateTime.UtcNow;
-
-
                 // =================================================
                 // REPLACE DOCUMENTS
                 // =================================================
@@ -1120,6 +1198,14 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 // =================================================
                 // SAVE DATABASE
                 // =================================================
+
+                var openLog = await _context.TPRejectionLogs
+                .Where(x => x.TPRegistrationId == application.Id && x.ResubmittedOn == null)
+                .OrderByDescending(x => x.Id)
+                .FirstOrDefaultAsync();
+
+                if (openLog != null)
+                    openLog.ResubmittedOn = DateTime.UtcNow;
 
                 await _context.SaveChangesAsync();
 
@@ -2442,31 +2528,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
             return string.Equals(computed, F("hash").ToLowerInvariant(),
                                  StringComparison.Ordinal);
         }
-        //[Authorize]
-        //[HttpGet]
-        //public async Task<IActionResult> PaymentResult(int id)
-        //{
-        //    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        //    var app = await _context.TPRegistrations
-        //        .AsNoTracking()
-        //        .FirstOrDefaultAsync(x => x.Id == id && x.ApplicationUserId == userId);
-
-        //    if (app == null) return NotFound();
-
-        //    ViewBag.PaymentStatus = app.PayUStatus;
-        //    ViewBag.TransactionId = app.PayUTransactionId;
-        //    ViewBag.ReferenceId = app.PayUReferenceId;
-        //    ViewBag.RegistrationId = app.Id;
-        //    ViewBag.PaymentMessage = app.PayUStatus switch
-        //    {
-        //        "Success" => "Your payment has been received.",
-        //        "Failed" => "Your payment could not be completed.",
-        //        _ => "Your payment is being processed."
-        //    };
-
-        //    return View("PaymentResult");
-        //}
+        
         [Authorize]
         [HttpGet]
         public async Task<IActionResult> PaymentResult(int id)
@@ -2524,6 +2586,26 @@ namespace TSSC.Unified.Areas.TP.Controllers
             var fileName = $"Invoice-{reg.Invoice.InvoiceNumber.Replace('/', '-')}.pdf";
 
             return File(bytes, "application/pdf", fileName);
+        }
+
+        private async Task LoadRouteDataAsync()
+        {
+            var heads = await _context.Employee.AsNoTracking()
+                .Where(e => e.Region != null && e.ApplicationUserId != null)
+                .OrderBy(e => e.Region).ThenBy(e => e.FirstName)
+                .Select(e => new { e.ApplicationUserId, e.FirstName, e.LastName, e.Region })
+                .ToListAsync();
+
+            ViewBag.RegionalHeads = heads.Select(e => new SelectListItem(
+                $"{e.FirstName} {e.LastName}".Trim(), e.ApplicationUserId)
+            { Group = new SelectListGroup { Name = e.Region } }).ToList();
+
+            //var ownerId = _configuration["Affiliation:DefaultOwnerUserId"];
+            //ViewBag.IndependentOwnerName = await _context.Employee.AsNoTracking()
+            //    .Where(e => e.ApplicationUserId == ownerId)
+            //    .Select(e => e.FirstName + " " + e.LastName).FirstOrDefaultAsync();
+            ViewBag.IndependentOwnerName = "Affilaition Team";
+
         }
     }
 }

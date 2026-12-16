@@ -347,11 +347,21 @@ namespace TSSC.Unified.Models
         public string? PayUTransactionId { get; set; }
         public string? PayUReferenceId { get; set; }
         public string? PayUStatus { get; set; }
+        public string? RegistrationRoute { get; set; }
+
+        public string? ReferredRegionalUserId { get; set; }
+
+        public string? IndependentOwnerUserId { get; set; }
 
         // =====================================================
         // DOCUMENTS
         // =====================================================
+        public string? RejectedStage { get; set; }
+        public string? ResumeStage { get; set; }
 
+        // Rejection history
+        public ICollection<TPRejectionLog> RejectionLogs { get; set; }
+            = new List<TPRejectionLog>();
         public ICollection<TPRegistrationDocument> Documents { get; set; }
             = new List<TPRegistrationDocument>();
     }

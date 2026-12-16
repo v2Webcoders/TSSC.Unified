@@ -4440,6 +4440,75 @@ body {
 }
 
 
+/* 15-12-26 Added for TP Registration and EDIT*/
+
+.submit-spinner {
+    width: 20px;
+    height: 20px;
+    border: 3px solid #ddd;
+    border-top-color: #D9622F;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+}
+
+@@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+
+
+
+
+.plan-help {
+    font-size: 13px;
+    color: #6b7785;
+    margin: 0 0 8px;
+}
+
+.plan-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid #dfe5ec;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    background: #fff;
+}
+
+    .plan-row.on {
+        border-color: #0d6efd;
+        background: #f0f6ff;
+    }
+
+    .plan-row input[type=radio] {
+        width: auto;
+        margin: 0;
+        flex: 0 0 auto;
+    }
+
+    .plan-row .name {
+        flex: 1;
+        font-size: 14px;
+    }
+
+    .plan-row .amt {
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+.plan-group {
+    font-size: 12px;
+    color: #6b7785;
+    margin: 10px 0 6px;
+}
+
+
+
+
 
 
 
