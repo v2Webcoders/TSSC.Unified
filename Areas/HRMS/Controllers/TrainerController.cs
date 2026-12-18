@@ -4,13 +4,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using NuGet.DependencyResolver;
 using QUIZAPP;
 using QUIZAPP.Models;
 using QUIZAPP.Services;
+using System.Linq;
 using System.Net.NetworkInformation;
 using TSSC.Unified.Models;
 using TSSC.Unified.ViewModel;
-using System.Linq;
 namespace TSSC.Unified.Areas.HRMS.Controllers
 {
     [Area("HRMS")]
@@ -136,6 +137,11 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 .Where(x => x.TrainerRegistrationId == id)
                 .ToListAsync();
 
+            var jobRoleName = await _context.JobRoles
+    .Where(x => x.Id == registration.JobRoleId)
+    .Select(x => x.JobRoleTitle)
+    .FirstOrDefaultAsync();
+            ViewBag.JobRoleName = jobRoleName;
             return View(registration);
         }
         [HttpGet]
@@ -147,6 +153,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     x.JobRoleId == jobRoleId &&
                     x.Status == "Approved" &&
                     x.IsActive && x.PaymentStatus=="Success" &&
+                    x.FinanceApproved == true &&
 
                     _context.ScreeningSchedule
                         .Where(s =>
@@ -189,6 +196,22 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     Text = x.JobRoleTitle
                 })
                 .ToListAsync();
+
+            model.MasterTrainerList = await _context.TrainerRegistration
+     .AsNoTracking()
+     .Where(x =>
+         x.RegistrantType == "MasterTrainer" &&
+         x.CertificateUploaded == true &&
+         x.PaymentStatus == "Success" &&
+         x.FinanceApproved == true
+     )
+     .OrderBy(x => x.CandidateName)
+     .Select(x => new SelectListItem
+     {
+         Value = x.Id.ToString(),
+         Text = x.CandidateName + " (" + x.RegistrationNo + ")"
+     })
+     .ToListAsync();
 
             model.AssessmentAgencyList = await _context.AssessmentAgency
                 .AsNoTracking()
@@ -423,15 +446,20 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     .ToListAsync();
 
                 model.MasterTrainerList = await _context.TrainerRegistration
-                    .AsNoTracking()
-                    .Where(x => x.RegistrantType == "MasterTrainer")
-                    .OrderBy(x => x.CandidateName)
-                    .Select(x => new SelectListItem
-                    {
-                        Value = x.Id.ToString(),
-                        Text = x.CandidateName + " (" + x.RegistrationNo + ")"
-                    })
-                    .ToListAsync();
+     .AsNoTracking()
+     .Where(x =>
+         x.RegistrantType == "MasterTrainer" &&
+         x.CertificateUploaded == true &&
+         x.PaymentStatus == "Success" &&
+         x.FinanceApproved == true
+     )
+     .OrderBy(x => x.CandidateName)
+     .Select(x => new SelectListItem
+     {
+         Value = x.Id.ToString(),
+         Text = x.CandidateName + " (" + x.RegistrationNo + ")"
+     })
+     .ToListAsync();
 
                 model.AssessmentAgencyList = await _context.AssessmentAgency
                     .AsNoTracking()
@@ -781,19 +809,419 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
             return Json(result);
         }
-        
-        [HttpGet]
-        public async Task<IActionResult> CreateScreening(int trainerId)
-        {
-            //var trainer = await _context.TrainerRegistration
-            //    .AsNoTracking()
-            //    .FirstOrDefaultAsync(x => x.Id == trainerId);
-            var trainer = await _context.TrainerRegistration
-        .AsNoTracking()
-        .FirstOrDefaultAsync(x =>
-            x.Id == trainerId &&
-            x.EmployeeApprovalStatus == "Approved");
 
+        //    [HttpGet]
+        //    public async Task<IActionResult> CreateScreening(int trainerId)
+        //    {
+        //        //var trainer = await _context.TrainerRegistration
+        //        //    .AsNoTracking()
+        //        //    .FirstOrDefaultAsync(x => x.Id == trainerId);
+        //        var trainer = await _context.TrainerRegistration
+        //    .AsNoTracking()
+        //    .FirstOrDefaultAsync(x =>
+        //        x.Id == trainerId &&
+        //        x.EmployeeApprovalStatus == "Approved");
+
+
+        //        if (trainer == null)
+        //        {
+        //            return NotFound("Trainer not found.");
+        //        }
+
+        //        var model = new ScreeningScheduleVM
+        //        {
+        //            TrainerRegistrationId = trainerId
+        //        };
+
+        //        model.TrainerList = new List<SelectListItem>
+        //{
+        //    new SelectListItem
+        //    {
+        //        Value = trainerId.ToString(),
+        //        Text = $"{trainer.CandidateName} ({trainer.RegistrationNo})",
+        //        Selected = true
+        //    }
+        //};
+
+        //        return View(model);
+        //    }
+
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> CreateScreening(ScreeningScheduleVM model)
+        //{
+        //    async Task LoadTrainer()
+        //    {
+        //        model.TrainerList = new List<SelectListItem>();
+
+        //        if (!model.TrainerRegistrationId.HasValue)
+        //            return;
+
+        //        var trainerForView = await _context.TrainerRegistration
+        //            .AsNoTracking()
+        //            .FirstOrDefaultAsync(x =>
+        //                x.Id == model.TrainerRegistrationId.Value);
+
+        //        if (trainerForView != null)
+        //        {
+        //            model.TrainerList = new List<SelectListItem>
+        //    {
+        //        new SelectListItem
+        //        {
+        //            Value = trainerForView.Id.ToString(),
+        //            Text = $"{trainerForView.CandidateName} ({trainerForView.RegistrationNo})",
+        //            Selected = true
+        //        }
+        //    };
+        //        }
+        //    }
+        //    if (!ModelState.IsValid)
+        //    {
+        //        await LoadTrainer();
+        //        return View(model);
+        //    }
+        //    if (!model.TrainerRegistrationId.HasValue)
+        //    {
+        //        TempData["error"] = "Trainer is required.";
+
+        //        await LoadTrainer();
+        //        return View(model);
+        //    }
+
+        //    var trainer = await _context.TrainerRegistration
+        //        .FirstOrDefaultAsync(x =>
+        //            x.Id == model.TrainerRegistrationId.Value);
+
+        //    if (trainer == null)
+        //    {
+        //        TempData["error"] = "Trainer not found.";
+        //        return RedirectToAction(nameof(RegistrationList));
+        //    }
+
+
+        //    if (!model.ScreeningDate.HasValue)
+        //    {
+        //        ModelState.AddModelError(
+        //            "ScreeningDate",
+        //            "Screening Date is required.");
+
+        //        await LoadTrainer();
+        //        return View(model);
+        //    }
+
+        //    if (!model.StartTime.HasValue)
+        //    {
+        //        ModelState.AddModelError(
+        //            "StartTime",
+        //            "Start Time is required.");
+
+        //        await LoadTrainer();
+        //        return View(model);
+        //    }
+
+        //    if (model.EndTime.HasValue &&
+        //        model.EndTime.Value <= model.StartTime.Value)
+        //    {
+        //        ModelState.AddModelError(
+        //            "EndTime",
+        //            "End Time must be greater than Start Time.");
+
+        //        await LoadTrainer();
+        //        return View(model);
+        //    }
+        //    if (string.IsNullOrWhiteSpace(model.ScreeningMode))
+        //    {
+        //        ModelState.AddModelError(
+        //            "ScreeningMode",
+        //            "Please select Screening Mode.");
+
+        //        await LoadTrainer();
+        //        return View(model);
+        //    }
+
+
+        //    var screeningMode = model.ScreeningMode.Trim();
+
+        //    if (string.Equals(
+        //            screeningMode,
+        //            "Online",
+        //            StringComparison.OrdinalIgnoreCase) &&
+        //        string.IsNullOrWhiteSpace(model.MeetingLink))
+        //    {
+        //        ModelState.AddModelError(
+        //            "MeetingLink",
+        //            "Meeting Link is required for online screening.");
+
+        //        await LoadTrainer();
+        //        return View(model);
+        //    }
+
+        //    if (string.Equals(
+        //            screeningMode,
+        //            "Offline",
+        //            StringComparison.OrdinalIgnoreCase) &&
+        //        string.IsNullOrWhiteSpace(model.Location))
+        //    {
+        //        ModelState.AddModelError(
+        //            "Location",
+        //            "Location is required for offline screening.");
+
+        //        await LoadTrainer();
+        //        return View(model);
+        //    }
+
+        //    var duplicate = await _context.ScreeningSchedule
+        //        .AsNoTracking()
+        //        .AnyAsync(x =>
+        //            x.TrainerRegistrationId ==
+        //                trainer.Id &&
+
+        //            x.ScreeningDate ==
+        //                model.ScreeningDate.Value &&
+
+        //            x.StartTime ==
+        //                model.StartTime.Value &&
+
+        //            x.Status != "Cancelled");
+
+        //    if (duplicate)
+        //    {
+        //        TempData["error"] =
+        //            "Screening is already scheduled for this trainer on the selected date and time.";
+
+        //        return RedirectToAction(
+        //            nameof(CreateScreening),
+        //            new
+        //            {
+        //                trainerId = trainer.Id
+        //            });
+        //    }
+        //    var screening = new ScreeningSchedule
+        //    {
+        //        TrainerRegistrationId = trainer.Id,
+
+        //        ScreeningDate =
+        //            model.ScreeningDate.Value,
+
+        //        StartTime =
+        //            model.StartTime.Value,
+
+        //        EndTime =
+        //            model.EndTime,
+
+        //        ScreeningMode =
+        //            screeningMode,
+
+        //        Location =
+        //            string.Equals(
+        //                screeningMode,
+        //                "Offline",
+        //                StringComparison.OrdinalIgnoreCase)
+        //                ? model.Location?.Trim()
+        //                : null,
+
+        //        MeetingLink =
+        //            string.Equals(
+        //                screeningMode,
+        //                "Online",
+        //                StringComparison.OrdinalIgnoreCase)
+        //                ? model.MeetingLink?.Trim()
+        //                : null,
+
+        //        Remarks =
+        //            string.IsNullOrWhiteSpace(model.Remarks)
+        //                ? null
+        //                : model.Remarks.Trim(),
+
+        //        Status = "Scheduled",
+
+        //        CreatedDate = DateTime.Now,
+
+        //        EmailSent = false
+        //    };
+
+        //    _context.ScreeningSchedule.Add(screening);
+
+        //    await _context.SaveChangesAsync();
+
+        //    bool emailSent = false;
+
+        //    if (!string.IsNullOrWhiteSpace(trainer.Email))
+        //    {
+        //        try
+        //        {
+        //            string templatePath = Path.Combine(
+        //                _environment.WebRootPath,
+        //                "EmailTemplates",
+        //                "TrainerScreeningSchedule.html");
+
+        //            if (!System.IO.File.Exists(templatePath))
+        //            {
+        //                _logger.LogError(
+        //                    "Screening email template not found. Path: {TemplatePath}",
+        //                    templatePath);
+        //            }
+        //            else
+        //            {
+        //                string baseUrl =
+        //                    $"{Request.Scheme}://{Request.Host}";
+
+        //                var replacements =
+        //                    new Dictionary<string, string>
+        //                    {
+        //                        ["BaseUrl"] =
+        //                            baseUrl,
+
+        //                        ["TrainerName"] =
+        //                            trainer.CandidateName ?? string.Empty,
+
+        //                        ["RegistrationNo"] =
+        //                            trainer.RegistrationNo ?? string.Empty,
+
+        //                        ["ScreeningDate"] =
+        //                            model.ScreeningDate.Value
+        //                                .ToString("dd-MM-yyyy"),
+
+        //                        ["StartTime"] =
+        //                            model.StartTime.Value
+        //                                .ToString(@"hh\:mm"),
+
+        //                        ["EndTime"] =
+        //                            model.EndTime.HasValue
+        //                                ? model.EndTime.Value
+        //                                    .ToString(@"hh\:mm")
+        //                                : "N/A",
+
+        //                        ["ScreeningMode"] =
+        //                            screeningMode,
+
+        //                        ["Location"] =
+        //                            string.Equals(
+        //                                screeningMode,
+        //                                "Offline",
+        //                                StringComparison.OrdinalIgnoreCase)
+        //                                ? model.Location?.Trim()
+        //                                    ?? string.Empty
+        //                                : string.Empty,
+
+        //                        ["MeetingLink"] =
+        //                            string.Equals(
+        //                                screeningMode,
+        //                                "Online",
+        //                                StringComparison.OrdinalIgnoreCase)
+        //                                ? model.MeetingLink?.Trim()
+        //                                    ?? string.Empty
+        //                                : string.Empty,
+
+        //                        ["Remarks"] =
+        //                            string.IsNullOrWhiteSpace(
+        //                                model.Remarks)
+        //                                ? "N/A"
+        //                                : model.Remarks.Trim()
+        //                    };
+
+
+        //                string result =
+        //                    await _emailService.SendEmailAsync(
+        //                        trainer.Email.Trim(),
+        //                        "Trainer Screening Scheduled - TSSC",
+        //                        templatePath,
+        //                        replacements);
+        //                //added in 01dec2026
+        //                // Send the same screening email to Sanjay
+        //                string sanjayResult =
+        //                    await _emailService.SendEmailAsync(
+        //                        "sanjaymehrotra@tsscindia.com",
+        //                        "Trainer Screening Scheduled - TSSC",
+        //                        templatePath,
+        //                        replacements);
+
+        //                if (!string.Equals(
+        //                        sanjayResult?.Trim(),
+        //                        "True",
+        //                        StringComparison.OrdinalIgnoreCase))
+        //                {
+        //                    _logger.LogError(
+        //                        "Screening email failed for Sanjay Mehrotra. Result: {Result}",
+        //                        sanjayResult);
+        //                }
+        //                //added in 01dec2026
+
+        //                if (string.Equals(
+        //                        result?.Trim(),
+        //                        "True",
+        //                        StringComparison.OrdinalIgnoreCase))
+        //                {
+        //                    screening.EmailSent = true;
+
+        //                    await _context.SaveChangesAsync();
+
+        //                    emailSent = true;
+
+        //                    _logger.LogInformation(
+        //                        "Screening email sent successfully. " +
+        //                        "ScreeningId: {ScreeningId}, TrainerId: {TrainerId}, Email: {Email}",
+        //                        screening.Id,
+        //                        trainer.Id,
+        //                        trainer.Email);
+        //                }
+        //                else
+        //                {
+        //                    _logger.LogError(
+        //                        "Screening email failed. " +
+        //                        "ScreeningId: {ScreeningId}, TrainerId: {TrainerId}, " +
+        //                        "Email: {Email}, ServiceResult: {Result}",
+        //                        screening.Id,
+        //                        trainer.Id,
+        //                        trainer.Email,
+        //                        result);
+        //                }
+        //            }
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            _logger.LogError(
+        //                ex,
+        //                "Exception while sending screening email. " +
+        //                "ScreeningId: {ScreeningId}, TrainerId: {TrainerId}, Email: {Email}",
+        //                screening.Id,
+        //                trainer.Id,
+        //                trainer.Email);
+        //        }
+        //    }
+        //    else
+        //    {
+        //        _logger.LogWarning(
+        //            "Trainer email is empty. TrainerId: {TrainerId}",
+        //            trainer.Id);
+        //    }
+        //    if (emailSent)
+        //    {
+        //        TempData["msg"] =
+        //            "Screening scheduled successfully and email sent to the trainer.";
+        //    }
+        //    else
+        //    {
+        //        TempData["msg"] =
+        //            "Screening scheduled successfully, but email could not be sent.";
+        //    }
+
+
+        //    return RedirectToAction(
+        //        nameof(RegistrationList));
+        //}
+
+        [HttpGet]
+        public async Task<IActionResult> CreateScreening(
+    int trainerId,
+    int? screeningId,
+    bool isReschedule = false)
+        {
+            var trainer = await _context.TrainerRegistration
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x =>
+                    x.Id == trainerId &&
+                    x.EmployeeApprovalStatus == "Approved");
 
             if (trainer == null)
             {
@@ -802,8 +1230,34 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
             var model = new ScreeningScheduleVM
             {
-                TrainerRegistrationId = trainerId
+                TrainerRegistrationId = trainerId,
+                IsReschedule = isReschedule
             };
+
+            // Reschedule: fetch existing meeting details
+            if (isReschedule)
+            {
+                var existingScreening = await _context.ScreeningSchedule
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x =>
+                        x.Id == screeningId &&
+                        x.TrainerRegistrationId == trainerId &&
+                        x.Status == "Scheduled");
+
+                if (existingScreening == null)
+                {
+                    return NotFound("Scheduled screening not found.");
+                }
+
+                model.ScreeningId = existingScreening.Id;
+                model.ScreeningDate = existingScreening.ScreeningDate;
+                model.StartTime = existingScreening.StartTime;
+                model.EndTime = existingScreening.EndTime;
+                model.ScreeningMode = existingScreening.ScreeningMode;
+                model.Location = existingScreening.Location;
+                model.MeetingLink = existingScreening.MeetingLink;
+                model.Remarks = existingScreening.Remarks;
+            }
 
             model.TrainerList = new List<SelectListItem>
     {
@@ -817,7 +1271,6 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
             return View(model);
         }
-       
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CreateScreening(ScreeningScheduleVM model)
@@ -847,11 +1300,13 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             };
                 }
             }
+
             if (!ModelState.IsValid)
             {
                 await LoadTrainer();
                 return View(model);
             }
+
             if (!model.TrainerRegistrationId.HasValue)
             {
                 TempData["error"] = "Trainer is required.";
@@ -869,6 +1324,31 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 TempData["error"] = "Trainer not found.";
                 return RedirectToAction(nameof(RegistrationList));
             }
+
+            // Fetch existing screening for reschedule
+            ScreeningSchedule? screening = null;
+
+            if (model.IsReschedule)
+            {
+                if (!model.ScreeningId.HasValue)
+                {
+                    TempData["error"] = "Screening ID is required.";
+                    return RedirectToAction(nameof(RegistrationList));
+                }
+
+                screening = await _context.ScreeningSchedule
+                    .FirstOrDefaultAsync(x =>
+                        x.Id == model.ScreeningId.Value &&
+                        x.TrainerRegistrationId == trainer.Id &&
+                        x.Status == "Scheduled");
+
+                if (screening == null)
+                {
+                    TempData["error"] = "Scheduled screening not found.";
+                    return RedirectToAction(nameof(RegistrationList));
+                }
+            }
+
             if (!model.ScreeningDate.HasValue)
             {
                 ModelState.AddModelError(
@@ -899,6 +1379,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 await LoadTrainer();
                 return View(model);
             }
+
             if (string.IsNullOrWhiteSpace(model.ScreeningMode))
             {
                 ModelState.AddModelError(
@@ -908,7 +1389,6 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 await LoadTrainer();
                 return View(model);
             }
-
 
             var screeningMode = model.ScreeningMode.Trim();
 
@@ -940,77 +1420,99 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 return View(model);
             }
 
+            // Duplicate check - exclude current screening during reschedule
             var duplicate = await _context.ScreeningSchedule
                 .AsNoTracking()
                 .AnyAsync(x =>
-                    x.TrainerRegistrationId ==
-                        trainer.Id &&
-
-                    x.ScreeningDate ==
-                        model.ScreeningDate.Value &&
-
-                    x.StartTime ==
-                        model.StartTime.Value &&
-
-                    x.Status != "Cancelled");
+                    x.TrainerRegistrationId == trainer.Id &&
+                    x.ScreeningDate == model.ScreeningDate.Value &&
+                    x.StartTime == model.StartTime.Value &&
+                    x.Status != "Cancelled" &&
+                    (!model.IsReschedule ||
+                     x.Id != model.ScreeningId.Value));
 
             if (duplicate)
             {
-                TempData["error"] =
-                    "Screening is already scheduled for this trainer on the selected date and time.";
+                ModelState.AddModelError(
+                    "ScreeningDate",
+                    "Screening is already scheduled for this trainer on the selected date and time.");
 
-                return RedirectToAction(
-                    nameof(CreateScreening),
-                    new
-                    {
-                        trainerId = trainer.Id
-                    });
+                await LoadTrainer();
+                return View(model);
             }
-            var screening = new ScreeningSchedule
+
+            // Update existing record or create new record
+            if (model.IsReschedule)
             {
-                TrainerRegistrationId = trainer.Id,
+                screening!.ScreeningDate = model.ScreeningDate.Value;
+                screening.StartTime = model.StartTime.Value;
+                screening.EndTime = model.EndTime;
+                screening.ScreeningMode = screeningMode;
 
-                ScreeningDate =
-                    model.ScreeningDate.Value,
-
-                StartTime =
-                    model.StartTime.Value,
-
-                EndTime =
-                    model.EndTime,
-
-                ScreeningMode =
-                    screeningMode,
-
-                Location =
+                screening.Location =
                     string.Equals(
                         screeningMode,
                         "Offline",
                         StringComparison.OrdinalIgnoreCase)
                         ? model.Location?.Trim()
-                        : null,
+                        : null;
 
-                MeetingLink =
+                screening.MeetingLink =
                     string.Equals(
                         screeningMode,
                         "Online",
                         StringComparison.OrdinalIgnoreCase)
                         ? model.MeetingLink?.Trim()
-                        : null,
+                        : null;
 
-                Remarks =
+                screening.Remarks =
                     string.IsNullOrWhiteSpace(model.Remarks)
                         ? null
-                        : model.Remarks.Trim(),
+                        : model.Remarks.Trim();
 
-                Status = "Scheduled",
+                screening.MeetingReschedule = true;
+                screening.EmailSent = false;
+            }
+            else
+            {
+                screening = new ScreeningSchedule
+                {
+                    TrainerRegistrationId = trainer.Id,
 
-                CreatedDate = DateTime.Now,
+                    ScreeningDate = model.ScreeningDate.Value,
+                    StartTime = model.StartTime.Value,
+                    EndTime = model.EndTime,
+                    ScreeningMode = screeningMode,
 
-                EmailSent = false
-            };
+                    Location =
+                        string.Equals(
+                            screeningMode,
+                            "Offline",
+                            StringComparison.OrdinalIgnoreCase)
+                            ? model.Location?.Trim()
+                            : null,
 
-            _context.ScreeningSchedule.Add(screening);
+                    MeetingLink =
+                        string.Equals(
+                            screeningMode,
+                            "Online",
+                            StringComparison.OrdinalIgnoreCase)
+                            ? model.MeetingLink?.Trim()
+                            : null,
+
+                    Remarks =
+                        string.IsNullOrWhiteSpace(model.Remarks)
+                            ? null
+                            : model.Remarks.Trim(),
+
+                    Status = "Scheduled",
+                    CreatedDate = DateTime.Now,
+                    EmailSent = false,
+                    MeetingReschedule = false
+                };
+
+                _context.ScreeningSchedule.Add(screening);
+            }
 
             await _context.SaveChangesAsync();
 
@@ -1036,73 +1538,67 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                         string baseUrl =
                             $"{Request.Scheme}://{Request.Host}";
 
-                        var replacements =
-                            new Dictionary<string, string>
-                            {
-                                ["BaseUrl"] =
-                                    baseUrl,
+                        var replacements = new Dictionary<string, string>
+                        {
+                            ["BaseUrl"] = baseUrl,
 
-                                ["TrainerName"] =
-                                    trainer.CandidateName ?? string.Empty,
+                            ["TrainerName"] =
+                                trainer.CandidateName ?? string.Empty,
 
-                                ["RegistrationNo"] =
-                                    trainer.RegistrationNo ?? string.Empty,
+                            ["RegistrationNo"] =
+                                trainer.RegistrationNo ?? string.Empty,
 
-                                ["ScreeningDate"] =
-                                    model.ScreeningDate.Value
-                                        .ToString("dd-MM-yyyy"),
+                            ["ScreeningDate"] =
+                                model.ScreeningDate.Value.ToString("dd-MM-yyyy"),
 
-                                ["StartTime"] =
-                                    model.StartTime.Value
-                                        .ToString(@"hh\:mm"),
+                            ["StartTime"] =
+                                model.StartTime.Value.ToString(@"hh\:mm"),
 
-                                ["EndTime"] =
-                                    model.EndTime.HasValue
-                                        ? model.EndTime.Value
-                                            .ToString(@"hh\:mm")
-                                        : "N/A",
+                            ["EndTime"] =
+                                model.EndTime.HasValue
+                                    ? model.EndTime.Value.ToString(@"hh\:mm")
+                                    : "N/A",
 
-                                ["ScreeningMode"] =
+                            ["ScreeningMode"] = screeningMode,
+
+                            ["Location"] =
+                                string.Equals(
                                     screeningMode,
+                                    "Offline",
+                                    StringComparison.OrdinalIgnoreCase)
+                                    ? model.Location?.Trim() ?? string.Empty
+                                    : string.Empty,
 
-                                ["Location"] =
-                                    string.Equals(
-                                        screeningMode,
-                                        "Offline",
-                                        StringComparison.OrdinalIgnoreCase)
-                                        ? model.Location?.Trim()
-                                            ?? string.Empty
-                                        : string.Empty,
+                            ["MeetingLink"] =
+                                string.Equals(
+                                    screeningMode,
+                                    "Online",
+                                    StringComparison.OrdinalIgnoreCase)
+                                    ? model.MeetingLink?.Trim() ?? string.Empty
+                                    : string.Empty,
 
-                                ["MeetingLink"] =
-                                    string.Equals(
-                                        screeningMode,
-                                        "Online",
-                                        StringComparison.OrdinalIgnoreCase)
-                                        ? model.MeetingLink?.Trim()
-                                            ?? string.Empty
-                                        : string.Empty,
+                            ["Remarks"] =
+                                string.IsNullOrWhiteSpace(model.Remarks)
+                                    ? "N/A"
+                                    : model.Remarks.Trim()
+                        };
 
-                                ["Remarks"] =
-                                    string.IsNullOrWhiteSpace(
-                                        model.Remarks)
-                                        ? "N/A"
-                                        : model.Remarks.Trim()
-                            };
-
+                        string emailSubject = model.IsReschedule
+                            ? "Trainer Screening Rescheduled - TSSC"
+                            : "Trainer Screening Scheduled - TSSC";
 
                         string result =
                             await _emailService.SendEmailAsync(
                                 trainer.Email.Trim(),
-                                "Trainer Screening Scheduled - TSSC",
+                                emailSubject,
                                 templatePath,
                                 replacements);
-                        //added in 01dec2026
+
                         // Send the same screening email to Sanjay
                         string sanjayResult =
                             await _emailService.SendEmailAsync(
                                 "sanjaymehrotra@tsscindia.com",
-                                "Trainer Screening Scheduled - TSSC",
+                                emailSubject,
                                 templatePath,
                                 replacements);
 
@@ -1115,7 +1611,6 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                                 "Screening email failed for Sanjay Mehrotra. Result: {Result}",
                                 sanjayResult);
                         }
-                        //added in 01dec2026
 
                         if (string.Equals(
                                 result?.Trim(),
@@ -1165,21 +1660,23 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     "Trainer email is empty. TrainerId: {TrainerId}",
                     trainer.Id);
             }
+
             if (emailSent)
             {
-                TempData["msg"] =
-                    "Screening scheduled successfully and email sent to the trainer.";
+                TempData["msg"] = model.IsReschedule
+                    ? "Screening rescheduled successfully and email sent to the trainer."
+                    : "Screening scheduled successfully and email sent to the trainer.";
             }
             else
             {
-                TempData["msg"] =
-                    "Screening scheduled successfully, but email could not be sent.";
+                TempData["msg"] = model.IsReschedule
+                    ? "Screening rescheduled successfully, but email could not be sent."
+                    : "Screening scheduled successfully, but email could not be sent.";
             }
 
-
-            return RedirectToAction(
-                nameof(RegistrationList));
+            return RedirectToAction(nameof(RegistrationList));
         }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateScreeningResult( int id,string status,string remarks)
@@ -2106,16 +2603,41 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
             return RedirectToAction(nameof(SendToAgency));
         }
+        //[HttpGet]
+        //public async Task<IActionResult> UploadCertificate()
+        //{
+        //    var batches = await _context.BatchMaster
+        //        .AsNoTracking()
+        //        .Include(x => x.JobRole)
+        //        .Include(x => x.BatchMasterTrainers)
+        //            .ThenInclude(x => x.TrainerRegistration)
+        //        .Where(x =>
+        //            x.BatchMasterTrainers.Any())
+        //        .OrderByDescending(x => x.Id)
+        //        .ToListAsync();
+
+        //    return View(batches);
+        //}
         [HttpGet]
         public async Task<IActionResult> UploadCertificate()
         {
             var batches = await _context.BatchMaster
                 .AsNoTracking()
                 .Include(x => x.JobRole)
+
+                // Domain and Platform Agency
+                .Include(x => x.DomainAssessmentAgency)
+                .Include(x => x.PlatformAssessmentAgency)
+
+                // Domain and Platform Master Trainer
+                .Include(x => x.DomainMasterTrainer)
+                .Include(x => x.PlatformMasterTrainer)
+
+                // Batch Trainers
                 .Include(x => x.BatchMasterTrainers)
                     .ThenInclude(x => x.TrainerRegistration)
-                .Where(x =>
-                    x.BatchMasterTrainers.Any())
+
+                .Where(x => x.BatchMasterTrainers.Any())
                 .OrderByDescending(x => x.Id)
                 .ToListAsync();
 
@@ -2155,7 +2677,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
         }
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UploadTrainerCertificate(int trainerId, IFormFile certificateFile)
+        public async Task<IActionResult> UploadTrainerCertificate(int trainerId, IFormFile certificateFile,string certificateNo)
         {
             var trainer = await _context.TrainerRegistration
                 .FirstOrDefaultAsync(x =>
@@ -2271,7 +2793,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     await certificateFile.CopyToAsync(stream);
                 }
                 trainer.CertificateUploaded = true;
-
+                trainer.CertificateNo = certificateNo;
                 trainer.CertificateUploadedDate =
                     DateTime.Now;
 

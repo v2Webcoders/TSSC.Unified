@@ -2,6 +2,7 @@
 @using Microsoft.AspNetCore.Identity
 @using QUIZAPP
 @using QUIZAPP.Models
+@using Microsoft.EntityFrameworkCore
 @inject AppdbContext Context
 @inject UserManager<AppUser> UserManager
 @inject SignInManager<AppUser> SignInManager
@@ -27,6 +28,14 @@
 	var name = trainerRegistration?.CandidateName
 			   ?? currentUser?.UserName
 			   ?? "Trainer";
+
+	var employeeEmail = User.Identity?.Name;
+
+	var employeeApprovalStatus = await Context.TrainerRegistration
+		.Where(x => x.Email == employeeEmail)
+		.Select(x => x.EmployeeApprovalStatus)
+		.FirstOrDefaultAsync();
+}
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -136,24 +145,26 @@
 										</a>
 
 									</li>
-									<li class="nk-menu-item">
+									@if (employeeApprovalStatus == "Rejected"){
+										<li class="nk-menu-item">
 
-										<a asp-area="Trainer"
-										   asp-controller="Trainer"
-										   asp-action="EditForm"
-										   class="nk-menu-link">
+											<a asp-area="Trainer"
+											asp-controller="Trainer"
+											asp-action="EditForm"
+											class="nk-menu-link">
 
-											<span class="nk-menu-icon">
-												<em class="icon ni ni-list-round"></em>
-											</span>
+												<span class="nk-menu-icon">
+													<em class="icon ni ni-list-round"></em>
+												</span>
 
-											<span class="nk-menu-text">
-												Edit Registration
-											</span>
+												<span class="nk-menu-text">
+													Edit Registration
+												</span>
 
-										</a>
+											</a>
 
-									</li>
+										</li>
+									}
 								</ul>
 
 							</div>

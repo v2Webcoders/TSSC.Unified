@@ -31,9 +31,11 @@
     int PendingApprovals,
     int ReimbursementRequests,
     int ManagerRegularizations,
-    int ManagerODRequests, int tpPendingApprovals)
+    int ManagerODRequests, int tpPendingApprovals, int NewRegistrations, int ManagerResultRequests, int ManagerBatchApprovals,
+    int DomainPendingResults,
+int PlatformPendingResults)
     {
-        public static readonly MenuCounts Empty = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        public static readonly MenuCounts Empty = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0,0,0,0,0,0);
 
         // HR > Attendance Management (parent dot)
         public int AttendanceTotal => AllRegularizations + AllODRequests;
@@ -97,6 +99,57 @@
         // ---------- Tasks ----------
         int taskCount = await GetTaskCountAsync(u);
 
+        int newRegistrationCount = await _db.TrainerRegistration
+    .AsNoTracking()
+    .CountAsync(x =>
+        x.RegistrationType == "New" &&
+        x.EmployeeApprovalStatus == "Pending" &&
+        x.IsActive);
+
+        int managerResultRequests = await _db.ScreeningSchedule
+      .AsNoTracking()
+      .CountAsync(s =>
+          s.ResultRequested == true &&
+          s.Status == "Scheduled" && s.Status != "Success" && s.Status != "Rejected"
+      );
+        
+        
+        int managerBatchApprovals = await _db.BatchMaster
+            .AsNoTracking()
+            .CountAsync(x =>
+                x.VerticalHeadApprovedBy == null
+            );
+
+        // Get logged-in Assessment Agency
+       
+
+        var agency = await _db.AssessmentAgency
+     .AsNoTracking()
+     .FirstOrDefaultAsync(x =>
+         x.UserId == u.EmployeeId.ToString() &&
+         x.IsActive);
+
+        int domainPendingResults = 0;
+        int platformPendingResults = 0;
+
+        if (agency != null)
+        {
+            domainPendingResults = await _db.BatchMaster
+                .AsNoTracking()
+                .CountAsync(x =>
+                    x.AgencyApprovalStatus == "Approved" &&
+                    x.AgencySent &&
+                    x.DomainAssessmentAgencyId == agency.Id &&
+                    x.DomainResultUploaded == false);
+
+            platformPendingResults = await _db.BatchMaster
+                .AsNoTracking()
+                .CountAsync(x =>
+                    x.AgencyApprovalStatus == "Approved" &&
+                    x.AgencySent &&
+                    x.PlatformAssessmentAgencyId == agency.Id &&
+                    x.PlatformResultUploaded == false);
+        }
         // ---------- Internal Approvals: Pending Approvals ----------
         int approvals = await _db.Reimbursements.AsNoTracking()
             .Where(x => x.IsActive)
@@ -117,7 +170,8 @@
             teamLeaveCount,    // 4 Team > Manage Leave Requests
             taskCount, approvals, reimb,
             teamRegCount,      // 8 Team > Regularization Requests (manager)
-            teamOdCount, tpPendingApprovals);      // 9 Team > OD Requests (manager)
+            teamOdCount, tpPendingApprovals, newRegistrationCount, managerResultRequests, managerBatchApprovals,
+            domainPendingResults, platformPendingResults);      // 9 Team > OD Requests (manager)
     })!;
         
         private async Task<int> GetTaskCountAsync(MenuUser u)

@@ -48,6 +48,7 @@ namespace TSSC.Unified.Models
 
         //[ForeignKey(nameof(BatchId))]
         //public virtual BatchMaster? Batch { get; set; }
+        public bool MeetingReschedule { get; set; } = false;
 
         [ForeignKey(nameof(TrainerRegistrationId))]
         public virtual TrainerRegistration? TrainerRegistration { get; set; }

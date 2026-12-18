@@ -66,10 +66,48 @@
                 <h5 class="title mb-4">
                     Registration Details
                 </h5>
-
+                <!-- Trainer Photograph -->
+              
                 <div class="row gy-3">
+                    <div class="col-md-4">
 
+                        <label class="form-label">
+                            Photograph
+                        </label>
 
+                        <div class="mt-2">
+                            @if (!string.IsNullOrWhiteSpace(Model.PersonImage))
+                            {
+                                <a href="@Url.Content("~/" + Model.PersonImage.TrimStart('/'))"
+                                   target="_blank">
+                                    <img src="@Url.Content("~/" + Model.PersonImage.TrimStart('/'))"
+                                         alt="Trainer Photograph"
+                                         class="img-thumbnail"
+                                         style="width:120px; height:120px; object-fit:cover;" />
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="text-soft">No Photograph Uploaded</span>
+                            }
+                        </div>
+
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.TRID))
+                    {
+                        <div class="col-md-4">
+                            <label class="form-label">TRID</label>
+                            <input type="text" class="form-control" value="@Model.TRID" readonly />
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.ARID))
+                    {
+                        <div class="col-md-4">
+                            <label class="form-label">ARID</label>
+                            <input type="text" class="form-control" value="@Model.ARID" readonly />
+                        </div>
+                    }
                     <!-- Registration No -->
                     <div class="col-md-4">
 
@@ -99,31 +137,7 @@
 
                     </div>
 
-                    <!-- Trainer Photograph -->
-                    <div class="col-md-4">
-
-                        <label class="form-label">
-                            Photograph
-                        </label>
-
-                        <div class="mt-2">
-                            @if (!string.IsNullOrWhiteSpace(Model.PersonImage))
-                            {
-                                <a href="@Url.Content("~/" + Model.PersonImage.TrimStart('/'))"
-                                   target="_blank">
-                                    <img src="@Url.Content("~/" + Model.PersonImage.TrimStart('/'))"
-                                         alt="Trainer Photograph"
-                                         class="img-thumbnail"
-                                         style="width:120px; height:120px; object-fit:cover;" />
-                                </a>
-                            }
-                            else
-                            {
-                                <span class="text-soft">No Photograph Uploaded</span>
-                            }
-                        </div>
-
-                    </div>
+                   
                     <!-- Date of Birth -->
                     <div class="col-md-4">
 
@@ -155,7 +169,7 @@
 
 
                     <!-- Job Role -->
-                    <div class="col-md-4">
+                   @*  <div class="col-md-4">
 
                         <label class="form-label">
                             Job Role
@@ -166,8 +180,15 @@
                                value="@Model.JobRoleId"
                                readonly />
 
-                    </div>
+                    </div> *@
+                    <div class="col-md-4">
+                        <label class="form-label">Job Role</label>
 
+                        <input type="text"
+                               class="form-control"
+                               value="@ViewBag.JobRoleName"
+                               readonly />
+                    </div>
 
                     <!-- TP -->
                     <div class="col-md-4">
@@ -227,6 +248,26 @@
                                readonly />
 
                     </div>
+                   
+                    @if (!string.IsNullOrWhiteSpace(Model.OldCertificateNo))
+                    {
+                        <div class="col-md-4">
+                            <label class="form-label">Old Certificate No.</label>
+                            <input type="text" class="form-control"
+                                   value="@Model.OldCertificateNo" readonly />
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.OldCertificateFilePath))
+                    {
+                        <div class="col-md-4">
+                            <label class="form-label">Old Certificate</label>
+                            <a href="@Url.Content(Model.OldCertificateFilePath)"
+                               target="_blank" class="btn btn-outline-primary">
+                                View / Download Certificate
+                            </a>
+                        </div>
+                    }
 
                 </div>
 
