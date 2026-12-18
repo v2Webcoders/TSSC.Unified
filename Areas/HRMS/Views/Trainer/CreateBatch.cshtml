@@ -217,7 +217,14 @@
 
                         <div class="card card-bordered">
                             <div class="card-inner">
-
+                                <div class="row mb-3">
+                                    <div class="col-md-4">
+                                        <input type="text"
+                                               id="trainerSearch"
+                                               class="form-control"
+                                               placeholder="Search trainer..." />
+                                    </div>
+                                </div>
                                 <div class="table-responsive">
 
                                     <table class="table table-bordered table-hover">
@@ -421,6 +428,25 @@
                 );
 
             }
+
+        });
+    </script>
+    <script>
+                $(document).ready(function () {
+
+            $("#trainerSearch").on("keyup", function () {
+
+                var searchValue = $(this).val().toLowerCase();
+
+                $("#trainerTableBody tr").each(function () {
+
+                    var rowText = $(this).text().toLowerCase();
+
+                    $(this).toggle(rowText.indexOf(searchValue) > -1);
+
+                });
+
+            });
 
         });
     </script>

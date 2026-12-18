@@ -320,7 +320,7 @@
 
                     <!-- Job Role -->
 
-                    <div class="field">
+                  @*   <div class="field">
 
                         <label asp-for="JobRoleId">
                             Apply for Job Role
@@ -341,6 +341,41 @@
                         </span>
 
                     </div>
+
+ *@
+                    <!-- JOB ROLE -->
+                    <!-- OLD JOB ROLE - READ ONLY -->
+
+                    <div class="field" id="oldJobRoleField" style="display:none;">
+                        <label>Existing Job Role</label>
+                        <input type="text"
+                               id="OldJobRoleName"
+                               class="form-control"
+                               readonly />
+                    </div>
+
+                    <!-- NEW JOB ROLE - FOR QP ADDITION / NEW REGISTRATION -->
+                    <div class="field" id="jobRoleSelectField">
+                        <label asp-for="JobRoleId">
+                            Apply for Job Role
+                            <span class="req">*</span>
+                        </label>
+
+                        <select asp-for="JobRoleId"
+                                asp-items="Model.JobRoleList"
+                                id="JobRoleId">
+                            <option value="">Select Job Role</option>
+                        </select>
+
+                        <span asp-validation-for="JobRoleId"
+                              class="text-danger"></span>
+                    </div>
+
+                    <!-- HIDDEN JOB ROLE ID - FOR RECERTIFICATION -->
+                    <input type="hidden"
+                           id="JobRoleIdAuto"
+                           name="JobRoleId"
+                           disabled />
 
 
                     <!-- TP -->
@@ -4041,4 +4076,133 @@
     </script>
 
     @*    new added in 01dec2026 *@
+  @*   for jobrole *@
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const registrationType = document.getElementById("RegistrationType");
+            const purposeSelect = document.getElementById("RegistrationPurpose");
+            const certificateInput = document.getElementById("OldCertificateNo");
+
+            const oldJobRoleField = document.getElementById("oldJobRoleField");
+            const oldJobRoleName = document.getElementById("OldJobRoleName");
+
+            const jobRoleSelectField = document.getElementById("jobRoleSelectField");
+            const jobRoleSelect = document.getElementById("JobRoleId");
+            const jobRoleHidden = document.getElementById("JobRoleIdAuto");
+
+            const jobRoleMessage = document.getElementById("jobRoleMessage");
+
+            if (!registrationType || !purposeSelect || !certificateInput) return;
+
+            const lookupUrl = '@Url.Action("GetJobRoleByCertificateNo", "Trainer", new { area = "Trainer" })';
+
+            function isExisting() {
+                return registrationType.value === "Existing";
+            }
+
+            function isQPAddition() {
+                return isExisting() && purposeSelect.value === "JobRoleUpgrade";
+            }
+
+            function isReCertification() {
+                return isExisting() && purposeSelect.value === "CertificateRenewal";
+            }
+
+            function clearOldJobRole() {
+                oldJobRoleName.value = "";
+                jobRoleHidden.value = "";
+                if (jobRoleMessage) jobRoleMessage.textContent = "";
+            }
+
+            function updateJobRoleFields() {
+
+                const qpAddition = isQPAddition();
+                const recertification = isReCertification();
+
+                // Old Job Role dono Existing purposes mein show hoga
+                oldJobRoleField.style.display =
+                    (qpAddition || recertification) ? "" : "none";
+
+                // QP Addition mein new Job Role dropdown bhi show hoga
+                jobRoleSelectField.style.display =
+                    recertification ? "none" : "";
+
+                jobRoleSelect.disabled = recertification;
+                jobRoleSelect.required = !recertification;
+
+                // Recertification mein fetched JobRoleId submit hoga
+                jobRoleHidden.disabled = !recertification;
+
+                if (!qpAddition && !recertification) {
+                    clearOldJobRole();
+                }
+
+                if (qpAddition || recertification) {
+                    fetchJobRole();
+                }
+            }
+
+            async function fetchJobRole() {
+
+                clearOldJobRole();
+
+                if (!isQPAddition() && !isReCertification()) return;
+
+                const certificateNo = certificateInput.value.trim();
+
+                if (!certificateNo) return;
+
+                if (jobRoleMessage) {
+                    jobRoleMessage.textContent = "Searching certificate...";
+                }
+
+                try {
+                    const response = await fetch(
+                        lookupUrl + "?certificateNo=" + encodeURIComponent(certificateNo)
+                    );
+
+                    const data = await response.json();
+
+                    if (!data.success) {
+                        if (jobRoleMessage) {
+                            jobRoleMessage.textContent = data.message;
+                        }
+                        return;
+                    }
+
+                    // Old Job Role Read Only
+                    oldJobRoleName.value = data.jobRoleName;
+
+                    // Only for Recertification
+                    if (isReCertification()) {
+                        jobRoleHidden.value = data.jobRoleId;
+                    }
+
+                    if (jobRoleMessage) {
+                        jobRoleMessage.textContent = "";
+                    }
+
+                } catch (error) {
+                    if (jobRoleMessage) {
+                        jobRoleMessage.textContent =
+                            "Unable to fetch Job Role. Please try again.";
+                    }
+                }
+            }
+
+            purposeSelect.addEventListener("change", updateJobRoleFields);
+            registrationType.addEventListener("change", updateJobRoleFields);
+
+            certificateInput.addEventListener("blur", fetchJobRole);
+
+            certificateInput.addEventListener("input", function () {
+                clearOldJobRole();
+            });
+
+            updateJobRoleFields();
+        });
+
+    </script>
 }

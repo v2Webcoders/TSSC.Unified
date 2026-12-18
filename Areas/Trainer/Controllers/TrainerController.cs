@@ -1668,13 +1668,36 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
                     return RedirectToAction(nameof(PaymentResponseError));
                 }
 
-                string purpose =
-                    string.Equals(
-                        trainer.RegistrationType,
-                        "New",
-                        StringComparison.OrdinalIgnoreCase)
-                    ? "NA"
-                    : trainer.RegistrationPurpose?.Trim() ?? "";
+                //string purpose =
+                //    string.Equals(
+                //        trainer.RegistrationType,
+                //        "New",
+                //        StringComparison.OrdinalIgnoreCase)
+                //    ? "NA"
+                //    : trainer.RegistrationPurpose?.Trim() ?? "";
+                string purpose = trainer.RegistrationPurpose?.Trim() ?? "";
+
+                if (string.Equals(
+                    trainer.RegistrationType,
+                    "New",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    purpose = "NA";
+                }
+                else if (string.Equals(
+                    purpose,
+                    "JobRoleUpgrade",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    purpose = "QP Addition";
+                }
+                else if (string.Equals(
+                    purpose,
+                    "CertificateRenewal",
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    purpose = "Renewal";
+                }
 
                 var amount = await _context.RegistrationFeeMaster
                     .AsNoTracking()
@@ -2275,12 +2298,35 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
                 return BadRequest("Job Role category not found.");
 
             // 4. Determine registration purpose
-            string purpose = string.Equals(
+            //string purpose = string.Equals(
+            //    registration.RegistrationType,
+            //    "New",
+            //    StringComparison.OrdinalIgnoreCase)
+            //    ? "NA"
+            //    : registration.RegistrationPurpose ?? "";
+            string purpose = registration.RegistrationPurpose?.Trim() ?? "";
+
+            if (string.Equals(
                 registration.RegistrationType,
                 "New",
-                StringComparison.OrdinalIgnoreCase)
-                ? "NA"
-                : registration.RegistrationPurpose ?? "";
+                StringComparison.OrdinalIgnoreCase))
+            {
+                purpose = "NA";
+            }
+            else if (string.Equals(
+                purpose,
+                "JobRoleUpgrade",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                purpose = "QP Addition";
+            }
+            else if (string.Equals(
+                purpose,
+                "CertificateRenewal",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                purpose = "Renewal";
+            }
 
             // 5. Fetch fee from master table
             var fee = await _context.RegistrationFeeMaster
@@ -2378,13 +2424,37 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
             }
 
             // 7. Registration Purpose
-            string purpose =
-                string.Equals(
-                    trainer.RegistrationType,
-                    "New",
-                    StringComparison.OrdinalIgnoreCase)
-                ? "NA"
-                : trainer.RegistrationPurpose?.Trim() ?? "";
+            //string purpose =
+            //    string.Equals(
+            //        trainer.RegistrationType,
+            //        "New",
+            //        StringComparison.OrdinalIgnoreCase)
+            //    ? "NA"
+            //    : trainer.RegistrationPurpose?.Trim() ?? "";
+            // 7. Registration Purpose Mapping
+            string purpose = trainer.RegistrationPurpose?.Trim() ?? "";
+
+            if (string.Equals(
+                trainer.RegistrationType,
+                "New",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                purpose = "NA";
+            }
+            else if (string.Equals(
+                purpose,
+                "JobRoleUpgrade",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                purpose = "QP Addition";
+            }
+            else if (string.Equals(
+                purpose,
+                "CertificateRenewal",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                purpose = "Renewal";
+            }
 
             // 8. Fetch amount from RegistrationFeeMaster
             var amount = await _context.RegistrationFeeMaster
@@ -2737,6 +2807,38 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
                 "Existing",
                 StringComparison.OrdinalIgnoreCase
             );
+
+
+            bool isQPAddition = isExistingRegistration &&
+                model.RegistrationPurpose == "JobRoleUpgrade";
+
+            bool isReCertification = isExistingRegistration &&
+                model.RegistrationPurpose == "CertificateRenewal";
+
+            TrainerRegistration? oldCertificateRegistration = null;
+
+            // Old Certificate Number se previous registration fetch karein
+            if (isQPAddition || isReCertification)
+            {
+                oldCertificateRegistration = await _context.TrainerRegistration
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x =>
+                        x.CertificateNo == model.OldCertificateNo.Trim());
+
+                if (oldCertificateRegistration == null)
+                {
+                    ModelState.AddModelError(
+                        nameof(model.OldCertificateNo),
+                        "Invalid Old Certificate Number."
+                    );
+                }
+                else if (isReCertification)
+                {
+                    // Re-Certification mein old JobRoleId hi save hoga
+                    model.JobRoleId = oldCertificateRegistration.JobRoleId;
+                }
+            }
+
 
             if (isExistingRegistration &&
                 string.IsNullOrWhiteSpace(model.OldCertificateNo))
@@ -3355,6 +3457,57 @@ namespace TSSC.Unified.Areas.Trainer.Controllers
                 message = "Email verified successfully."
             });
         }
+        [HttpGet]
+        public async Task<IActionResult> GetJobRoleByCertificateNo(string certificateNo)
+        {
+            if (string.IsNullOrWhiteSpace(certificateNo))
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Please enter Old Certificate No."
+                });
+            }
 
+            var trainer = await _context.TrainerRegistration
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x =>
+                    x.CertificateNo == certificateNo.Trim());
+
+            if (trainer == null)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Certificate No. not found."
+                });
+            }
+
+            var jobRole = await _context.JobRoles
+                .AsNoTracking()
+                .Where(x => x.Id == trainer.JobRoleId)
+                .Select(x => new
+                {
+                    x.Id,
+                    x.JobRoleTitle
+                })
+                .FirstOrDefaultAsync();
+
+            if (jobRole == null)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Job Role not found."
+                });
+            }
+
+            return Json(new
+            {
+                success = true,
+                jobRoleId = jobRole.Id,
+                jobRoleName = jobRole.JobRoleTitle
+            });
+        }
     }
 }

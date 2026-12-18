@@ -10,8 +10,11 @@
 
     <div class="nk-block-head-content">
 
-        <h3 class="nk-block-title page-title">
+       @*  <h3 class="nk-block-title page-title">
             Schedule Screening
+        </h3> *@
+        <h3 class="nk-block-title page-title">
+            @(Model.IsReschedule ? "Reschedule Screening" : "Schedule Screening")
         </h3>
 
     </div>
@@ -33,7 +36,8 @@
             <!-- Trainer ID -->
             <input type="hidden"
                    asp-for="TrainerRegistrationId" />
-
+            <input type="hidden" asp-for="ScreeningId" />
+            <input type="hidden" asp-for="IsReschedule" />
 
             <div class="row g-3">
 
@@ -194,7 +198,7 @@
                 <!-- Buttons -->
                 <div class="col-12">
 
-                    <button type="submit"
+                  @*   <button type="submit"
                             class="btn btn-primary">
 
                         <em class="icon ni ni-calendar"></em>
@@ -203,8 +207,18 @@
                             Schedule Screening
                         </span>
 
-                    </button>
+                    </button> *@
+                    <button type="submit" class="btn btn-primary">
 
+                        <em class="icon ni ni-calendar"></em>
+
+                        <span>
+                            @(Model.IsReschedule
+                                                        ? "Update Rescheduled Meeting"
+                                                        : "Schedule Screening")
+                        </span>
+
+                    </button>
 
                     <a asp-action="RegistrationList"
                        asp-controller="Trainer"

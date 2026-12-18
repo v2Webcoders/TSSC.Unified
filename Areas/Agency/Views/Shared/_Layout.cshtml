@@ -1,12 +1,16 @@
 ﻿@using Microsoft.AspNetCore.Http
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
 @using QUIZAPP
 @using QUIZAPP.Models
+@using TSSC.Unified.Services
 @inject AppdbContext Context
 @inject UserManager<AppUser> UserManager
 @inject SignInManager<AppUser> SignInManager
+@inject IMenuCountService MenuCountService
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
+
 	var currentUser = await UserManager.GetUserAsync(User);
 
 	var email = currentUser?.Email ?? "No email";
@@ -27,6 +31,48 @@
 	var name = trainerRegistration?.CandidateName
 			   ?? currentUser?.UserName
 			   ?? "Agnecy";
+
+
+	// =====================================
+	// ASSESSMENT AGENCY LOGIN IDENTIFICATION
+	// =====================================
+
+	var employee = currentUser != null
+		? Context.Employee
+			.FirstOrDefault(x =>
+				x.ApplicationUserId == currentUser.Id)
+		: null;
+
+	var agency = employee != null
+		? Context.AssessmentAgency
+			.AsNoTracking()
+			.FirstOrDefault(x =>
+				x.UserId == employee.EmployeeId.ToString() &&
+				x.IsActive)
+		: null;
+
+	int agencyId = agency?.Id ?? 0;
+
+	// Domain Agency
+	bool isDomainAgency = agencyId > 0 &&
+		Context.BatchMaster.Any(x =>
+			x.DomainAssessmentAgencyId == agencyId);
+
+	// Platform Agency
+	bool isPlatformAgency = agencyId > 0 &&
+		Context.BatchMaster.Any(x =>
+			x.PlatformAssessmentAgencyId == agencyId);
+	var counts = employee != null
+? await MenuCountService.GetAsync(new MenuUser(
+employee.EmployeeId,
+false,
+false,
+false,
+false,
+false,
+employee.ApplicationUserId))
+: MenuCounts.Empty;
+
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -123,6 +169,20 @@
 													<span class="nk-menu-text">
 														Assigned Batches
 													</span>
+													@if (isDomainAgency)
+													{
+														@if (counts.DomainPendingResults > 0)
+														{
+															<partial name="_MenuBadge" model="counts.DomainPendingResults" />
+														}
+													}
+													else if (isPlatformAgency)
+													{
+														@if (counts.PlatformPendingResults > 0)
+														{
+															<partial name="_MenuBadge" model="counts.PlatformPendingResults" />
+														}
+													}
 
 												</a>
 											</li>

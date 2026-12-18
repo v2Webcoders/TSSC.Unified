@@ -175,6 +175,9 @@ namespace TSSC.Unified.Models
     ErrorMessage = "Please enter a valid 12-digit Aadhaar number.")]
         public string? AadhaarCardNo { get; set; }
         public bool EmailOtpVerify { get; set; } = false;
+        [MaxLength(100)]
+        public string? CertificateNo { get; set; }
+
         //---------------------------------------
         // Child Records
         public ICollection<TrainerRegistrationQualification>

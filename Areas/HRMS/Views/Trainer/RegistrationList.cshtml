@@ -332,6 +332,22 @@ ViewBag.IsReportingManager is bool value && value;
                                         "Scheduled",
                                         StringComparison.OrdinalIgnoreCase))
                                         {
+                                            @if (!isReportingManager)
+                                            {
+                                                @* for reschedule screeining *@
+                                                <a asp-area="HRMS"
+                                                asp-controller="Trainer"
+                                               asp-action="CreateScreening"
+                                               asp-route-trainerId="@item.Id"
+                                               asp-route-screeningId="@screening.Id"
+                                               asp-route-isReschedule="true"
+                                               class="btn btn-sm btn-outline-warning"
+                                               title="Reschedule Meeting">
+
+                                                <em class="icon ni ni-calendar"></em>
+                                                Reschedule
+                                            </a>}
+                                            @* for reschedule screeining *@
                                             @if (isReportingManager)
                                             {
                                                 @if (screening.ResultRequested)
