@@ -245,21 +245,43 @@ namespace TSSC.Unified.Areas.HRMS.Controllers.TP
 
             ViewBag.CanSeeInvoice = canSeeInvoice;
 
-            var current = await _context.TPWorkflowApprovers
-                .FirstOrDefaultAsync(x => x.StageCode == registration.CurrentStage && x.IsActive);
+            //var current = await _context.TPWorkflowApprovers
+            //    .FirstOrDefaultAsync(x => x.StageCode == registration.CurrentStage && x.IsActive);
 
             // Regional stage: the assignment itself is the permission.
             // All other stages: must match the approver row (role or user).
-            var stage = current.StageCode;
-            bool ownerOk = stage is not ("AFFILIATIONS_ASSIGN" or "AFFILIATIONS_VERIFY")
-               || registration.IndependentOwnerUserId == user.Id;
-            bool canAct = current != null
-                && !string.Equals(current.ApproverType, "System", StringComparison.OrdinalIgnoreCase)
-                && (registration.CurrentStage == "REGIONAL"
+
+            //COMMENTED DUE TO ERROR WHEN COMPLETED STAGE 16-12-26/////////////////
+            //var stage = current.StageCode;
+            //bool ownerOk = stage is not ("AFFILIATIONS_ASSIGN" or "AFFILIATIONS_VERIFY")
+            //   || registration.IndependentOwnerUserId == user.Id;
+            //bool canAct = current != null
+            //    && !string.Equals(current.ApproverType, "System", StringComparison.OrdinalIgnoreCase)
+            //    && (registration.CurrentStage == "REGIONAL"
+            //        ? registration.AssignedRegionalUserId == user.Id
+            //        : IsAssigned(current, user, roles) && ownerOk);
+            ///////////////////////////////////////////////////////////
+
+
+
+            //CORRECTED CODE 16-12-26 FOR COMPLETED STAGE
+            var current = await _context.TPWorkflowApprovers
+            .FirstOrDefaultAsync(x => x.StageCode == registration.CurrentStage && x.IsActive);
+
+            var stageCode = registration.CurrentStage ?? "";
+            bool isCompleted = stageCode == "COMPLETED" || current == null;
+
+            bool ownerOk = stageCode is not ("AFFILIATIONS_ASSIGN" or "AFFILIATIONS_VERIFY")
+                           || registration.IndependentOwnerUserId == user.Id;
+
+            bool canAct = !isCompleted
+                && !string.Equals(current!.ApproverType, "System", StringComparison.OrdinalIgnoreCase)
+                && (stageCode == "REGIONAL"
                     ? registration.AssignedRegionalUserId == user.Id
                     : IsAssigned(current, user, roles) && ownerOk);
 
             ViewBag.CanAct = canAct;
+
 
             // Dropdown for Affiliations: employees of the Regional department
             if (canAct && registration.CurrentStage == "AFFILIATIONS_ASSIGN")
