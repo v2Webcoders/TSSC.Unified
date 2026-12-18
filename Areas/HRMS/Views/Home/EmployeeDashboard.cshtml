@@ -272,7 +272,14 @@
                             <div class="small text-muted">
                                 Attendance to regularize
                             </div>
-
+                            
+                            @if (Model.AttendanceToRegularize > 0)
+                            {
+                                <div class="small text-danger mt-2">
+                                    <em class="icon ni ni-alert-circle"></em>
+                                    Your attendance has missing punch. Please regularize it.
+                                </div>
+                            }
                         </div>
 
                     </div>
