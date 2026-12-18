@@ -19,12 +19,12 @@
 
 
 	var hasTPWorkflowAccess = currentUser != null &&
-	Context.TPWorkflowApprovers.AsNoTracking().Any(x =>
+		Context.TPWorkflowApprovers.AsNoTracking().Any(x =>
 		x.IsActive &&
 		x.ApproverType != "System" &&
 		(
-			(x.ApproverType == "User" && x.ApplicationUserId == currentUser.Id) ||
-			(x.ApproverType == "Role" && x.RoleName != null && roles.Contains(x.RoleName))
+	(x.ApproverType == "User" && x.ApplicationUserId == currentUser.Id) ||
+	(x.ApproverType == "Role" && x.RoleName != null && roles.Contains(x.RoleName))
 		));
 
 	if (!hasTPWorkflowAccess && currentUser != null)
@@ -179,8 +179,23 @@
 			isApprover6 ||
 			isCEO ||
 		isCeoApprover;
-
 	}
+
+	//for grievance module
+	var currentUserId = User.FindFirst(
+		System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+	var employeeIdgri = !string.IsNullOrEmpty(currentUserId)
+				? Context.Employee
+					.Where(x => x.ApplicationUserId == currentUserId)
+					.Select(x => (int?)x.EmployeeId)
+					.FirstOrDefault()
+				: null;
+
+	var hasAssignedGrievance = employeeIdgri.HasValue &&
+		Context.Grievance.Any(x =>
+			x.AssignedTo == employeeIdgri.Value
+				   /*  && x.Status != "Closed" */);
 }
 
 <style>
@@ -873,14 +888,15 @@
 	}
 
 	<!-- TOT/TOA - ONLY -->
-	<!-- ===================================================== -->
 	@if (User.IsInRole("TOTTOAADMIN"))
 	{
 		<li class="nk-menu-heading">
 			<div class="nk-menu-heading-content">
-				<span class="nk-menu-heading-text">TOT/TOA</span>
+				<span class="nk-menu-heading-text">
+					<em class="icon ni ni-user-check"></em>
+					TOT/TOA
+				</span>
 			</div>
-			
 		</li>
 
 		<!-- TOT/TOA -->
@@ -888,7 +904,7 @@
 		<li class="nk-menu-item has-sub">
 
 			<a href="#"
-			class="nk-menu-link nk-menu-toggle">
+			   class="nk-menu-link nk-menu-toggle">
 
 				<span class="nk-menu-icon">
 					<em class="icon ni ni-mail"></em>
@@ -904,17 +920,21 @@
 
 				<li class="nk-menu-item">
 					<a href="/HRMS/Trainer/RegistrationList"
-					class="nk-menu-link">
+					   class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Trainer Registrations
 						</span>
+						@if (counts.NewRegistrations > 0)
+						{
+							<partial name="_MenuBadge" model="counts.NewRegistrations" />
+						}
 
 					</a>
 				</li>
 				<li class="nk-menu-item">
 					<a href="/HRMS/Trainer/CreateBatch"
-					class="nk-menu-link">
+					   class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Create Batch
@@ -924,7 +944,7 @@
 				</li>
 				<li class="nk-menu-item">
 					<a href="/HRMS/Trainer/BatchList"
-					class="nk-menu-link">
+					   class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Batch List
@@ -932,30 +952,30 @@
 
 					</a>
 				</li>
-				<li class="nk-menu-item">
+				@* <li class="nk-menu-item">
 					<a href="/HRMS/Trainer/AssignAgencyToBatch"
-					class="nk-menu-link">
+					   class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Assign Assesment Agency
 						</span>
 
 					</a>
-				</li>
+				</li> *@
 				@* when manager approved the it direct sent to assessment agency *@
 				@* <li class="nk-menu-item">
-                        <a href="/HRMS/Trainer/SendToAgency"
-                           class="nk-menu-link">
+					<a href="/HRMS/Trainer/SendToAgency"
+					   class="nk-menu-link">
 
-                            <span class="nk-menu-text">
-                                Send to Assesment Agency
-                            </span>
+						<span class="nk-menu-text">
+							Send to Assesment Agency
+						</span>
 
-                        </a>
-                    </li> *@
+					</a>
+				</li> *@
 				<li class="nk-menu-item">
 					<a href="/HRMS/Trainer/UploadCertificate"
-					class="nk-menu-link">
+					   class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Upload Certificate
@@ -982,7 +1002,7 @@
 		<li class="nk-menu-item has-sub">
 
 			<a href="#"
-			class="nk-menu-link nk-menu-toggle">
+			   class="nk-menu-link nk-menu-toggle">
 
 				<span class="nk-menu-icon">
 					<em class="icon ni ni-user-check"></em>
@@ -998,7 +1018,7 @@
 
 				<li class="nk-menu-item">
 					<a href="/HRMS/Trainer/PaymentApproval?tab=Pending"
-					class="nk-menu-link">
+					   class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Pending Approval
@@ -1009,7 +1029,7 @@
 
 				<li class="nk-menu-item">
 					<a href="/HRMS/Trainer/PaymentApproval?tab=Approved"
-					class="nk-menu-link">
+					   class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Approved
@@ -1021,10 +1041,13 @@
 			</ul>
 
 		</li>
+
+
+		@* 	for job role and tc approval module *@
 		<li class="nk-menu-heading">
 			<div class="nk-menu-heading-content">
 				<span class="nk-menu-heading-text">
-					<em class="icon ni ni-user-check"></em>
+					@* <em class="icon ni ni-building"></em> *@
 					Training Center
 				</span>
 			</div>
@@ -1032,10 +1055,10 @@
 		<li class="nk-menu-item has-sub">
 
 			<a href="#"
-			class="nk-menu-link nk-menu-toggle">
+			   class="nk-menu-link nk-menu-toggle">
 
 				<span class="nk-menu-icon">
-					<em class="icon ni ni-user-check"></em>
+					<em class="icon ni ni-building"></em>
 				</span>
 
 				<span class="nk-menu-text">
@@ -1049,7 +1072,7 @@
 
 				<li class="nk-menu-item">
 					<a href="/HRMS/TrainingCenter/PaymentApproval?tab=Pending"
-					class="nk-menu-link @(ViewBag.ActiveTab?.ToString() == "Pending" ? "active" : "")">
+					   class="nk-menu-link @(ViewBag.ActiveTab?.ToString() == "Pending" ? "active" : "")">
 
 						<span class="nk-menu-text">
 							Pending
@@ -1060,7 +1083,7 @@
 
 				<li class="nk-menu-item">
 					<a href="/HRMS/TrainingCenter/PaymentApproval?tab=Approved"
-					class="nk-menu-link @(ViewBag.ActiveTab?.ToString() == "Approved" ? "active" : "")">
+					   class="nk-menu-link @(ViewBag.ActiveTab?.ToString() == "Approved" ? "active" : "")">
 
 						<span class="nk-menu-text">
 							Approved
@@ -1070,7 +1093,7 @@
 				</li>
 				<li class="nk-menu-item">
 					<a href="/HRMS/TrainingCenter/PaymentApproval?tab=Rejected"
-					class="nk-menu-link @(ViewBag.ActiveTab?.ToString() == "Rejected" ? "active" : "")">
+					   class="nk-menu-link @(ViewBag.ActiveTab?.ToString() == "Rejected" ? "active" : "")">
 
 						<span class="nk-menu-text">
 							Rejected
@@ -1089,7 +1112,7 @@
 		<li class="nk-menu-heading">
 			<div class="nk-menu-heading-content">
 				<span class="nk-menu-heading-text">
-					
+					<em class="icon ni ni-user-check"></em>
 					TOT/TOA
 				</span>
 			</div>
@@ -1097,7 +1120,7 @@
 		<li class="nk-menu-item has-sub">
 
 			<a href="#"
-			class="nk-menu-link nk-menu-toggle">
+			   class="nk-menu-link nk-menu-toggle">
 
 				<span class="nk-menu-icon">
 					<em class="icon ni ni-user-check"></em>
@@ -1112,31 +1135,47 @@
 			<ul class="nk-menu-sub">
 				<li class="nk-menu-item">
 					<a href="/HRMS/Trainer/RegistrationList"
-					class="nk-menu-link">
+					   class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Screening Result Approval
 						</span>
-
+						@if (counts.ManagerResultRequests > 0)
+						{
+							<partial name="_MenuBadge" model="counts.ManagerResultRequests" />
+						}
 					</a>
 				</li>
 				<li class="nk-menu-item">
 					<a href="/HRMS/Trainer/AgencyApprovalByManager"
-					class="nk-menu-link">
+					   class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Pending Approval
 						</span>
-
+						@if (counts.ManagerBatchApprovals > 0)
+						{
+							<partial name="_MenuBadge" model="counts.ManagerBatchApprovals" />
+						}
 					</a>
 				</li>
 
 				<li class="nk-menu-item">
 					<a href="/HRMS/Trainer/ApprovedAgency"
-					class="nk-menu-link">
+					   class="nk-menu-link">
 
 						<span class="nk-menu-text">
 							Approved
+						</span>
+
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a href="/HRMS/Trainer/RejectedByManager"
+					   class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Rejected
 						</span>
 
 					</a>
@@ -1146,6 +1185,9 @@
 
 		</li>
 	}
+
+
+	
 
 
 
@@ -1668,9 +1710,9 @@
 			</ul>
 		</li>
 	}
-
+	<!-- MANAGER - REPORTING MANAGER ONLY -->
 	<!-- ===================================================== -->
-	@if (isReportingManager || showReimbursementApproverMenu || isFinanceEmployee || isHR || isFinanceHead || isCEO)
+	@if (isReportingManager || showReimbursementApproverMenu || isFinanceEmployee || isHR || isFinanceHead || isCEO || hasAssignedGrievance || User.IsInRole("GrievanceTeam"))
 	{
 		<li class="nk-menu-heading">
 			<div class="nk-menu-heading-content">
@@ -2100,6 +2142,158 @@
 				</ul>
 			</li>
 
+		}
+
+
+		@if (User.IsInRole("GrievanceTeam"))
+		{
+			<li class="nk-menu-item has-sub">
+
+				<a href="#"
+				   class="nk-menu-link nk-menu-toggle">
+
+					<span class="nk-menu-icon">
+						<em class="icon ni ni-alert-circle"></em>
+					</span>
+
+					<span class="nk-menu-text">
+						Grievance Management
+					</span>
+
+				</a>
+
+				<ul class="nk-menu-sub">
+
+					<!-- All Grievances -->
+
+					<li class="nk-menu-item">
+
+						<a href="/HRMS/Grievance/GrievanceList"
+						   class="nk-menu-link">
+
+							<span class="nk-menu-text">
+								All Grievances
+							</span>
+
+						</a>
+
+					</li>
+
+
+					<!-- Pending Grievances -->
+
+					<li class="nk-menu-item">
+
+						<a href="/HRMS/Grievance/PendingGrievance"
+						   class="nk-menu-link">
+
+							<span class="nk-menu-text">
+								Pending Grievances
+							</span>
+
+						</a>
+
+					</li>
+
+					<li class="nk-menu-item">
+						<a href="/HRMS/Grievance/AssignedGrievances" class="nk-menu-link">
+							<span class="nk-menu-text">Assigned to Employees</span>
+						</a>
+					</li>
+					<!-- In Progress -->
+
+					<li class="nk-menu-item">
+
+						<a href="/HRMS/Grievance/InProgressGrievance"
+						   class="nk-menu-link">
+
+							<span class="nk-menu-text">
+								In Progress
+							</span>
+
+						</a>
+
+					</li>
+
+
+					<!-- Resolved -->
+
+					<li class="nk-menu-item">
+
+						@* <a href="/HRMS/Grievance/ResolvedGrievance"
+					   class="nk-menu-link">
+
+						<span class="nk-menu-text">
+							Resolved Grievances
+						</span>
+
+					</a> *@
+					<li class="nk-menu-item">
+						<a href="/HRMS/Grievance/PendingApprovalGrievance"
+						   class="nk-menu-link">
+							<span class="nk-menu-text">
+								Resolved – Pending Approval
+							</span>
+						</a>
+					</li>
+					<li class="nk-menu-item">
+						<a href="/HRMS/Grievance/RejectedGrievances"
+						   class="nk-menu-link">
+							<span class="nk-menu-text">Rejected Grievances</span>
+						</a>
+					</li>
+					<li class="nk-menu-item">
+						<a href="/HRMS/Grievance/ReopenedGrievances" class="nk-menu-link">
+							<span class="nk-menu-text">Reopened Grievances</span>
+						</a>
+					</li>
+
+					<li class="nk-menu-item">
+						<a href="/HRMS/Grievance/ClosedGrievances" class="nk-menu-link">
+							<span class="nk-menu-text">Closed Grievances</span>
+						</a>
+					</li>
+				</ul>
+
+			</li>
+		}
+
+		@if (hasAssignedGrievance)
+		{
+			<li class="nk-menu-item has-sub">
+
+				<a href="#" class="nk-menu-link nk-menu-toggle">
+					<span class="nk-menu-icon">
+						<em class="icon ni ni-alert-circle"></em>
+					</span>
+					<span class="nk-menu-text">My Grievances</span>
+				</a>
+
+				<ul class="nk-menu-sub">
+
+					<li class="nk-menu-item">
+						<a href="/HRMS/Grievance/MyAssignedGrievances"
+						   class="nk-menu-link">
+							<span class="nk-menu-text">Assigned Grievances</span>
+						</a>
+					</li>
+
+					<li class="nk-menu-item">
+						<a href="/HRMS/Grievance/MyInProgressGrievances"
+						   class="nk-menu-link">
+							<span class="nk-menu-text">In Progress</span>
+						</a>
+					</li>
+
+					<li class="nk-menu-item">
+						<a href="/HRMS/Grievance/MyResolvedGrievances"
+						   class="nk-menu-link">
+							<span class="nk-menu-text">Resolved Grievances</span>
+						</a>
+					</li>
+
+				</ul>
+			</li>
 		}
 
 	}

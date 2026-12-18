@@ -38,7 +38,6 @@
             <div class="table-responsive">
 
                 <table class="datatable-init-export table table-tranx table-bordered">
-
                     <thead>
                         <tr>
                             <th>S.No</th>
@@ -49,245 +48,172 @@
                             <th>End Date</th>
                             <th>Approval Status</th>
                             <th>Result Status</th>
-                            <th>Action</th>
+                            <th data-orderable="false" class="nk-tb-col-tools">Action</th>
                         </tr>
                     </thead>
 
                     <tbody>
-
-                        @if (batches.Any())
+                        @if (batches != null && batches.Any())
                         {
                             int sno = 1;
 
                             foreach (var batch in batches)
                             {
-                                bool isDomainAgency =
-                                batch.DomainAssessmentAgencyId == loggedInAgencyId;
+                                bool isDomain = batch.DomainAssessmentAgencyId == loggedInAgencyId;
+                                bool isPlatform = batch.PlatformAssessmentAgencyId == loggedInAgencyId;
 
-                                bool isPlatformAgency =
-                                batch.PlatformAssessmentAgencyId == loggedInAgencyId;
-
-                                bool resultUploaded = isDomainAgency
+                                // Uploaded only when every role this agency holds has uploaded
+                                @* bool resultUploaded = (isDomain || isPlatform)
+                                && (!isDomain || batch.DomainResultUploaded)
+                                && (!isPlatform || batch.PlatformResultUploaded); *@
+                                bool resultUploaded = isDomain
                                 ? batch.DomainResultUploaded
-                                : isPlatformAgency && batch.PlatformResultUploaded;
+                                : isPlatform && batch.PlatformResultUploaded;
+
+                                // Pick the agency's own data (Domain takes priority if both roles)
+                                string agencyName = isDomain ? batch.DomainAssessmentAgency?.AgencyName
+                                : isPlatform ? batch.PlatformAssessmentAgency?.AgencyName
+                                : null;
+
+                                DateTime? startDate = isDomain ? batch.DomainStartDate
+                                : isPlatform ? batch.PlatformStartDate
+                                : null;
+
+                                DateTime? endDate = isDomain ? batch.DomainEndDate
+                                : isPlatform ? batch.PlatformEndDate
+                                : null;
+
+                                string batchTitle = string.IsNullOrWhiteSpace(batch.BatchCode)
+                                ? (batch.BatchName ?? "-")
+                                : batch.BatchCode;
 
                                 <tr>
-
                                     <td>@sno</td>
 
                                     <td>
-                                        <strong>
-                                            @(string.IsNullOrWhiteSpace(batch.BatchCode)
-                                                                                ? (batch.BatchName ?? "-")
-                                                                                : batch.BatchCode)
-                                </strong>
-
-                                @if (!string.IsNullOrWhiteSpace(batch.BatchName))
+                                        <strong>@batchTitle</strong>
+                                        @if (!string.IsNullOrWhiteSpace(batch.BatchName)
+                                       && batch.BatchName != batchTitle)
                                         {
-                                            <div class="text-soft small">
-                                                @batch.BatchName
-                                            </div>
+                                            <div class="text-soft small">@batch.BatchName</div>
                                         }
+                                    </td>
+
+                                    <td>@(batch.JobRole?.JobRoleTitle ?? "-")</td>
+
+                                    <td>@(string.IsNullOrWhiteSpace(agencyName) ? "-" : agencyName)</td>
+
+                                    <td data-order="@(startDate?.ToString("yyyy-MM-dd") ?? "")">
+                                        @(startDate?.ToString("dd MMM yyyy") ?? "-")
+                                    </td>
+
+                                    <td data-order="@(endDate?.ToString("yyyy-MM-dd") ?? "")">
+                                        @(endDate?.ToString("dd MMM yyyy") ?? "-")
                                     </td>
 
                                     <td>
-                                        @(batch.JobRole?.JobRoleTitle ?? "-")
+                                        <span class="badge badge-dim bg-success">Approved</span>
                                     </td>
 
-                                    <td>
-                                        @if (isDomainAgency)
-                                        {
-                                            @(batch.DomainAssessmentAgency?.AgencyName ?? "-")
-                                        }
-                                        else if (isPlatformAgency)
-                                        {
-                                            @(batch.PlatformAssessmentAgency?.AgencyName ?? "-")
-                                        }
-                                        else
-                                        {
-                                            <span>-</span>
-                                        }
-                                    </td>
-
-                                    <td>
-                                        @if (isDomainAgency)
-                                        {
-                                            @(batch.DomainStartDate?.ToString("dd MMM yyyy") ?? "-")
-                                        }
-                                        else if (isPlatformAgency)
-                                        {
-                                            @(batch.PlatformStartDate?.ToString("dd MMM yyyy") ?? "-")
-                                        }
-                                        else
-                                        {
-                                            <span>-</span>
-                                        }
-                                    </td>
-
-                                    <td>
-                                        @if (isDomainAgency)
-                                        {
-                                            @(batch.DomainEndDate?.ToString("dd MMM yyyy") ?? "-")
-                                        }
-                                        else if (isPlatformAgency)
-                                        {
-                                            @(batch.PlatformEndDate?.ToString("dd MMM yyyy") ?? "-")
-                                        }
-                                        else
-                                        {
-                                            <span>-</span>
-                                        }
-                                    </td>
-
-                                    <td>
-                                        <span class="badge badge-dim bg-success">
-                                            Approved
-                                        </span>
-                                    </td>
-
-                                    <!-- AGENCY-SPECIFIC RESULT STATUS -->
-
+                                    @* AGENCY-SPECIFIC RESULT STATUS *@
                                     <td>
                                         @if (resultUploaded)
                                         {
-                                            <span class="badge badge-dim bg-success">
-                                                Result Uploaded
-                                            </span>
+                                            <span class="badge badge-dim bg-success">Result Uploaded</span>
                                         }
                                         else
                                         {
-                                            <span class="badge badge-dim bg-warning">
-                                                Pending
-                                            </span>
+                                            <span class="badge badge-dim bg-warning">Pending</span>
                                         }
                                     </td>
 
-                                    <!-- ACTIONS -->
-
+                                    @* ACTIONS *@
                                     <td>
-                                        <div class="btn-group" role="group">
-
-                                            <!-- VIEW BATCH -->
+                                        <div class="d-flex flex-wrap gap-1">
 
                                             <a href="/Agency/Agency/ViewBatch/@batch.Id"
                                                class="btn btn-sm btn-outline-primary"
                                                title="View Batch">
-
-                                                <em class="icon ni ni-eye"></em>
-                                                View Batch
-
+                                                <em class="icon ni ni-eye"></em> View Batch
                                             </a>
 
-                                            <!-- DOMAIN AGENCY RESULT -->
-                                            @if (isDomainAgency)
+                                            @* DOMAIN AGENCY RESULT *@
+                                            @if (isDomain)
                                             {
-                                                @if (!batch.DomainResultUploaded)
+                                                if (!batch.DomainResultUploaded)
                                                 {
                                                     <form action="/Agency/Agency/UploadResult"
                                                           method="post"
                                                           enctype="multipart/form-data"
                                                           class="d-inline">
-
                                                         @Html.AntiForgeryToken()
-
                                                         <input type="hidden" name="batchId" value="@batch.Id" />
                                                         <input type="hidden" name="resultType" value="Domain" />
-
                                                         <input type="file"
                                                                id="domainResult_@batch.Id"
                                                                name="resultFile"
                                                                accept=".xlsx,.xls"
                                                                class="d-none"
                                                                onchange="uploadBatchResult(this);" />
-
                                                         <label for="domainResult_@batch.Id"
-                                                               class="btn btn-sm btn-outline-success">
-
-                                                            <em class="icon ni ni-upload"></em>
-                                                            Upload Domain Result
-
+                                                               class="btn btn-sm btn-outline-success mb-0">
+                                                            <em class="icon ni ni-upload"></em> Upload Domain Result
                                                         </label>
                                                     </form>
                                                 }
-                                                else
+                                                else if (!string.IsNullOrWhiteSpace(batch.DomainResultFilePath))
                                                 {
-                                                    <a href="@Url.Content("~/" + batch.DomainResultFilePath)"
+                                                    <a href="@Url.Content("~/" + batch.DomainResultFilePath.TrimStart('/'))"
                                                        target="_blank"
                                                        rel="noopener noreferrer"
                                                        class="btn btn-sm btn-outline-warning">
-
-                                                        <em class="icon ni ni-file-text"></em>
-                                                        View Domain Result
-
+                                                        <em class="icon ni ni-file-text"></em> View Domain Result
                                                     </a>
                                                 }
                                             }
 
-
-                                            <!-- PLATFORM AGENCY RESULT -->
-                                            @if (isPlatformAgency)
+                                            @* PLATFORM AGENCY RESULT *@
+                                            @if (isPlatform)
                                             {
-                                                @if (!batch.PlatformResultUploaded)
+                                                if (!batch.PlatformResultUploaded)
                                                 {
                                                     <form action="/Agency/Agency/UploadResult"
                                                           method="post"
                                                           enctype="multipart/form-data"
                                                           class="d-inline">
-
                                                         @Html.AntiForgeryToken()
-
                                                         <input type="hidden" name="batchId" value="@batch.Id" />
                                                         <input type="hidden" name="resultType" value="Platform" />
-
                                                         <input type="file"
                                                                id="platformResult_@batch.Id"
                                                                name="resultFile"
                                                                accept=".xlsx,.xls"
                                                                class="d-none"
                                                                onchange="uploadBatchResult(this);" />
-
                                                         <label for="platformResult_@batch.Id"
-                                                               class="btn btn-sm btn-outline-success">
-
-                                                            <em class="icon ni ni-upload"></em>
-                                                            Upload Platform Result
-
+                                                               class="btn btn-sm btn-outline-success mb-0">
+                                                            <em class="icon ni ni-upload"></em> Upload Platform Result
                                                         </label>
                                                     </form>
                                                 }
-                                                else
+                                                else if (!string.IsNullOrWhiteSpace(batch.PlatformResultFilePath))
                                                 {
-                                                    <a href="@Url.Content("~/" + batch.PlatformResultFilePath)"
+                                                    <a href="@Url.Content("~/" + batch.PlatformResultFilePath.TrimStart('/'))"
                                                        target="_blank"
                                                        rel="noopener noreferrer"
                                                        class="btn btn-sm btn-outline-warning">
-
-                                                        <em class="icon ni ni-file-text"></em>
-                                                        View Platform Result
-
+                                                        <em class="icon ni ni-file-text"></em> View Platform Result
                                                     </a>
                                                 }
                                             }
-
                                         </div>
                                     </td>
-
                                 </tr>
 
                                 sno++;
                             }
                         }
-                        else
-                        {
-                            <tr>
-                                <td colspan="9" class="text-center text-soft py-4">
-                                    No assigned batches found.
-                                </td>
-                            </tr>
-                        }
-
                     </tbody>
-
                 </table>
 
             </div>
