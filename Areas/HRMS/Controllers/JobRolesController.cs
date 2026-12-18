@@ -234,7 +234,8 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     IsActive = true,
 
                     CreatedBy = employeeId,
-                    CreatedDate = DateTime.Now
+                    CreatedDate = DateTime.Now,
+                    JobRoleCategory = model.JobRoleCategory
                 };
 
                 _context.JobRoles.Add(jobRole);

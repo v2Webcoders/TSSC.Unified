@@ -2,6 +2,7 @@
     For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 *@
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
 @using QUIZAPP
 @using TSSC.Unified.Models
 @using TSSC.Unified.Services
@@ -12,22 +13,25 @@
 @{
 	var currentUser = await UserManager.GetUserAsync(User);
 
-	// =====================================
-	// TP AFFILIATION WORKFLOW MENU ACCESS
-	// =====================================
-
-	var hasTPWorkflowAccess = currentUser != null &&
-		Context.TPWorkflowApprovers.Any(x =>
-			x.IsActive &&
-			x.ApproverType == "User" &&
-			x.ApplicationUserId == currentUser.Id
-		);
-
-
 	var roles = currentUser != null
 		? await UserManager.GetRolesAsync(currentUser)
 		: new List<string>();
 
+
+	var hasTPWorkflowAccess = currentUser != null &&
+	Context.TPWorkflowApprovers.AsNoTracking().Any(x =>
+		x.IsActive &&
+		x.ApproverType != "System" &&
+		(
+			(x.ApproverType == "User" && x.ApplicationUserId == currentUser.Id) ||
+			(x.ApproverType == "Role" && x.RoleName != null && roles.Contains(x.RoleName))
+		));
+
+	if (!hasTPWorkflowAccess && currentUser != null)
+	{
+		hasTPWorkflowAccess = Context.TPRegistrations.AsNoTracking()
+			.Any(r => r.AssignedRegionalUserId == currentUser.Id);
+	}
 	var employee = currentUser != null
 		? Context.Employee.FirstOrDefault(
 			x => x.ApplicationUserId == currentUser.Id)
@@ -1585,15 +1589,7 @@
 	}
 	
 
-	@if (roles.Contains("RegionalHead") ||
-			roles.Contains("AffiliationTeam") ||
-			roles.Contains("Finance") ||
-			roles.Contains("VerticalHead") ||
-			roles.Contains("CEO") ||
-			roles.Contains("PaymentProcess") ||
-			roles.Contains("FinanceCertificate") ||
-			roles.Contains("CertificateIssuance") ||
-			hasTPWorkflowAccess)
+	@if (hasTPWorkflowAccess)
 	{
 		<li class="nk-menu-heading">
 			<div class="nk-menu-heading-content">

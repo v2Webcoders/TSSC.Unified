@@ -12,9 +12,8 @@ namespace TSSC.Unified.Models
         [StringLength(50)]
         public string? BatchCode { get; set; }
 
-        [Required]
         [StringLength(200)]
-        public string BatchName { get; set; } = string.Empty;
+        public string? BatchName { get; set; } = string.Empty;
 
         // Foreign Key - JobRoles
         [Required]
@@ -77,6 +76,67 @@ namespace TSSC.Unified.Models
         public string? ResultFilePath { get; set; }
         public virtual ICollection<BatchMasterTrainer> BatchMasterTrainers
         { get; set; } = new List<BatchMasterTrainer>();
+
+
+        // =====================================
+        // DOMAIN TRAINING
+        // =====================================
+
+        public DateTime? DomainStartDate { get; set; }
+
+        public DateTime? DomainEndDate { get; set; }
+
+        public int? DomainMasterTrainerId { get; set; }
+
+        [ForeignKey(nameof(DomainMasterTrainerId))]
+        public virtual TrainerRegistration? DomainMasterTrainer { get; set; }
+
+        public int? DomainAssessmentAgencyId { get; set; }
+
+        [ForeignKey(nameof(DomainAssessmentAgencyId))]
+        public virtual AssessmentAgency? DomainAssessmentAgency { get; set; }
+
+        public string? DomainAssignedBy { get; set; }
+
+        public DateTime? DomainAssignedDate { get; set; }
+
+
+
+        // =====================================
+        // PLATFORM TRAINING
+        // =====================================
+
+        public DateTime? PlatformStartDate { get; set; }
+
+        public DateTime? PlatformEndDate { get; set; }
+
+        public int? PlatformMasterTrainerId { get; set; }
+
+        [ForeignKey(nameof(PlatformMasterTrainerId))]
+        public virtual TrainerRegistration? PlatformMasterTrainer { get; set; }
+
+        public int? PlatformAssessmentAgencyId { get; set; }
+
+        [ForeignKey(nameof(PlatformAssessmentAgencyId))]
+        public virtual AssessmentAgency? PlatformAssessmentAgency { get; set; }
+
+        public string? PlatformAssignedBy { get; set; }
+
+        public DateTime? PlatformAssignedDate { get; set; }
+        // Domain Result
+        public bool DomainResultUploaded { get; set; }
+        public DateTime? DomainResultUploadedDate { get; set; }
+        public string? DomainResultFileName { get; set; }
+        public string? DomainResultFilePath { get; set; }
+
+        // Platform Result
+        public bool PlatformResultUploaded { get; set; }
+        public DateTime? PlatformResultUploadedDate { get; set; }
+        public string? PlatformResultFileName { get; set; }
+        public string? PlatformResultFilePath { get; set; }
+        public DateTime? AgencyReassignDate { get; set; }
+
+        public DateTime? MasterTrainerReassignDate { get; set; }
 
     }
 }

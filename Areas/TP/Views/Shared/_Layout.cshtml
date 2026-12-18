@@ -29,6 +29,9 @@
 						?? tpRegistration?.OrganizationName
 						?? currentUser?.UserName
 						?? "TP";
+
+	bool affiliated = tpRegistration?.CertificateIssuance_Status == "Approved";
+	bool hasPaid = tpRegistration?.InvoiceId != null;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -91,25 +94,38 @@
 										</a>
 									</li>
 
-									<!-- My Application -->
+									<!-- My Application / Application Details -->
 									<li class="nk-menu-item">
-										<a asp-area="TP"
-										   asp-controller="Registration"
-										   asp-action="Details"
-										   asp-route-id="@tpRegistration?.Id"
-										   class="nk-menu-link">
-
-											<span class="nk-menu-icon">
-												<em class="icon ni ni-building"></em>
-											</span>
-
-											<span class="nk-menu-text">
-												My Application
-											</span>
-
+										<a asp-area="TP" asp-controller="Registration" asp-action="Details"
+										   asp-route-id="@tpRegistration?.Id" class="nk-menu-link">
+											<span class="nk-menu-icon"><em class="icon ni ni-building"></em></span>
+											<span class="nk-menu-text">@(affiliated ? "Application Details" : "My Application")</span>
 										</a>
-
 									</li>
+
+									@if (affiliated)
+									{
+										<!-- Certificate -->
+										<li class="nk-menu-item">
+											<a asp-area="TP" asp-controller="Registration" asp-action="DownloadCertificate"
+											   asp-route-id="@tpRegistration?.Id" class="nk-menu-link">
+												<span class="nk-menu-icon"><em class="icon ni ni-file-pdf"></em></span>
+												<span class="nk-menu-text">Certificate</span>
+											</a>
+										</li>
+									}
+
+									@if (hasPaid)
+									{
+										<!-- Invoice -->
+										<li class="nk-menu-item">
+											<a asp-area="TP" asp-controller="Registration" asp-action="DownloadInvoice"
+											   asp-route-id="@tpRegistration?.Id" class="nk-menu-link">
+												<span class="nk-menu-icon"><em class="icon ni ni-file-text"></em></span>
+												<span class="nk-menu-text">Invoice</span>
+											</a>
+										</li>
+									}
 
 									
 

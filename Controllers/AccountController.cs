@@ -32,8 +32,13 @@ namespace QUIZAPP.Controllers
         }
         [HttpGet]
         [AllowAnonymous]
-        public IActionResult Category()
+        public async Task<IActionResult> Category()
         {
+            ViewBag.Plans = await _context.MembershipFeePlans
+                .Where(p => p.IsActive)
+                .OrderBy(p => p.DisplayOrder)
+                .ToListAsync();
+
             return View();
         }
         [HttpGet]

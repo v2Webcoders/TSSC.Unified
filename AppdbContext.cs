@@ -1,11 +1,11 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
-using QUIZAPP.Models;
-using QUIZAPP.Areas.Admin.ViewModels;
-using TSSC.Unified.Models;
 using Microsoft.Identity.Client;
+using QUIZAPP.Areas.Admin.ViewModels;
+using QUIZAPP.Models;
+using TSSC.Unified.Models;
 
 namespace QUIZAPP
 {
@@ -68,6 +68,9 @@ namespace QUIZAPP
 
 
         public DbSet<TrainerRegistrationQualification> TrainerRegistrationQualification { get; set; }
+        public DbSet<RegistrationFeeMaster> RegistrationFeeMaster { get; set; }
+        public DbSet<TrainerInvoice> TrainerInvoices { get; set; }
+        public DbSet<EmailOtpVerification> EmailOtpVerifications { get; set; }
 
 
         //public DbSet<Certificate> Certificates { get; set; }
@@ -100,6 +103,27 @@ namespace QUIZAPP
         public DbSet<Project> Project { get; set; }
         public DbSet<TrainingCenter> TrainingCenter { get; set; }
 
+        // ------------------------- PROJECT MANAGEMENT MODULE---------------------------------------
+
+        public DbSet<AdminProject>AdminProjects { get; set; }
+        public DbSet<ProjectType> ProjectType { get; set; }
+
+        public DbSet<ProjectVendor> ProjectVendors { get; set; }
+
+        public DbSet<ProjectMilestone> ProjectMilestones { get; set; }
+
+        public DbSet<ProjectTeam> ProjectTeams { get; set; }
+
+        public DbSet<ProjectDepartmentBudget> ProjectDepartmentBudgets { get; set; }
+
+        public DbSet<ProjectTask> ProjectTasks { get; set; }
+
+        public DbSet<ProjectMilestoneUpdate> ProjectMilestoneUpdates { get; set; }
+        public DbSet<ProjectBudgetExpense> ProjectBudgetExpenses { get; set; }
+
+
+
+
         public DbSet<Batch> Batches { get; set; }
         public DbSet<Candidate> Candidates { get; set; }
         public DbSet<BatchCandidate> BatchCandidates { get; set; }
@@ -110,6 +134,10 @@ namespace QUIZAPP
 
         public DbSet<KpiMaster> KpiMasters { get; set; }
         public DbSet<StandardsHeadApproval> StandardsHeadApprovals { get; set; }
+        public DbSet<MembershipFeePlan> MembershipFeePlans { get; set; }
+        public DbSet<Invoice> Invoices { get; set; }
+        public DbSet<TPEmailLog> TPEmailLogs { get; set; }
+        public DbSet<TPRejectionLog> TPRejectionLogs { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -127,7 +155,10 @@ namespace QUIZAPP
             entity.HasNoKey();
             entity.ToView("vw_StandardsHeadApprovals", "dbo");
         });
-    }
+            modelBuilder.Entity<EmailOtpVerification>()
+    .ToTable("EmailOtpVerification", "dbo");
+
+        }
 }
     
     }

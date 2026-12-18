@@ -1,0 +1,121 @@
+﻿@model TSSC.Unified.Models.TPRegistration
+
+@{
+    var isReferral = string.Equals(Model.RegistrationRoute, "Referral", StringComparison.OrdinalIgnoreCase);
+
+    bool paid = string.Equals(Model.PayUStatus, "Success", StringComparison.OrdinalIgnoreCase)
+                || Model.PaymentProcess_Status is "Submitted" or "Approved";
+    bool certIssued = string.Equals(Model.CertificateIssuance_Status, "Approved", StringComparison.OrdinalIgnoreCase);
+
+    string StateOf(string code, string status)
+    {
+        if (status == "Approved") return "done";
+        if (status == "Rejected") return "rejected";
+        return Model.CurrentStage == code ? "current" : "pending";
+    }
+
+    var affiliations = ("AFFILIATIONS_ASSIGN", "Affiliations", "Review",
+                        Model.Affiliations_Status, Model.Affiliations_Date, Model.Affiliations_Remarks);
+    var regional = ("REGIONAL", "Regional", "Review",
+                        Model.Regional_Head_Status, Model.Regional_Head_Date, Model.Regional_Head_Remarks);
+
+    var steps = new List<(string Code, string Label, string Sub, string Status, DateTime? Date, string? Remarks)>();
+
+    // First two steps depend on the route
+    if (isReferral) { steps.Add(regional); steps.Add(affiliations); }
+    else { steps.Add(affiliations); steps.Add(regional); }
+
+    steps.Add(("FINANCE", "Finance Head", "", Model.Finance_Status, Model.Finance_Date, Model.Finance_Remarks));
+    steps.Add(("VERTICAL_HEAD", "Vertical Head", "", Model.Vertical_Head_Status, Model.Vertical_Head_Date, Model.Vertical_Head_Remarks));
+    steps.Add(("SENIOR_REVIEWER_1", "Senior Reviewer 1", "", Model.SeniorReviewer1_Status, Model.SeniorReviewer1_Date, Model.SeniorReviewer1_Remarks));
+    steps.Add(("SENIOR_REVIEWER_2", "Senior Reviewer 2", "", Model.SeniorReviewer2_Status, Model.SeniorReviewer2_Date, Model.SeniorReviewer2_Remarks));
+    steps.Add(("CEO", "CEO", "", Model.CEO_Status, Model.CEO_Date, Model.CEO_Remarks));
+    steps.Add(("PAYMENT_PROCESS", "Payment", "by TP",
+               paid ? "Approved" : Model.PaymentProcess_Status, Model.PaymentProcess_Date, Model.PaymentProcess_Remarks));
+    steps.Add(("FINANCE_CERTIFICATE", "Accounts", "Invoice generation",
+               Model.FinanceCertificate_Status, Model.FinanceCertificate_Date, Model.FinanceCertificate_Remarks));
+    steps.Add(("AFFILIATIONS_VERIFY", "Affiliations", "Final processing",
+               Model.AffiliationsVerify_Status, Model.AffiliationsVerify_Date, Model.AffiliationsVerify_Remarks));
+
+    var rejected = steps.FirstOrDefault(s => s.Status == "Rejected");
+}
+
+<div class="card card-bordered mt-4">
+    <div class="card-inner">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h5 class="title mb-0">
+                <em class="icon ni ni-check-circle me-1"></em> Approval Progress
+            </h5>
+            <span class="badge @(isReferral ? "bg-primary" : "bg-purple")">
+                @(isReferral ? "Regional Referral" : "Independent Registration")
+            </span>
+        </div>
+
+        <div class="ap-scroll">
+            <ol class="ap-steps">
+                @for (var i = 0; i < steps.Count; i++)
+                {
+                    var s = steps[i];
+                    var state = StateOf(s.Code, s.Status);
+                    if (s.Code == "PAYMENT_PROCESS" && paid) { state = "done"; }
+
+                    <li class="ap-step ap-@state">
+                        <div class="ap-dot">
+                            @if (state == "done")
+                            {
+                                <em class="icon ni ni-check"></em>
+                            }
+                            else if (state == "rejected")
+                            {
+                                <em class="icon ni ni-cross"></em>
+                            }
+                            else
+                            {
+                                @(i + 1)
+                            }
+                        </div>
+                        <div class="ap-label">
+                            @s.Label
+                            @if (!string.IsNullOrEmpty(s.Sub))
+                            {
+                                <span class="ap-sub">@s.Sub</span>
+                            }
+                            @if (state == "done" && s.Date.HasValue)
+                            {
+                                <span class="ap-sub">@s.Date.Value.ToString("dd MMM yyyy")</span>
+                            }
+                            @if (state == "current")
+                            {
+                                <span class="ap-sub ap-now">In progress</span>
+                            }
+                            @if (state == "rejected")
+                            {
+                                <span class="ap-sub ap-bad">Rejected</span>
+                            }
+                        </div>
+                    </li>
+                }
+
+                <li class="ap-step @(certIssued ? "ap-done" : "ap-pending")">
+                    <div class="ap-dot"><em class="icon ni ni-check"></em></div>
+                    <div class="ap-label">Certificate<span class="ap-sub">@(certIssued ? "Issued" : "Pending")</span></div>
+                </li>
+            </ol>
+        </div>
+
+        @if (rejected.Code != null)
+        {
+            <div class="alert alert-danger mt-3 mb-0">
+                <strong>Rejected at @rejected.Label@(string.IsNullOrEmpty(rejected.Sub) ? "" : " (" + rejected.Sub + ")").</strong>
+                @if (!string.IsNullOrWhiteSpace(rejected.Remarks))
+                {
+                    <span> Remarks: @rejected.Remarks</span>
+                }
+                <div class="small mt-1">
+                    After the applicant resubmits, the application resumes at this stage.
+                    Earlier approvals remain valid.
+                </div>
+            </div>
+        }
+    </div>
+</div>

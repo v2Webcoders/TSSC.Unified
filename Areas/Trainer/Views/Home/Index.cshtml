@@ -30,9 +30,6 @@
     bool paymentPaid =
         ViewBag.PaymentPaid is bool pp && pp;
 
-    bool paymentVerified =
-        ViewBag.PaymentVerified is bool pv && pv;
-
     bool financeApproved =
         ViewBag.FinanceApproved is bool fa && fa;
 
@@ -313,7 +310,8 @@
                                 Payment Status
                             </span>
 
-                            <span class="fw-semibold">
+                            <span class="fw-semibold
+                                @(paymentCompleted ? "text-success" : "text-secondary")">
                                 @paymentText
                             </span>
                         </div>
@@ -364,10 +362,12 @@
                                                                Model.CertificateFileName)"
                            download="@Model.CertificateFileName"
                            class="btn btn-sm btn-success">
-                            <em class="icon ni ni-download me-1"></em>
-                            Download Certificate
-                        </a>
-                    </div>
+
+                                <em class="icon ni ni-download me-1"></em>
+                                Download Certificate
+
+                            </a>
+                        </div>
                                         }
 
                 </div>

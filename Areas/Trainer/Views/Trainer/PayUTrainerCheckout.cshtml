@@ -1,0 +1,35 @@
+﻿@model TSSC.Unified.ViewModel.PayUTrainerCheckoutViewModel
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PayU Payment</title>
+</head>
+<body>
+
+    <h3>Redirecting to PayU Payment Gateway...</h3>
+    <p>Please wait. Do not refresh or close this page.</p>
+
+    <form id="payuForm"
+          method="post"
+          action="@Model.PaymentUrl">
+
+        @foreach (var item in Model.Parameters)
+        {
+            <input type="hidden"
+                   name="@item.Key"
+                   value="@item.Value" />
+        }
+
+    </form>
+
+    <script>
+        document.getElementById("payuForm").submit();
+    </script>
+
+</body>
+</html>

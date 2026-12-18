@@ -82,25 +82,23 @@
                             Batch Code
                         </th>
 
-                        <th>
+                      @*   <th>
                             Batch Name
-                        </th>
+                        </th> *@
 
                         <th>
                             Job Role
                         </th>
 
-                        <th>
-                            Start Date
-                        </th>
+                        <th>Domain Assessment Agency</th>
+                        <th>Domain Start Date</th>
+                        <th>Domain End Date</th>
+                        <th>Domain Master Trainer</th>
 
-                        <th>
-                            End Date
-                        </th>
-
-                        <th>
-                            Trainers
-                        </th>
+                        <th>Platform Assessment Agency</th>
+                        <th>Platform Start Date</th>
+                        <th>Platform End Date</th>
+                        <th>Platform Master Trainer</th>
 
                         <th>
                             Action
@@ -134,12 +132,12 @@
 
 
                                 <!-- BATCH NAME -->
-                                <td>
+                              @*   <td>
                                     <strong>
                                         @batch.BatchName
                                     </strong>
                                 </td>
-
+ *@
 
                                 <!-- JOB ROLE -->
                                 <td>
@@ -147,29 +145,42 @@
                                 </td>
 
 
-                                <!-- START DATE -->
+                                <!-- DOMAIN DETAILS -->
+
                                 <td>
-                                    @(batch.StartDate.HasValue
-                                                                ? batch.StartDate.Value.ToString("dd-MM-yyyy")
-                                                                : "-")
-                                                                  </td>
+                                    @(batch.DomainAssessmentAgency?.AgencyName ?? "-")
+                                </td>
 
-
-                                <!-- END DATE -->
                                 <td>
-                                    @(batch.EndDate.HasValue
-                                                                ? batch.EndDate.Value.ToString("dd-MM-yyyy")
-                                                                : "-")
-                        </td>
+                                    @(batch.DomainStartDate?.ToString("dd-MMM-yyyy") ?? "-")
+                                </td>
+
+                                <td>
+                                    @(batch.DomainEndDate?.ToString("dd-MMM-yyyy") ?? "-")
+                                </td>
+
+                                <td>
+                                    @(batch.DomainMasterTrainer?.CandidateName ?? "Not Assigned")
+                                </td>
 
 
-                                                    <!-- TRAINERS -->
-                                                    <td>
-                                                        <span class="badge badge-dim bg-primary">
-                                                            @trainerCount
-                                                        </span>
-                                                    </td>
+                                <!-- PLATFORM DETAILS -->
 
+                                <td>
+                                    @(batch.PlatformAssessmentAgency?.AgencyName ?? "-")
+                                </td>
+
+                                <td>
+                                    @(batch.PlatformStartDate?.ToString("dd-MMM-yyyy") ?? "-")
+                                </td>
+
+                                <td>
+                                    @(batch.PlatformEndDate?.ToString("dd-MMM-yyyy") ?? "-")
+                                </td>
+
+                                <td>
+                                    @(batch.PlatformMasterTrainer?.CandidateName ?? "Not Assigned")
+                                </td>
 
                                                     <!-- ACTION -->
                                                     <td>

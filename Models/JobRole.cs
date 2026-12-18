@@ -55,6 +55,7 @@ namespace TSSC.Unified.Models
         public bool IsActive { get; set; } = true;
 
         public bool? ReOpen { get; set; } = false;
+        public string? JobRoleCategory { get; set; }
         // Navigation Property
         public virtual ICollection<JobRoleDocument> Documents { get; set; }
             = new List<JobRoleDocument>();
