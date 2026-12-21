@@ -201,8 +201,13 @@ public class GovernmentBatchImportService : IGovernmentBatchImportService
                 // numbers
                 var (bs, bsBad) = ReadInt(ws.Cell(r, Col("BatchSize"))); if (bsBad) Err("Batch Size", "Must be a whole number."); g.BatchSize = bs;
                 var (en, enBad) = ReadInt(ws.Cell(r, Col("Enrolled"))); if (enBad) Err("Enrolled Candidates", "Must be a whole number."); g.Enrolled = en;
-                var (rate, rBad) = ReadDecimal(ws.Cell(r, Col("Rate"))); if (rBad) Err("Rate", "Must be a number."); g.Rate = rate;
-                var (amt, aBad) = ReadDecimal(ws.Cell(r, Col("Amount"))); if (aBad) Err("Amount", "Must be a number."); g.Amount = amt;
+                //var (rate, rBad) = ReadDecimal(ws.Cell(r, Col("Rate"))); if (rBad) Err("Rate", "Must be a number."); g.Rate = rate;
+                //var (amt, aBad) = ReadDecimal(ws.Cell(r, Col("Amount"))); if (aBad) Err("Amount", "Must be a number."); g.Amount = amt;
+                var (rate, rBad) = ReadDecimal(ws.Cell(r, Col("Rate")));
+                if (rBad || rate < 0) Err("Rate", "Must be a number, 0 or more."); g.Rate = rate;
+
+                var (amt, aBad) = ReadDecimal(ws.Cell(r, Col("Amount")));
+                if (aBad || amt < 0) Err("Amount", "Must be a number, 0 or more."); g.Amount = amt;
 
                 // yes / no
                 var (al, alBad) = ReadYesNo(ws.Cell(r, Col("Aligned"))); if (alBad) Err("Aligned Status", "Use Yes or No."); g.Aligned = al;

@@ -305,7 +305,9 @@ public class GovernmentBatchController : Controller
             Track("Job Role", b.JobRoleId, role.Id, () =>
             {
                 b.JobRoleId = role.Id;
-                b.GuestJobRoleName = $"{role.JobRoleTitle} - ({role.QPCode})" + (string.IsNullOrWhiteSpace(role.QPVersion) ? "" : $" - {role.QPVersion}");
+                var gjr = $"{role.JobRoleTitle} - ({role.QPCode})" + (string.IsNullOrWhiteSpace(role.QPVersion) ? "" : $" - {role.QPVersion}");
+                b.GuestJobRoleName = gjr.Length > 200 ? gjr[..200] : gjr;
+               // b.GuestJobRoleName = $"{role.JobRoleTitle} - ({role.QPCode})" + (string.IsNullOrWhiteSpace(role.QPVersion) ? "" : $" - {role.QPVersion}");
             });
         Track("Batch Type", b.GovernmentBatchType, N(vm.GovernmentBatchType), () => b.GovernmentBatchType = N(vm.GovernmentBatchType));
         Track("Batch Size", b.BatchSize, vm.BatchSize, () => b.BatchSize = vm.BatchSize);
