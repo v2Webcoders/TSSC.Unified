@@ -77,7 +77,6 @@ namespace QUIZAPP.Areas.HRMS.Controllers
             return RedirectToAction(nameof(EmployeeDashboard));
         }
 
-
         [Authorize(Roles = "StandardsTeam")]
         public async Task<IActionResult> StandardsHeadDashboard(string? financialYear)
         {
@@ -1605,7 +1604,7 @@ namespace QUIZAPP.Areas.HRMS.Controllers
                 nameof(ApprovalDetails),
                 new { source = input.Source, id = input.Id });
         }
-        
+
 
         private async Task<List<WorkforceEmployeeVm>> GetTodayWorkforceAsync(DateTime today)
         {
