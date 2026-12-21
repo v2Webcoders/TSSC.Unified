@@ -1,0 +1,115 @@
+﻿@using TSSC.Unified.ViewModel
+@using static TSSC.Unified.ViewModel.GovernmentBatchVM
+@model GovUploadVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout"; ViewData["Title"] = "Upload Government Batches";
+}
+
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">Upload Government Batches</h3>
+                            <div class="nk-block-des text-soft"><p>Each row of the Excel file is one complete batch. There is no candidate upload.</p></div>
+                        </div>
+                        <div class="nk-block-head-content">
+                            <a asp-area="Admin" asp-controller="GovernmentBatch" asp-action="Index" class="btn btn-outline-light">
+                                <em class="icon ni ni-list"></em><span>Government Batches</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                @if (TempData["ErrorMessage"] is string err)
+                {
+                    <div class="alert alert-danger">@err</div>
+                }
+
+                <div class="nk-block">
+                    <div class="card card-bordered">
+                        <div class="card-inner">
+
+                            <div class="alert alert-info">
+                                <h6 class="alert-heading">How the upload works</h6>
+                                <ul class="mb-0">
+                                    <li>New Batch IDs are created and approved automatically. Existing Government batches are updated from the file.</li>
+                                    <li>Rows with a problem are skipped and reported. All valid rows in the same file are still imported.</li>
+                                    <li>A batch that already has an assessment agency, a completed assessment or an assessment date cannot be updated by upload.</li>
+                                    <li>The Job Role must contain the QP code in brackets and exist in the master. An empty or NA agency is allowed.</li>
+                                    <li>Dates: dd/MM/yyyy. Use the template below.</li>
+                                </ul>
+                            </div>
+
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                            <form asp-area="Admin" asp-controller="GovernmentBatch" asp-action="Upload" method="post"
+                                  enctype="multipart/form-data" id="govUploadForm">
+                                <div class="form-group">
+                                    <label asp-for="GovernmentFile" class="form-label">Government batch file <span class="text-danger">*</span></label>
+                                    <input asp-for="GovernmentFile" type="file" class="form-control" accept=".xlsx" />
+                                    <span asp-validation-for="GovernmentFile" class="text-danger"></span>
+                                    <div class="form-note">Accepted format: .xlsx. Maximum size: 10 MB (up to 5000 rows).</div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 mt-3">
+                                    <button type="submit" class="btn btn-primary" id="govSubmit">
+                                        <em class="icon ni ni-upload"></em><span>Upload</span>
+                                    </button>
+                                    <a asp-area="Admin" asp-controller="GovernmentBatch" asp-action="DownloadTemplate" class="btn btn-outline-primary">
+                                        <em class="icon ni ni-download"></em><span>Download Template</span>
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.Recent.Any())
+                {
+                    <div class="nk-block">
+                        <div class="card card-bordered">
+                            <div class="card-inner">
+                                <h5 class="title">Recent uploads</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered">
+                                        <thead><tr><th>Date</th><th>File</th><th>Rows</th><th>Imported</th><th>Not imported</th><th>Status</th><th></th></tr></thead>
+                                        <tbody>
+                                            @foreach (var u in Model.Recent)
+                                            {
+                                                var cls = u.Status == "Success" ? "bg-success" : u.Status == "Partial" ? "bg-warning text-dark" : "bg-danger";
+                                                <tr>
+                                                    <td>@u.UploadedOn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                                    <td>@u.FileName</td>
+                                                    <td>@u.TotalRows</td>
+                                                    <td>@u.SuccessRows</td>
+                                                    <td>@u.FailedRows</td>
+                                                    <td><span class="badge @cls">@u.Status</span></td>
+                                                    <td><a asp-area="Admin" asp-controller="GovernmentBatch" asp-action="Result" asp-route-id="@u.Id">View report</a></td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.getElementById("govUploadForm").addEventListener("submit", function () {
+            var b = document.getElementById("govSubmit");
+            b.disabled = true;
+            b.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span><span>Importing...</span>';
+        });
+    </script>
+}

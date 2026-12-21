@@ -1,0 +1,115 @@
+﻿@using TSSC.Unified.ViewModel
+@using static TSSC.Unified.ViewModel.GovernmentBatchVM
+@model GovResultVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout"; ViewData["Title"] = "Upload Result";
+    var badge = Model.Status == "Success" ? "bg-success" : Model.Status == "Partial" ? "bg-warning text-dark" : "bg-danger";
+    var hasIssues = Model.Issues.Any() || Model.FileErrors.Any();
+}
+
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">Upload Result <span class="badge @badge ms-2">@Model.Status</span></h3>
+                            <div class="nk-block-des text-soft">
+                                <p>@Model.FileName, uploaded @Model.UploadedOn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+                            </div>
+                        </div>
+                        <div class="nk-block-head-content d-flex flex-wrap gap-2">
+                            <a asp-action="Upload" class="btn btn-outline-light"><em class="icon ni ni-upload"></em><span>Upload another file</span></a>
+                            <a asp-action="Index" class="btn btn-primary"><em class="icon ni ni-list"></em><span>Government Batches</span></a>
+                        </div>
+                    </div>
+                </div>
+
+                @if (TempData["GovSummary"] is string summary)
+                {
+                    <div class="alert alert-@(Model.Status == "Success" ? "success" : Model.Status == "Partial" ? "warning" : "danger")">@summary</div>
+                }
+
+                <div class="nk-block">
+                    <div class="row g-gs">
+                        <div class="col-md-4">
+                            <div class="card card-bordered">
+                                <div class="card-inner">
+                                    <span class="text-soft">Rows read</span><h3 class="mt-1">@Model.TotalRows</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card card-bordered">
+                                <div class="card-inner">
+                                    <span class="text-soft">Imported (created or updated)</span><h3 class="mt-1 text-success">@Model.Imported</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card card-bordered">
+                                <div class="card-inner">
+                                    <span class="text-soft">Not imported</span><h3 class="mt-1 @(Model.NotImported > 0 ? "text-danger" : "")">@Model.NotImported</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.FileErrors.Any())
+                {
+                    <div class="nk-block">
+                        <div class="alert alert-danger">
+                            <h6 class="alert-heading">The file was rejected</h6>
+                            <ul class="mb-0">@foreach (var e in Model.FileErrors)
+                                {
+                                    <li>@e</li>
+                                }</ul>
+                        </div>
+                    </div>
+                }
+
+                @if (Model.Issues.Any())
+                {
+                    <div class="nk-block">
+                        <div class="card card-bordered">
+                            <div class="card-inner">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h5 class="title mb-0">Rows not imported</h5>
+                                    <a asp-action="DownloadReport" asp-route-id="@Model.LogId" class="btn btn-outline-primary btn-sm">
+                                        <em class="icon ni ni-download"></em><span>Download report (Excel)</span>
+                                    </a>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="datatable-init-export table table-sm table-bordered">
+                                        <thead class="table-light"><tr><th>Row</th><th>Batch ID</th><th>Result</th><th>Column</th><th>Reason</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var i in Model.Issues)
+                                            {
+                                                <tr>
+                                                    <td>@i.Row</td>
+                                                    <td>@i.BatchId</td>
+                                                    <td><span class="badge @(i.Kind == "Skipped" ? "bg-warning text-dark" : "bg-danger")">@i.Kind</span></td>
+                                                    <td>@i.Column</td>
+                                                    <td>@i.Message</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="form-note mt-2">Fix these rows in the file and upload it again. Rows already imported are simply updated.</div>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else if (!hasIssues)
+                {
+                    <div class="nk-block"><div class="alert alert-success">Every row was imported.</div></div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

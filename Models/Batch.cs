@@ -141,6 +141,9 @@ namespace TSSC.Unified.Models
         [ForeignKey(nameof(AssessmentAgencyRefId))]
         public AssessmentAgency? AssessmentAgencyRef { get; set; }
 
+        [StringLength(450)]
+        public string? UpdatedByUserId { get; set; }
+
         // Candidate enrollments: used for Paid/CSR.
         // Government tracker imports should not create these records.
 

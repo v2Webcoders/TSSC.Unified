@@ -89,6 +89,8 @@ public interface IExcelTemplateService
 {
     byte[] GenerateBatchCandidateTemplate(string templateType);
     string GetFileName(string templateType);
+    byte[] GenerateGovernmentTemplate();
+
 }
 
 public class ExcelTemplateService : IExcelTemplateService
@@ -169,5 +171,35 @@ public class ExcelTemplateService : IExcelTemplateService
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return ms.ToArray();
+    }
+
+    public byte[] GenerateGovernmentTemplate()
+    {
+        var headers = GovernmentBatchImportService.TemplateHeaders;
+        using var wb = new XLWorkbook();
+        var ws = wb.Worksheets.Add("Sheet1");
+        ws.Style.Font.FontName = "Arial"; ws.Style.Font.FontSize = 10;
+        var last = BatchTemplateDefinitions.MaxDataRows + 1;
+
+        for (var i = 0; i < headers.Length; i++)
+        {
+            var c = ws.Cell(1, i + 1);
+            c.Value = headers[i];
+            c.Style.Font.Bold = true; c.Style.Font.FontColor = XLColor.White;
+            c.Style.Fill.BackgroundColor = XLColor.FromHtml("#1F4E79");
+            c.Style.Alignment.WrapText = true; c.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+            ws.Column(i + 1).Width = 20;
+        }
+        foreach (var col in new[] { 10, 11, 21, 22, 28 })
+            ws.Range(2, col, last, col).Style.NumberFormat.Format = "dd/MM/yyyy";
+        ws.Range(2, 19, last, 19).Style.NumberFormat.Format = "@";       // mobile numbers
+        foreach (var col in new[] { 20, 27 })
+        {
+            var dv = ws.Range(2, col, last, col).CreateDataValidation();
+            dv.List("Yes,No", true); dv.IgnoreBlanks = true;
+        }
+        ws.Row(1).Height = 42; ws.SheetView.FreezeRows(1);
+
+        using var ms = new MemoryStream(); wb.SaveAs(ms); return ms.ToArray();
     }
 }

@@ -95,13 +95,19 @@ public class CandidateImportService : ICandidateImportService
             // ---- headers (row 1), matched by name, not position
             var headerMap = new Dictionary<string, int>();
             var lastCol = ws.Row(1).LastCellUsed()?.Address.ColumnNumber ?? 0;
+
+            var rawNames = new Dictionary<string, string>();
+
             for (var c = 1; c <= lastCol; c++)
             {
+
                 var raw = ws.Cell(1, c).GetString();
                 if (string.IsNullOrWhiteSpace(raw)) continue;
                 var key = Norm(raw);
+                rawNames[key] = raw.Replace("*", "").Trim();
                 if (!headerMap.TryAdd(key, c))
                     result.Errors.Add(new(1, raw, $"Duplicate column '{raw.Trim()}'."));
+                
             }
 
             var known = columns.Select(c => Norm(c.Header)).ToHashSet();

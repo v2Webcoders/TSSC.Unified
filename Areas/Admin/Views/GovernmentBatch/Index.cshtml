@@ -1,0 +1,147 @@
+﻿@using TSSC.Unified.ViewModel
+@using static TSSC.Unified.ViewModel.GovernmentBatchVM
+@model IEnumerable<GovBatchListItemVM>
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout"; ViewData["Title"] = "Government Batches"; string D(DateTime? d) => d?.ToString("dd-MM-yyyy") ?? "";
+}
+
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">Government Batches</h3>
+                            <div class="nk-block-des text-soft"><p>Batches created from Government tracker uploads.</p></div>
+                        </div>
+                        <div class="nk-block-head-content">
+                            <a asp-area="Admin" asp-controller="GovernmentBatch" asp-action="Upload" class="btn btn-primary">
+                                <em class="icon ni ni-upload"></em><span>Upload Batches</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="nk-block">
+                    <div class="row g-gs">
+                        <div class="col-md-4">
+                            <div class="card card-bordered">
+                                <div class="card-inner">
+                                    <span class="text-soft">Total batches</span><h3 class="mt-1">@Model.Count()</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card card-bordered">
+                                <div class="card-inner">
+                                    <span class="text-soft">Agency allocated or assessed</span><h3 class="mt-1">@Model.Count(x => x.Locked)</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card card-bordered">
+                                <div class="card-inner">
+                                    <span class="text-soft">Open (no agency yet)</span><h3 class="mt-1">@Model.Count(x => !x.Locked)</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="nk-block">
+                    <div class="card card-bordered">
+                        <div class="card-inner">
+                            @if (!Model.Any())
+                            {
+                                <div class="text-center py-5">
+                                    <em class="icon ni ni-folder-open" style="font-size:35px;"></em>
+                                    <h6 class="mt-2">No Government batches yet</h6>
+                                    <a asp-action="Upload" class="btn btn-primary btn-sm">Upload your first file</a>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="table-responsive">
+                                    <table class="datatable-init-export table table-tranx table_custom table-bordered">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Batch ID</th>
+                                                <th>Scheme</th>
+                                                <th>Job Role</th>
+                                                <th>Type</th>
+                                                <th>TP / TC</th>
+                                                <th>State</th>
+                                                <th>Size / Enrolled</th>
+                                                <th>Duration</th>
+                                                <th>Agency</th>
+                                                <th>Rate / Amount</th>
+                                                <th>Manager</th>
+                                                <th>Current Status</th>
+                                                <th>Assessment</th>
+                                                <th>Created</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var b in Model)
+                                            {
+                                                <tr>
+                                                    <td><span class="fw-bold text-primary">@b.BatchId</span></td>
+                                                    <td>
+                                                        <div>@b.SchemeType</div>
+                                                        <div class="small text-soft">@b.SchemeProgramModel@(string.IsNullOrWhiteSpace(b.SubScheme) ? "" : " / " + b.SubScheme)</div>
+                                                    </td>
+                                                    <td>@b.JobRole</td>
+                                                    <td>@b.BatchType</td>
+                                                    <td><div>@b.TpName</div><div class="small text-soft">@b.TcName</div></td>
+                                                    <td>@b.State</td>
+                                                    <td>@(b.BatchSize?.ToString() ?? "-") / @(b.EnrolledCandidates?.ToString() ?? "-")</td>
+                                                    <td data-order="@b.StartDate.ToString("yyyyMMdd")">@D(b.StartDate)<br /><span class="small text-soft">to @D(b.EndDate)</span></td>
+                                                    <td>
+                                                        @if (b.AgencyRefId.HasValue)
+                                                        {
+                                                            <span class="badge bg-success">@b.AgencyName</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-light text-dark">Not allocated</span>
+                                                        }
+                                                    </td>
+                                                    <td>@(b.Rate?.ToString("0.##") ?? "-") / @(b.Amount?.ToString("0.##") ?? "-")</td>
+                                                    <td>@b.Manager</td>
+                                                    <td>@b.CurrentStatus</td>
+                                                    <td>
+                                                        @if (b.IsAssessmentCompleted == true)
+                                                        {
+                                                            <span class="badge bg-success">Done</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-light text-dark">Pending</span>
+                                                        }
+                                                        @if (b.ActualAssessmentDate.HasValue)
+                                                        {
+                                                            <div class="small text-soft">@D(b.ActualAssessmentDate)</div>
+                                                        }
+                                                    </td>
+                                                    <td data-order="@b.CreatedOn.ToString("yyyyMMdd")">@D(b.CreatedOn)</td>
+                                                    <td class="text-nowrap">
+                                                        <a asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary">View</a>
+                                                        <a asp-action="Edit" asp-route-id="@b.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

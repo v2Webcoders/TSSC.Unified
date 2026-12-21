@@ -1,0 +1,137 @@
+﻿@using TSSC.Unified.ViewModel
+@using static TSSC.Unified.ViewModel.GovernmentBatchVM
+@model GovBatchDetailsVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout"; ViewData["Title"] = "Government Batch";
+    var b = Model.Batch;
+    string D(DateTime? d) => d?.ToString("dd/MM/yyyy") ?? "-";
+    string V(string? s) => string.IsNullOrWhiteSpace(s) ? "-" : s;
+    string U(string? id) => id != null && Model.Users.TryGetValue(id, out var n) ? n : "-";
+    string YN(bool? v) => v == null ? "-" : v.Value ? "Yes" : "No";
+    var groups = new (string Title, (string Label, string Value)[] Rows)[]
+    {
+        ("Scheme", new[] { ("Tracker Source", V(b.TrackerSource)), ("Scheme Type", V(b.GovernmentSchemeType)),
+                           ("Scheme / Program / Model", V(b.SchemeProgramModel)), ("Sub Scheme", V(b.SubScheme)) }),
+        ("Batch", new[] { ("Job Role", V(Model.JobRoleDisplay ?? b.GuestJobRoleName)), ("Batch Type", V(b.GovernmentBatchType)),
+                          ("Batch Size", b.BatchSize?.ToString() ?? "-"), ("Enrolled Candidates", b.EnrolledCandidates?.ToString() ?? "-"),
+                          ("Start Date", D(b.StartDate)), ("End Date", D(b.EndDate)) }),
+        ("Partner", new[] { ("TP Name", V(b.GuestTPName)), ("TC Name", V(b.GuestTCName)), ("State", V(b.State)) }),
+        ("TP Contact", new[] { ("Spoc Name", V(b.TPSpocName)), ("Spoc Email", V(b.TPSpocEmail)), ("Spoc Mobile", V(b.TPSpocMobile)) }),
+        ("Workflow", new[] { ("Aligned", YN(b.IsAligned)), ("Batch Received", D(b.BatchReceivedDate)), ("Assigned", D(b.AssignedDate)),
+                             ("Rate", b.Rate?.ToString("0.##") ?? "-"), ("Amount", b.Amount?.ToString("0.##") ?? "-"),
+                             ("Manager", V(b.Manager)), ("Current Status", V(b.CurrentStatus)) }),
+        ("Assessment (managed in the Assessment flow)", new[] { ("Assessment Agency", V(b.AssessmentAgencyName)),
+                             ("Assessment Completed", YN(b.IsAssessmentCompleted)), ("Actual Assessment Date", D(b.ActualAssessmentDate)) })
+    };
+}
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">
+                                @b.BatchId
+                                @{
+                                    var statusCls = b.Status?.ToLower() switch
+                                    {
+                                        "approved" => "bg-success",
+                                        "rejected" => "bg-danger",
+                                        "pending" => "bg-warning text-dark",
+                                        "completed" => "bg-info",
+                                        _ => "bg-secondary"
+                                    };
+                                }
+                                <span class="badge @statusCls ms-2">@b.Status</span>
+                                @if (Model.Locked)
+                                {
+                                    <span class="badge bg-warning text-dark ms-1">Locked for upload</span>
+                                }
+                            </h3>
+                            <div class="nk-block-des text-soft">
+                                <p>
+                                    Government batch. Created @b.CreatedOn.ToLocalTime().ToString("dd/MM/yyyy HH:mm") by @U(b.CreatedByUserId)
+                                    @if (b.UpdatedOn.HasValue)
+                                    {
+                                        <text>. Last updated @b.UpdatedOn.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm") by @U(b.UpdatedByUserId)</text>
+                                    }
+                                </p>
+                                @if (!string.IsNullOrWhiteSpace(b.ApprovalRemarks))
+                                {
+                                    <p class="mb-0">
+                                        <strong>Remarks:</strong> @b.ApprovalRemarks
+                                        @if (b.ApprovedOn.HasValue)
+                                        {
+                                            <span class="text-soft">(@b.ApprovedOn.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))</span>
+                                        }
+                                    </p>
+                                }
+                            </div>
+                        </div>
+                        <div class="nk-block-head-content d-flex flex-wrap gap-2">
+                            <a asp-action="Index" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em><span>Back</span></a>
+                            <a asp-action="Edit" asp-route-id="@b.Id" class="btn btn-primary"><em class="icon ni ni-edit"></em><span>Edit</span></a>
+                        </div>
+                    </div>
+                </div>
+
+                @if (TempData["SuccessMessage"] is string ok)
+                {
+                    <div class="alert alert-success alert-dismissible fade show">@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                }
+
+                @foreach (var g in groups)
+                {
+                    <div class="nk-block">
+                        <div class="card card-bordered">
+                            <div class="card-inner">
+                                <h6 class="title mb-3">@g.Title</h6>
+                                <div class="row g-3">
+                                    @foreach (var r in g.Rows)
+                                    {
+                                        <div class="col-md-4"><div class="text-soft small">@r.Label</div><div class="fw-medium">@r.Value</div></div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <div class="nk-block">
+                    <div class="card card-bordered">
+                        <div class="card-inner">
+                            <h6 class="title mb-3">Change history</h6>
+                            @if (!Model.Audit.Any())
+                            {
+                                <p class="text-soft mb-0">No edits yet.</p>
+                            }
+                            else
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered">
+                                        <thead><tr><th>When</th><th>By</th><th>Field</th><th>Old value</th><th>New value</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var a in Model.Audit)
+                                            {
+                                                <tr>
+                                                    <td>@a.ChangedOn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                                    <td>@U(a.ChangedByUserId)</td>
+                                                    <td>@a.FieldName</td>
+                                                    <td>@V(a.OldValue)</td>
+                                                    <td>@V(a.NewValue)</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,128 @@
+﻿@using TSSC.Unified.ViewModel
+@using static TSSC.Unified.ViewModel.GovernmentBatchVM
+@model GovBatchEditVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout"; ViewData["Title"] = "Edit Government Batch";
+}
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">Edit @Model.BatchId</h3>
+                            <div class="nk-block-des text-soft"><p>Every change is recorded with your name and the old and new values.</p></div>
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.Locked)
+                {
+                    <div class="alert alert-warning">
+                        This batch has an assessment agency, a completed assessment or an assessment date.
+                        Upload cannot change it, so corrections are made here. Take care with the job role and the dates.
+                    </div>
+                }
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <div class="nk-block">
+                    <div class="card card-bordered">
+                        <div class="card-inner">
+                            <form asp-area="Admin" asp-controller="GovernmentBatch" asp-action="Edit" method="post">
+                                <input type="hidden" asp-for="Id" />
+                                <div class="row g-4">
+
+                                    <div class="col-md-4"><label class="form-label">Batch ID</label><input class="form-control" value="@Model.BatchId" disabled /></div>
+                                    <div class="col-md-4">
+    <label asp-for="Status" class="form-label">Status</label>
+    <select asp-for="Status" class="form-select">
+                                            @if (!GovBatchEditVM.StatusOptions.Contains(Model.Status))
+                                            {
+                <option value="@Model.Status">@Model.Status (current)</option>
+                                            }
+                                            @foreach (var s in GovBatchEditVM.StatusOptions)
+                                            {
+                                                <option value="@s">@s</option>
+                                            }
+    </select>
+    <span asp-validation-for="Status" class="text-danger"></span>
+</div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Assessment agency</label>
+                                        <input class="form-control" value="@(Model.AgencyName ?? "Not allocated")" disabled />
+                                        <div class="form-note">Managed in the Assessment flow. It cannot be changed or cleared here.</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label asp-for="StatusRemarks" class="form-label">Status remarks</label>
+                                        <textarea asp-for="StatusRemarks" class="form-control" rows="2"></textarea>
+                                        <span asp-validation-for="StatusRemarks" class="text-danger"></span>
+                                        <div class="form-note">Required when the status is Rejected.</div>
+                                    </div>
+
+                                    <div class="col-md-4"><label asp-for="TrackerSource" class="form-label">Tracker Source</label><input asp-for="TrackerSource" class="form-control" /><span asp-validation-for="TrackerSource" class="text-danger"></span></div>
+                                    <div class="col-md-4"><label asp-for="GovernmentSchemeType" class="form-label">Scheme (PMKVY / NON-PMKVY)</label><input asp-for="GovernmentSchemeType" class="form-control" /><span asp-validation-for="GovernmentSchemeType" class="text-danger"></span></div>
+                                    <div class="col-md-4"><label asp-for="SchemeProgramModel" class="form-label">Scheme / Program / Model</label><input asp-for="SchemeProgramModel" class="form-control" /><span asp-validation-for="SchemeProgramModel" class="text-danger"></span></div>
+                                    <div class="col-md-4"><label asp-for="SubScheme" class="form-label">Sub Scheme</label><input asp-for="SubScheme" class="form-control" /></div>
+
+                                    <div class="col-md-8">
+                                        <label asp-for="JobRoleId" class="form-label">Job Role <span class="text-danger">*</span></label>
+                                        <select asp-for="JobRoleId" asp-items="Model.JobRoles" class="form-select"><option value="">Select Job Role</option></select>
+                                        <span asp-validation-for="JobRoleId" class="text-danger"></span>
+                                    </div>
+                                    <div class="col-md-4"><label asp-for="GovernmentBatchType" class="form-label">Batch Type</label><input asp-for="GovernmentBatchType" class="form-control" /></div>
+
+                                    <div class="col-md-3"><label asp-for="BatchSize" class="form-label">Batch Size</label><input asp-for="BatchSize" class="form-control" /><span asp-validation-for="BatchSize" class="text-danger"></span></div>
+                                    <div class="col-md-3"><label asp-for="EnrolledCandidates" class="form-label">Enrolled Candidates</label><input asp-for="EnrolledCandidates" class="form-control" /><span asp-validation-for="EnrolledCandidates" class="text-danger"></span></div>
+                                    <div class="col-md-3"><label asp-for="StartDate" class="form-label">Batch Start Date <span class="text-danger">*</span></label><input asp-for="StartDate" type="date" class="form-control" /><span asp-validation-for="StartDate" class="text-danger"></span></div>
+                                    <div class="col-md-3"><label asp-for="EndDate" class="form-label">Batch End Date <span class="text-danger">*</span></label><input asp-for="EndDate" type="date" class="form-control" /><span asp-validation-for="EndDate" class="text-danger"></span></div>
+
+                                    <div class="col-md-4"><label asp-for="GuestTPName" class="form-label">TP Name</label><input asp-for="GuestTPName" class="form-control" /></div>
+                                    <div class="col-md-4"><label asp-for="GuestTCName" class="form-label">TC Name</label><input asp-for="GuestTCName" class="form-control" /></div>
+                                    <div class="col-md-4"><label asp-for="State" class="form-label">State</label><input asp-for="State" class="form-control" /></div>
+
+                                    <div class="col-md-4"><label asp-for="TPSpocName" class="form-label">TP Spoc Name</label><input asp-for="TPSpocName" class="form-control" /></div>
+                                    <div class="col-md-4"><label asp-for="TPSpocEmail" class="form-label">TP Spoc Email</label><input asp-for="TPSpocEmail" class="form-control" /><span asp-validation-for="TPSpocEmail" class="text-danger"></span></div>
+                                    <div class="col-md-4"><label asp-for="TPSpocMobile" class="form-label">TP Spoc Mobile</label><input asp-for="TPSpocMobile" class="form-control" /></div>
+
+                                    <div class="col-md-3">
+                                        <label asp-for="IsAligned" class="form-label">Aligned</label>
+                                        <select asp-for="IsAligned" class="form-select"><option value="">-</option><option value="true">Yes</option><option value="false">No</option></select>
+                                    </div>
+                                    <div class="col-md-3"><label asp-for="BatchReceivedDate" class="form-label">Batch Received Date</label><input asp-for="BatchReceivedDate" type="date" class="form-control" /></div>
+                                    <div class="col-md-3"><label asp-for="AssignedDate" class="form-label">Assigned Date</label><input asp-for="AssignedDate" type="date" class="form-control" /></div>
+                                    <div class="col-md-3"><label asp-for="CurrentStatus" class="form-label">Current Status</label><input asp-for="CurrentStatus" class="form-control" /></div>
+
+                                    <div class="col-md-4"><label asp-for="Rate" class="form-label">Rate</label><input asp-for="Rate" class="form-control" /><span asp-validation-for="Rate" class="text-danger"></span></div>
+                                    <div class="col-md-4"><label asp-for="Amount" class="form-label">Amount</label><input asp-for="Amount" class="form-control" /><span asp-validation-for="Amount" class="text-danger"></span></div>
+                                    <div class="col-md-4"><label asp-for="Manager" class="form-label">Manager</label><input asp-for="Manager" class="form-control" /></div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label">Assessment completed</label>
+                                        <input class="form-control" value="@(Model.IsAssessmentCompleted == true ? "Yes" : "No")" disabled />
+                                        <div class="form-note">Managed in the Assessment flow.</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Actual assessment date</label>
+                                        <input class="form-control" value="@(Model.ActualAssessmentDate?.ToString("dd/MM/yyyy") ?? "-")" disabled />
+                                    </div>
+
+                                    <div class="col-12 d-flex gap-2">
+                                        <button type="submit" class="btn btn-primary"><em class="icon ni ni-check-circle"></em><span>Save Changes</span></button>
+                                        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-light">Cancel</a>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<partial name="_ValidationScriptsPartial" />
+ }

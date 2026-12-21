@@ -95,6 +95,7 @@ builder.Services.AddScoped<SampleEmployeeSeeder>();
 builder.Services.AddScoped<ITPNotifier, TPNotifier>();
 builder.Services.AddScoped<IExcelTemplateService, ExcelTemplateService>();
 builder.Services.AddScoped<ICandidateImportService, CandidateImportService>();
+builder.Services.AddScoped<IGovernmentBatchImportService, GovernmentBatchImportService>();
 builder.Services.AddMemoryCache();
 
 var app = builder.Build();

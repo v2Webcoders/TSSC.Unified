@@ -114,6 +114,7 @@ namespace QUIZAPP
         public DbSet<Invoice> Invoices { get; set; }
         public DbSet<TPEmailLog> TPEmailLogs { get; set; }
         public DbSet<BatchUploadLog> BatchUploadLogs { get; set; }
+        public DbSet<BatchAuditLog> BatchAuditLogs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

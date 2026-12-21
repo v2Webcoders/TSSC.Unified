@@ -371,7 +371,33 @@
                         </div>
                     </div>
                 </div>
-                
+                @if (Model.UploadHistory.Any())
+                {
+                    <div class="nk-block">
+                        <div class="card card-bordered">
+                            <div class="card-inner">
+                                <h5 class="title">Upload History</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered">
+                                        <thead><tr><th>Date</th><th>File</th><th>Rows OK / Total</th><th>Status</th><th>Details</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var h in Model.UploadHistory)
+                                            {
+                                                <tr>
+                                                    <td>@h.UploadedOn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                                    <td>@h.FileName</td>
+                                                    <td>@h.SuccessRows / @h.TotalRows</td>
+                                                    <td><span class="badge @(h.Status == "Success" ? "bg-success" : "bg-danger")">@h.Status</span></td>
+                                                    <td>@(h.FailedRows > 0 ? $"{h.FailedRows} error(s)" : "")</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
 
             </div>
         </div>
