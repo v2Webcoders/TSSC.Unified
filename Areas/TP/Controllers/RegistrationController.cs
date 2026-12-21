@@ -1137,17 +1137,40 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 //application.OverallApprovalStatusUpdatedOn = DateTime.UtcNow;
                 //application.UpdatedOn = DateTime.UtcNow;
 
+                //            var rejected = application.RejectedStage ?? application.CurrentStage;
+                //            var entry = application.RegistrationRoute == "Referral" ? "REGIONAL" : "AFFILIATIONS_ASSIGN";
+
+                //            var order = new[] { "AFFILIATIONS_ASSIGN","REGIONAL","FINANCE","VERTICAL_HEAD",
+                //"SENIOR_REVIEWER_1","SENIOR_REVIEWER_2","CEO","PAYMENT_PROCESS",
+                //"FINANCE_CERTIFICATE","AFFILIATIONS_VERIFY" };
+
+                //            // reset the entry stage (for re-review) and the rejected stage onwards
+                //            ResetStage(application, entry);
+                //            for (var i = Array.IndexOf(order, rejected); i >= 0 && i < order.Length; i++)
+                //                ResetStage(application, order[i]);
+
+
                 var rejected = application.RejectedStage ?? application.CurrentStage;
-                var entry = application.RegistrationRoute == "Referral" ? "REGIONAL" : "AFFILIATIONS_ASSIGN";
+                bool referral = application.RegistrationRoute == "Referral";
+                bool hasRegional = !string.IsNullOrEmpty(application.AssignedRegionalUserId);
+                var entry = hasRegional ? "REGIONAL" : "AFFILIATIONS_ASSIGN";
 
-                var order = new[] { "AFFILIATIONS_ASSIGN","REGIONAL","FINANCE","VERTICAL_HEAD",
-    "SENIOR_REVIEWER_1","SENIOR_REVIEWER_2","CEO","PAYMENT_PROCESS",
-    "FINANCE_CERTIFICATE","AFFILIATIONS_VERIFY" };
+                var order = referral
+                    ? new[] { "REGIONAL","AFFILIATIONS_ASSIGN","FINANCE","VERTICAL_HEAD","SENIOR_REVIEWER_1",
+              "SENIOR_REVIEWER_2","CEO","PAYMENT_PROCESS","FINANCE_CERTIFICATE","AFFILIATIONS_VERIFY" }
+                    : new[] { "AFFILIATIONS_ASSIGN","REGIONAL","FINANCE","VERTICAL_HEAD","SENIOR_REVIEWER_1",
+              "SENIOR_REVIEWER_2","CEO","PAYMENT_PROCESS","FINANCE_CERTIFICATE","AFFILIATIONS_VERIFY" };
 
-                // reset the entry stage (for re-review) and the rejected stage onwards
-                ResetStage(application, entry);
-                for (var i = Array.IndexOf(order, rejected); i >= 0 && i < order.Length; i++)
-                    ResetStage(application, order[i]);
+                var start = Array.IndexOf(order, rejected);
+                if (start < 0)
+                {
+                    ModelState.AddModelError("", $"Unknown rejected stage: {rejected}");
+                    return await EditViewWithErrorsAsync(model, application.Id);
+                }
+
+                ResetStage(application, entry);                         // Regional re-reviews
+                for (var i = start; i < order.Length; i++)
+                    ResetStage(application, order[i]);                  // rejected stage onward only
 
                 //if (application.RegistrationRoute == "Referral")
                 //    application.Affiliations_Status = "Pending";   // keep the skipped step as is
