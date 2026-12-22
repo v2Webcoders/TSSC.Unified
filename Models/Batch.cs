@@ -144,11 +144,18 @@ namespace TSSC.Unified.Models
         [StringLength(450)]
         public string? UpdatedByUserId { get; set; }
 
+        public string? AssessmentStatus { get; set; }
+        public virtual ICollection<BatchAttendanceUpload> AttendanceUploads
+        { get; set; } = new List<BatchAttendanceUpload>();
+
         // Candidate enrollments: used for Paid/CSR.
         // Government tracker imports should not create these records.
 
         public ICollection<BatchCandidate> Candidates { get; set; }
             = new List<BatchCandidate>();
+
+
+
     }
 
     [Table("Candidates")]

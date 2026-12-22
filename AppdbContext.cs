@@ -115,6 +115,8 @@ namespace QUIZAPP
         public DbSet<TPEmailLog> TPEmailLogs { get; set; }
         public DbSet<BatchUploadLog> BatchUploadLogs { get; set; }
         public DbSet<BatchAuditLog> BatchAuditLogs { get; set; }
+        public DbSet<BatchAttendanceUpload> BatchAttendanceUploads
+        { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -133,7 +135,19 @@ namespace QUIZAPP
             entity.HasNoKey();
             entity.ToView("vw_StandardsHeadApprovals", "dbo");
         });
-    }
+            // Batch Attendance Upload relationship
+            modelBuilder.Entity<BatchAttendanceUpload>(entity =>
+            {
+                entity.ToTable("BatchAttendanceUploads");
+
+                entity.HasKey(x => x.Id);
+
+                entity.HasOne(x => x.Batch)
+                    .WithMany(x => x.AttendanceUploads)
+                    .HasForeignKey(x => x.BatchRecordId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+        }
 }
     
     }

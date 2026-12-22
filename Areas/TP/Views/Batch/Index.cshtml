@@ -218,9 +218,6 @@
 																	</div>
 																}
 															</td>
-
-
-
 															<td>
 																<div class="dropdown">
 																	<a href="#"
@@ -229,16 +226,33 @@
 																	   data-bs-popper-config='{"strategy":"fixed"}'>
 																		<em class="icon ni ni-more-h"></em>
 																	</a>
-																	<div class="dropdown-menu dropdown-menu-end" style="z-index:999 !important">
+
+																	<div class="dropdown-menu dropdown-menu-end"
+																		 style="z-index:999 !important">
 																		<ul class="link-list-opt no-bdr">
+
 																			@if (item.TemplateType == "CSR" || item.TemplateType == "Paid")
 																			{
 																				<li>
-																					<a asp-area="TP" asp-controller="Batch" asp-action="Reupload" asp-route-id="@item.Id">
-																						<em class="icon ni ni-upload"></em><span>Replace Candidates</span>
+																					<a asp-area="TP"
+																					   asp-controller="Batch"
+																					   asp-action="Reupload"
+																					   asp-route-id="@item.Id">
+																						<em class="icon ni ni-upload"></em>
+																						<span>Replace Candidates</span>
 																					</a>
 																				</li>
 																			}
+
+																			<li>
+																				<a asp-area="TP"
+																				   asp-controller="Batch"
+																				   asp-action="UploadAttendance"
+																				   asp-route-id="@item.Id">
+																					<em class="icon ni ni-file-xls"></em>
+																					<span>Upload Attendance</span>
+																				</a>
+																			</li>
 
 																			<li>
 																				<a asp-area="TP"
@@ -254,6 +268,7 @@
 																	</div>
 																</div>
 															</td>
+
 														</tr>
 													}
 

@@ -757,6 +757,36 @@
 		</a>
 
 	</li>
+
+
+
+	@if (User.IsInRole("MonitoringTeam"))
+	{
+		<li class="nk-menu-heading">
+			<div class="nk-menu-heading-content">
+				<span class="nk-menu-heading-text">
+					<em class="icon ni ni-clipboard-check"></em>
+					Training Monitoring
+				</span>
+			</div>
+		</li>
+
+		<li class="nk-menu-item">
+			<a asp-area="HRMS"
+			   asp-controller="TrainingMonitoring"
+			   asp-action="BatchList"
+			   class="nk-menu-link">
+
+				<span class="nk-menu-icon">
+					<em class="icon ni ni-list-check"></em>
+				</span>
+
+				<span class="nk-menu-text">
+					Batch Monitoring
+				</span>
+			</a>
+		</li>
+	}
 	
 	@if (isCEO)
 	{

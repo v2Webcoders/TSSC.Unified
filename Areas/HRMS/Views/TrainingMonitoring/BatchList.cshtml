@@ -6,301 +6,373 @@
 	ViewData["Title"] = "Training Batches";
 }
 
+
 <div class="nk-content">
-	<div class="container-fluid">
-		<div class="nk-content-inner">
-			<div class="nk-content-body">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
 
-				<div class="nk-block-head nk-block-head-sm">
-					<div class="nk-block-between">
-						<div class="nk-block-head-content">
-							<h3 class="nk-block-title page-title">
-								Training Batches
-							</h3>
-							<div class="nk-block-des text-soft">
-								<p>View training batches and schedule screening.</p>
-							</div>
-						</div>
-					</div>
-				</div>
-				@if (TempData["Success"] != null)
-				{
-					<div class="alert alert-success alert-icon">
-						<em class="icon ni ni-check-circle"></em>
-						@TempData["Success"]
-					</div>
-				}
-				@if (TempData["SuccessMessage"] != null)
-				{
-					<div class="alert alert-success alert-icon">
-						<em class="icon ni ni-check-circle"></em>
-						@TempData["SuccessMessage"]
-					</div>
-				}
+                @if (TempData["Success"] is string success)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <em class="icon ni ni-check-circle"></em> @success
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
 
-				@if (TempData["WarningMessage"] != null)
-				{
-					<div class="alert alert-warning alert-icon">
-						<em class="icon ni ni-alert-circle"></em>
-						@TempData["WarningMessage"]
-					</div>
-				}
+                @if (TempData["SuccessMessage"] is string successMessage)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <em class="icon ni ni-check-circle"></em> @successMessage
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
 
-				<div class="nk-block">
-					<div class="card card-bordered card-stretch">
-						<div class="card-inner-group">
-							<div class="card-inner">
-								<div class="table-responsive">
-									<table class="datatable-init-export table table-tranx table_custom table-bordered"
-										   data-auto-responsive="false">
-										<thead class="tb-tnx-head">
-											<tr class="tb-tnx-item">
-												<th>#</th>
-												<th>Batch ID</th>
-												<th>Scheme</th>
-												<th>Project</th>
-												<th>Training Center</th>
-												<th>Job Role</th>
-												<th>Trainer</th>
-												<th>Candidates</th>
-												<th>Start Date</th>
-												<th>End Date</th>
-												<th>Status</th>
-												<th>Created On</th>
-												<th>Screening</th>
-												<th style="min-width:150px;">Monitoring Report</th>
-												<th>Action</th>
-											</tr>
-										</thead>
-										<tbody>
-											@if (Model != null && Model.Any())
-											{
-												var index = 1;
+                @if (TempData["WarningMessage"] is string warning)
+                {
+                    <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                        <em class="icon ni ni-alert-circle"></em> @warning
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
 
-												foreach (var batch in Model)
-												{
-													<tr>
-														<td>@index</td>
-														<td>
-															<strong>@batch.BatchId</strong>
-														</td>
-														<td style="min-width:150px;">@batch.SchemeName</td>
-														<td>@batch.ProjectName</td>
-														<td>@batch.CenterName</td>
-														<td>@batch.JobRoleName</td>
-														<td>@batch.TrainerName</td>
-														<td>@batch.CandidateCount</td>
-														<td>@batch.StartDate.ToString("dd-MMM-yyyy")</td>
-														<td>@batch.EndDate.ToString("dd-MMM-yyyy")</td>
-														<td>
-															<span class="badge badge-dim bg-info">
-																@batch.Status
-															</span>
-														</td>
-														<td>@batch.CreatedOn.ToString("dd-MMM-yyyy")</td>
+                <!-- Page Header -->
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">Training Batches</h3>
+                            <div class="nk-block-des text-soft">
+                                <p>View training batches, schedule screening and submit monitoring reports.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
+                <!-- Batch Summary -->
+                <div class="nk-block">
+                    <div class="row g-gs">
 
-														<td style="width:180px; min-width:180px; vertical-align:top;">
-															<div class="d-flex flex-column align-items-start" style="gap:4px;">
+                        <div class="col-md-4">
+                            <div class="card card-bordered">
+                                <div class="card-inner">
+                                    <div class="d-flex justify-content-between">
+                                        <div>
+                                            <span class="text-soft">Total Batches</span>
+                                            <h3 class="mt-1">@(Model?.Count() ?? 0)</h3>
+                                        </div>
+                                        <div class="icon-circle icon-circle-lg bg-primary-dim">
+                                            <em class="icon ni ni-list"></em>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
 
-																@if (!string.Equals(
-																											batch.MonitoringStatus?.Trim(),
-																											"Completed",
-																											StringComparison.OrdinalIgnoreCase))
-																{
-																	<a asp-area="HRMS"
-																	   asp-controller="TrainingMonitoring"
-																	   asp-action="ScheduleScreening"
-																	   asp-route-batchId="@batch.Id"
-																	   class="btn btn-sm @(string.Equals(
-                   batch.MonitoringStatus?.Trim(),
-                   "Scheduled",
-                   StringComparison.OrdinalIgnoreCase)
-                   ? "btn-warning" : "btn-primary")"
-																	   style="padding:4px 7px; white-space:normal; line-height:1.3;">
+                        <div class="col-md-4">
+                            <div class="card card-bordered">
+                                <div class="card-inner">
+                                    <div class="d-flex justify-content-between">
+                                        <div>
+                                            <span class="text-soft">Screening Scheduled</span>
+                                            <h3 class="mt-1">
+                                                @(Model?.Count(x =>
+                                                    string.Equals(x.MonitoringStatus?.Trim(),
+                                                    "Scheduled",
+                                                    StringComparison.OrdinalIgnoreCase)) ?? 0)
+                                            </h3>
+                                        </div>
+                                        <div class="icon-circle icon-circle-lg bg-warning-dim">
+                                            <em class="icon ni ni-calendar-check"></em>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
 
-																		<em class="icon ni @(string.Equals(
-                    batch.MonitoringStatus?.Trim(),
-                    "Scheduled",
-                    StringComparison.OrdinalIgnoreCase)
-                    ? "ni-edit" : "ni-calendar-check")"></em>
+                        <div class="col-md-4">
+                            <div class="card card-bordered">
+                                <div class="card-inner">
+                                    <div class="d-flex justify-content-between">
+                                        <div>
+                                            <span class="text-soft">Reports Submitted</span>
+                                            <h3 class="mt-1">
+                                                @(Model?.Count(x =>
+                                                    string.Equals(x.MonitoringStatus?.Trim(),
+                                                    "Completed",
+                                                    StringComparison.OrdinalIgnoreCase)) ?? 0)
+                                            </h3>
+                                        </div>
+                                        <div class="icon-circle icon-circle-lg bg-success-dim">
+                                            <em class="icon ni ni-clipboard-check"></em>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
 
-																		@(string.Equals(
-																															batch.MonitoringStatus?.Trim(),
-																															"Scheduled",
-																															StringComparison.OrdinalIgnoreCase)
-																															? "Edit Screening" : "Schedule Screening")
-																	</a>
-																}
+                    </div>
+                </div>
 
-																@if (batch.MonitoringDateTime.HasValue)
-																{
-																	<div style="background:#f1f5f9; border:1px solid #d8dee8;
-                        border-radius:4px; padding:4px 6px; width:100%;
-                        font-size:11px; line-height:1.4; color:#1B2A4A;">
+                <!-- Batch Table -->
+                <div class="nk-block">
+                    <div class="card card-bordered">
+                        <div class="card-inner-group">
 
-																		<div>
-																			<em class="icon ni ni-calendar"></em>
-																			<strong>
-																				@batch.MonitoringDateTime.Value.ToString("dd MMM yyyy")
-																			</strong>
-																		</div>
+                            <div class="card-inner">
+                                <div class="card-title-group">
+                                    <div class="card-title">
+                                        <h5 class="title">Training Batch List</h5>
+                                    </div>
+                                    <div class="card-tools">
+                                        <span class="text-soft small">
+                                            Total: @(Model?.Count() ?? 0) batches
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
 
-																		<div>
-																			<em class="icon ni ni-clock"></em>
-																			@batch.MonitoringDateTime.Value.ToString("hh:mm tt")
-																		</div>
-																	</div>
-																}
-																
-															</div>
-														</td>
+                            <div class="card-inner p-0">
+                                <div class="table-responsive">
 
-														<td style="width:160px; min-width:160px; vertical-align:top;">
-															<div class="d-flex flex-column align-items-start" style="gap:6px;">
+                                    @if (Model == null || !Model.Any())
+                                    {
+                                        <div class="text-center py-5">
+                                            <em class="icon ni ni-folder-open" style="font-size:35px;"></em>
+                                            <h6 class="mt-2">No Training Batches Found</h6>
+                                            <p class="text-soft">
+                                                No batches are currently available for monitoring.
+                                            </p>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <table class="datatable-init-export table table-tranx table_custom table-bordered dataTable no-footer dtr-inline collapsed"
+                                               data-auto-responsive="false">
 
-																@if (batch.MonitoringId.HasValue &&
-																											string.Equals(
-																											batch.MonitoringStatus?.Trim(),
-																											"Scheduled",
-																											StringComparison.OrdinalIgnoreCase))
-																{
-																	<a asp-area="HRMS"
-																	   asp-controller="TrainingMonitoring"
-																	   asp-action="SubmitReport"
-																	   asp-route-monitoringId="@batch.MonitoringId.Value"
-																	   class="btn btn-sm btn-success"
-																	   style="padding:4px 7px; white-space:normal;">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>#</th>
+                                                    <th>Batch Details</th>
+                                                    <th>Created On</th>
+                                                    <th>Project / Scheme</th>
+                                                    <th>Training Details</th>
+                                                    <th>Trainer</th>
+                                                    <th>Duration</th>
+                                                    <th>Candidates</th>
+                                                    <th>Status</th>
+                                                    <th style="min-width:180px;">Screening</th>
+                                                    <th style="min-width:160px;">Monitoring Report</th>
+                                                    <th>Action</th>
+                                                </tr>
+                                            </thead>
 
-																		<em class="icon ni ni-clipboard-check"></em>
-																		Submit Report
-																	</a>
-																}
-																else if (string.Equals(
-																batch.MonitoringStatus?.Trim(),
-																"Completed",
-																StringComparison.OrdinalIgnoreCase))
-																{
-																	<span class="badge bg-success">
-																		<em class="icon ni ni-check-circle"></em>
-																		Report Submitted
-																	</span>
+                                            <tbody>
+                                                @{
+                                                    var index = 1;
+                                                }
 
-																	@if (batch.MonitoringId.HasValue)
-																	{
-																		<a asp-area="HRMS"
-																		   asp-controller="TrainingMonitoring"
-																		   asp-action="ViewReport"
-																		   asp-route-monitoringId="@batch.MonitoringId.Value"
-																		   class="btn btn-sm btn-outline-primary"
-																		   style="padding:4px 7px;">
+                                                @foreach (var batch in Model)
+                                                {
+                                                    var statusClass = batch.Status?.Trim().ToLower() switch
+                                                    {
+                                                        "approved" => "bg-success",
+                                                        "rejected" => "bg-danger",
+                                                        "pending" => "bg-warning text-dark",
+                                                        "completed" => "bg-info",
+                                                        _ => "bg-light text-dark"
+                                                    };
 
-																			<em class="icon ni ni-eye"></em>
-																			View Report
-																		</a>
-																	}
-																}
-																else
-																{
-																	<span class="text-muted" style="font-size:12px;">
-																		Not submitted
-																	</span>
-																}
-															</div>
-														</td>
+                                                    var isScheduled = string.Equals(
+                                                    batch.MonitoringStatus?.Trim(),
+                                                    "Scheduled",
+                                                    StringComparison.OrdinalIgnoreCase);
 
-														<td>
-															<div class="d-flex flex-column align-items-start" style="gap:5px;">
+                                                    var isCompleted = string.Equals(
+                                                    batch.MonitoringStatus?.Trim(),
+                                                    "Completed",
+                                                    StringComparison.OrdinalIgnoreCase);
 
-																<a asp-area="HRMS"
-																   asp-controller="TrainingMonitoring"
-																   asp-action="Details"
-																   asp-route-id="@batch.Id"
-																   class="btn btn-sm btn-outline-primary">
-																	<em class="icon ni ni-eye"></em> View
-																</a>
+                                                    <tr>
+                                                        <td>@index</td>
 
+                                                        <td>
+                                                            <span class="fw-bold text-primary">
+                                                                @batch.BatchId
+                                                            </span>
+                                                        </td>
 
+                                                        <td>
+                                                            @batch.CreatedOn.ToString("dd-MMM-yyyy")
+                                                        </td>
 
+                                                        <td>
+                                                            <div class="fw-medium">
+                                                                @(batch.ProjectName ?? "N/A")
+                                                            </div>
+                                                            <div class="small text-soft">
+                                                                @(batch.SchemeName ?? "N/A")
+                                                            </div>
+                                                        </td>
 
+                                                        <td>
+                                                            <div class="fw-medium">
+                                                                @(batch.JobRoleName ?? "N/A")
+                                                            </div>
+                                                            <div class="small text-soft">
+                                                                @(batch.CenterName ?? "N/A")
+                                                            </div>
+                                                        </td>
 
-																@if (string.Equals(
-																											batch.Status?.Trim(),
-																											"Pending",
-																											StringComparison.OrdinalIgnoreCase))
-																{
-																	<div class="d-flex flex-column" style="gap:5px;">
+                                                        <td>
+                                                            @(batch.TrainerName ?? "Not Assigned")
+                                                        </td>
 
-																		<form asp-area="HRMS"
-																			  asp-controller="TrainingMonitoring"
-																			  asp-action="ApproveBatch"
-																			  method="post">
-																			@Html.AntiForgeryToken()
+                                                        <td>
+                                                            <div>
+                                                                <span class="small text-soft">From:</span>
+                                                                @batch.StartDate.ToString("dd-MMM-yyyy")
+                                                            </div>
+                                                            <div>
+                                                                <span class="small text-soft">To:</span>
+                                                                @batch.EndDate.ToString("dd-MMM-yyyy")
+                                                            </div>
+                                                        </td>
 
-																			<input type="hidden"
-																				   name="batchId"
-																				   value="@batch.Id" />
+                                                        <td>
+                                                            <span class="badge bg-info-dim text-info">
+                                                                @batch.CandidateCount
+                                                            </span>
+                                                        </td>
 
-																			<button type="submit"
-																					class="btn btn-sm btn-success"
-																					onclick="return confirm('Are you sure you want to approve this batch?');">
-																				<em class="icon ni ni-check"></em> Approve
-																			</button>
-																		</form>
+                                                        <td>
+                                                            <span class="badge @statusClass">
+                                                                @(batch.Status ?? "N/A")
+                                                            </span>
+                                                        </td>
 
-																		<button type="button"
-																				class="btn btn-sm btn-danger"
-																				data-bs-toggle="modal"
-																				data-bs-target="#rejectBatchModal"
-																				data-batch-id="@batch.Id"
-																				data-batch-number="@batch.BatchId">
-																			<em class="icon ni ni-cross"></em> Reject
-																		</button>
-																	</div>
-																}
-																else
-																{
-																	<span class="badge @(string.Equals(
-            batch.Status?.Trim(),
-            "Approved",
-            StringComparison.OrdinalIgnoreCase)
-            ? "bg-success"
-            : string.Equals(batch.Status?.Trim(), "Rejected",
-                StringComparison.OrdinalIgnoreCase)
-                ? "bg-danger"
-                : "bg-secondary")">
-																		@batch.Status
-																	</span>
-																}
-															</div>
-														</td>
+                                                        <!-- Screening -->
+                                                        <td style="min-width:180px; vertical-align:top;">
+                                                            <div class="d-flex flex-column align-items-start" style="gap:5px;">
 
+                                                                @if (!isCompleted)
+                                                                {
+                                                                    <a asp-area="HRMS"
+                                                                       asp-controller="TrainingMonitoring"
+                                                                       asp-action="ScheduleScreening"
+                                                                       asp-route-batchId="@batch.Id"
+                                                                       class="btn btn-sm @(isScheduled ? "btn-warning" : "btn-primary")">
 
-													</tr>
+                                                                        <em class="icon ni @(isScheduled ? "ni-edit" : "ni-calendar-check")"></em>
 
-													index++;
-												}
-											}
-											else
-											{
-												<tr>
-													<td colspan="13" class="text-center">
-														No training batches found.
-													</td>
-												</tr>
-											}
-										</tbody>
-									</table>
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
+                                                                        @(isScheduled ? "Edit Screening" : "Schedule Screening")
+                                                                    </a>
+                                                                }
 
-			</div>
-		</div>
-	</div>
+                                                                @if (batch.MonitoringDateTime.HasValue)
+                                                                {
+                                                                    <div class="small"
+                                                                         style="background:#f1f5f9; border:1px solid #d8dee8; border-radius:4px; padding:5px 7px; width:100%; color:#1B2A4A;">
+
+                                                                        <div>
+                                                                            <em class="icon ni ni-calendar"></em>
+                                                                            <strong>
+                                                                                @batch.MonitoringDateTime.Value.ToString("dd MMM yyyy")
+                                                                            </strong>
+                                                                        </div>
+
+                                                                        <div>
+                                                                            <em class="icon ni ni-clock"></em>
+                                                                            @batch.MonitoringDateTime.Value.ToString("hh:mm tt")
+                                                                        </div>
+                                                                    </div>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="text-soft small">Not scheduled</span>
+                                                                }
+
+                                                            </div>
+                                                        </td>
+
+                                                        <!-- Monitoring Report -->
+                                                        <td style="min-width:160px; vertical-align:top;">
+                                                            <div class="d-flex flex-column align-items-start" style="gap:6px;">
+
+                                                                @if (batch.MonitoringId.HasValue && isScheduled)
+                                                                {
+                                                                    <a asp-area="HRMS"
+                                                                       asp-controller="TrainingMonitoring"
+                                                                       asp-action="SubmitReport"
+                                                                       asp-route-monitoringId="@batch.MonitoringId.Value"
+                                                                       class="btn btn-sm btn-success">
+
+                                                                        <em class="icon ni ni-clipboard-check"></em>
+                                                                        Submit Report
+                                                                    </a>
+                                                                }
+                                                                else if (isCompleted)
+                                                                {
+                                                                    <span class="badge bg-success">
+                                                                        <em class="icon ni ni-check-circle"></em>
+                                                                        Report Submitted
+                                                                    </span>
+
+                                                                    @if (batch.MonitoringId.HasValue)
+                                                                    {
+                                                                        <a asp-area="HRMS"
+                                                                           asp-controller="TrainingMonitoring"
+                                                                           asp-action="ViewReport"
+                                                                           asp-route-monitoringId="@batch.MonitoringId.Value"
+                                                                           class="btn btn-sm btn-outline-primary">
+
+                                                                            <em class="icon ni ni-eye"></em>
+                                                                            View Report
+                                                                        </a>
+                                                                    }
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="text-soft small">
+                                                                        Not submitted
+                                                                    </span>
+                                                                }
+
+                                                            </div>
+                                                        </td>
+
+                                                        <!-- Action -->
+                                                        <td>
+                                                            <a asp-area="HRMS"
+                                                               asp-controller="TrainingMonitoring"
+                                                               asp-action="Details"
+                                                               asp-route-id="@batch.Id"
+                                                               class="btn btn-sm btn-outline-primary">
+
+                                                                <em class="icon ni ni-eye"></em>
+                                                                View Details
+                                                            </a>
+                                                        </td>
+
+                                                    </tr>
+
+                                                    index++;
+                                                }
+                                            </tbody>
+                                        </table>
+                                    }
+
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
 </div>
+
 
 <div class="modal fade" id="rejectBatchModal" tabindex="-1"
 	 aria-labelledby="rejectBatchModalLabel" aria-hidden="true">

@@ -1,0 +1,274 @@
+﻿@using TSSC.Unified.ViewModel
+@model BatchAttendanceUploadVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Upload Attendance";
+}
+
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">
+                                Upload Attendance Details
+                            </h3>
+                            <p class="text-soft">
+                                Upload batch attendance and submit it
+                                for assessment.
+                            </p>
+                        </div>
+
+                        <div class="nk-block-head-content">
+                            <a asp-action="Index"
+                               class="btn btn-outline-light">
+                                <em class="icon ni ni-arrow-left"></em>
+                                Back to Batches
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success">
+                        @TempData["Success"]
+                    </div>
+                }
+
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger">
+                        @TempData["Error"]
+                    </div>
+                }
+
+                <div class="nk-block">
+                    <div class="card card-bordered">
+                        <div class="card-inner">
+
+                            <div class="row g-4">
+
+                                <div class="col-md-4">
+                                    <label class="form-label">
+                                        Batch ID
+                                    </label>
+                                    <input class="form-control"
+                                           value="@Model.BatchCode"
+                                           readonly />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label">
+                                        Scheme
+                                    </label>
+                                    <input class="form-control"
+                                           value="@Model.SchemeName"
+                                           readonly />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label">
+                                        Project
+                                    </label>
+                                    <input class="form-control"
+                                           value="@Model.ProjectName"
+                                           readonly />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label">
+                                        Center Name
+                                    </label>
+                                    <input class="form-control"
+                                           value="@Model.CenterName"
+                                           readonly />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label">
+                                        Job Role
+                                    </label>
+                                    <input class="form-control"
+                                           value="@Model.JobRoleName"
+                                           readonly />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label">
+                                        Trainer
+                                    </label>
+                                    <input class="form-control"
+                                           value="@Model.TrainerName"
+                                           readonly />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label">
+                                        Batch Start Date
+                                    </label>
+                                    <input class="form-control"
+                                           value="@Model.StartDate.ToString("dd MMM yyyy")"
+                                           readonly />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label">
+                                        Batch End Date
+                                    </label>
+                                    <input class="form-control"
+                                           value="@Model.EndDate.ToString("dd MMM yyyy")"
+                                           readonly />
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label">
+                                        Assessment Status
+                                    </label>
+                                    <div class="form-control-wrap">
+                                        <span class="badge bg-info">
+                                            @(Model.AssessmentStatus ?? "Not Ready")
+                                        </span>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <hr class="my-4" />
+
+                            <form asp-action="UploadAttendance"
+                                  method="post"
+                                  enctype="multipart/form-data">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       asp-for="BatchRecordId" />
+                                
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <div>
+                                            <h5 class="title">Upload Batch Attendance</h5>
+                                            <p class="text-soft mb-0">
+                                                Download the template, fill in attendance details and upload.
+                                            </p>
+                                        </div>
+
+                                        <a asp-area="TP"
+                                           asp-controller="Batch"
+                                           asp-action="DownloadAttendanceTemplate"
+                                           class="btn btn-outline-primary btn-sm">
+                                            <em class="icon ni ni-download"></em>
+                                            <span>Download Template</span>
+                                        </a>
+                                    </div>
+
+                                    <!-- Keep your existing attendance upload form here -->
+                               
+                                <div class="form-group">
+                                    <label class="form-label">
+                                        Upload Attendance Excel
+                                    </label>
+
+                                    <input asp-for="AttendanceFile"
+                                           type="file"
+                                           class="form-control"
+                                           accept=".xlsx"
+                                           required />
+
+                                    <span class="form-note">
+                                        Only Excel (.xlsx) files,
+                                        maximum 10 MB.
+                                    </span>
+                                </div>
+
+                                <div class="form-group mt-3">
+                                    <button type="submit"
+                                            class="btn btn-primary">
+                                        <em class="icon ni ni-upload"></em>
+                                        Upload Attendance
+                                    </button>
+                                </div>
+
+                            </form>
+
+                            <hr class="my-4" />
+
+                            <form asp-action="ReadyForAssessment"
+                                  method="post"
+                                  class="mt-3">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="id"
+                                       value="@Model.BatchRecordId" />
+
+                                <button type="submit"
+                                        class="btn btn-success"
+                                        disabled="@(Model.UploadHistory.Count == 0 ||
+                                            Model.AssessmentStatus == "Ready for Assessment")">
+
+                                    <em class="icon ni ni-check-circle"></em>
+                                    Ready for Assessment
+                                </button>
+
+                            </form>
+
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.UploadHistory.Any())
+                {
+                    <div class="nk-block">
+                        <div class="card card-bordered">
+                            <div class="card-inner">
+                                <h5 class="title mb-3">
+                                    Attendance Upload History
+                                </h5>
+
+                                <div class="table-responsive">
+                                    <table class="table table-bordered">
+                                        <thead>
+                                            <tr>
+                                                <th>#</th>
+                                                <th>File Name</th>
+                                                <th>Uploaded On</th>
+                                                <th>Uploaded By</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @{
+                                                var index = 1;
+                                            }
+
+                                            @foreach (var item in Model.UploadHistory)
+                                            {
+                                                <tr>
+                                                    <td>@index</td>
+                                                    <td>@item.FileName</td>
+                                                    <td>
+                                                        @item.UploadedOn.ToString(
+                                                                 "dd MMM yyyy, hh:mm tt")
+                                                    </td>
+                                                    <td>@item.UploadedBy</td>
+                                                </tr>
+
+                                                index++;
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+            </div>
+        </div>
+    </div>
+</div>

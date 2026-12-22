@@ -1903,5 +1903,236 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
             return RedirectToAction(nameof(Index));
         }
+
+        [HttpGet]
+        public async Task<IActionResult> UploadAttendance(int id)
+        {
+            var tpId = GetCurrentTPId();
+
+            if (!tpId.HasValue)
+                return Forbid();
+
+            var batch = await _context.Batches
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x =>
+                    x.Id == id && x.TPId == tpId.Value);
+
+            if (batch == null)
+                return NotFound();
+
+            var model = new BatchAttendanceUploadVM
+            {
+                BatchRecordId = batch.Id,
+                BatchCode = batch.BatchId,
+                StartDate = batch.StartDate,
+                EndDate = batch.EndDate,
+                BatchStatus = batch.Status,
+                AssessmentStatus = batch.AssessmentStatus,
+
+                SchemeName = await _context.Scheme
+                    .Where(x => x.SchemeId == batch.SchemeId)
+                    .Select(x => x.SchemeName)
+                    .FirstOrDefaultAsync(),
+
+                ProjectName = await _context.Project
+                    .Where(x => x.Id == batch.ProjectId)
+                    .Select(x => x.ProjectName)
+                    .FirstOrDefaultAsync(),
+
+                CenterName = await _context.TrainingCenter
+                    .Where(x => x.Id == batch.TrainingCenterId)
+                    .Select(x => x.TrainingCenterName)
+                    .FirstOrDefaultAsync(),
+
+                JobRoleName = await _context.JobRoles
+                    .Where(x => x.Id == batch.JobRoleId)
+                    .Select(x => x.JobRoleTitle)
+                    .FirstOrDefaultAsync(),
+
+                TrainerName = await _context.TrainerRegistration
+                    .Where(x => x.Id == batch.TrainerRegistrationId)
+                    .Select(x => x.CandidateName)
+                    .FirstOrDefaultAsync(),
+
+                UploadHistory = await _context.BatchAttendanceUploads
+                    .AsNoTracking()
+                    .Where(x => x.BatchRecordId == batch.Id)
+                    .OrderByDescending(x => x.UploadedOn)
+                    .ToListAsync()
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UploadAttendance(
+    BatchAttendanceUploadVM model)
+        {
+            var tpId = GetCurrentTPId();
+
+            if (!tpId.HasValue)
+                return Forbid();
+
+            var batch = await _context.Batches
+                .FirstOrDefaultAsync(x =>
+                    x.Id == model.BatchRecordId &&
+                    x.TPId == tpId.Value);
+
+            if (batch == null)
+                return NotFound();
+
+            if (model.AttendanceFile == null ||
+                model.AttendanceFile.Length == 0)
+            {
+                TempData["Error"] = "Please select an attendance Excel file.";
+                return RedirectToAction(
+                    nameof(UploadAttendance),
+                    new { id = model.BatchRecordId });
+            }
+
+            var extension = Path.GetExtension(
+                model.AttendanceFile.FileName);
+
+            if (!string.Equals(
+                extension,
+                ".xlsx",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = "Only .xlsx files are supported.";
+
+                return RedirectToAction(
+                    nameof(UploadAttendance),
+                    new { id = model.BatchRecordId });
+            }
+
+            if (model.AttendanceFile.Length > 10 * 1024 * 1024)
+            {
+                TempData["Error"] = "Maximum file size allowed is 10 MB.";
+
+                return RedirectToAction(
+                    nameof(UploadAttendance),
+                    new { id = model.BatchRecordId });
+            }
+
+            var uploadFolder = Path.Combine(
+                _environment.WebRootPath,
+                "uploads",
+                "batch-attendance",
+                batch.Id.ToString());
+
+            Directory.CreateDirectory(uploadFolder);
+
+            var storedFileName =
+                $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+
+            var fullPath = Path.Combine(uploadFolder, storedFileName);
+
+            var relativePath =
+                $"/uploads/batch-attendance/{batch.Id}/{storedFileName}";
+
+            try
+            {
+                await using (var stream = new FileStream(
+                    fullPath,
+                    FileMode.CreateNew,
+                    FileAccess.Write))
+                {
+                    await model.AttendanceFile.CopyToAsync(stream);
+                }
+
+                var upload = new BatchAttendanceUpload
+                {
+                    BatchRecordId = batch.Id,
+                    FileName = Path.GetFileName(
+                        model.AttendanceFile.FileName),
+                    FilePath = relativePath,
+                    UploadedOn = DateTime.UtcNow,
+                    UploadedBy = User.Identity?.Name
+                };
+
+                _context.BatchAttendanceUploads.Add(upload);
+
+                await _context.SaveChangesAsync();
+
+                TempData["Success"] =
+                    "Attendance file uploaded successfully.";
+            }
+            catch
+            {
+                if (System.IO.File.Exists(fullPath))
+                    System.IO.File.Delete(fullPath);
+
+                TempData["Error"] =
+                    "Attendance upload failed. Please try again.";
+            }
+
+            return RedirectToAction(
+                nameof(UploadAttendance),
+                new { id = model.BatchRecordId });
+        }
+
+        [HttpGet]
+        public IActionResult DownloadAttendanceTemplate()
+        {
+            using var workbook = new XLWorkbook();
+
+            var worksheet = workbook.Worksheets.Add("Attendance");
+
+            // Headers
+            string[] headers =
+            {
+        "Batch ID",
+        "Candidate ID",
+        "Candidate Name",
+        "Mobile Number",
+        "Email",
+        "Attendance Date",
+        "Attendance Status",
+        "In Time",
+        "Out Time",
+        "Remarks"
+    };
+
+            for (int i = 0; i < headers.Length; i++)
+            {
+                worksheet.Cell(1, i + 1).Value = headers[i];
+                worksheet.Cell(1, i + 1).Style.Font.Bold = true;
+                worksheet.Cell(1, i + 1).Style.Fill.BackgroundColor =
+                    XLColor.LightBlue;
+            }
+
+            // Sample row
+            worksheet.Cell(2, 1).Value = "BATCH001";
+            worksheet.Cell(2, 2).Value = "CAND001";
+            worksheet.Cell(2, 3).Value = "Sample Candidate";
+            worksheet.Cell(2, 4).Value = "9876543210";
+            worksheet.Cell(2, 5).Value = "candidate@example.com";
+            worksheet.Cell(2, 6).Value = DateTime.Today;
+            worksheet.Cell(2, 6).Style.DateFormat.Format = "dd-MM-yyyy";
+            worksheet.Cell(2, 7).Value = "Present";
+            worksheet.Cell(2, 8).Value = "09:00 AM";
+            worksheet.Cell(2, 9).Value = "05:00 PM";
+            worksheet.Cell(2, 10).Value = "Sample data - replace";
+
+            // Formatting
+            worksheet.Columns().AdjustToContents();
+            worksheet.SheetView.FreezeRows(1);
+            worksheet.Range(1, 1, 1, headers.Length).SetAutoFilter();
+
+            // Attendance Status dropdown
+            var statusRange = worksheet.Range("G2:G500");
+            var validation = statusRange.CreateDataValidation();
+            validation.List("\"Present,Absent,Leave\"");
+
+            using var stream = new MemoryStream();
+            workbook.SaveAs(stream);
+
+            return File(
+                stream.ToArray(),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "Batch_Attendance_Template.xlsx"
+            );
+        }
     }
 }

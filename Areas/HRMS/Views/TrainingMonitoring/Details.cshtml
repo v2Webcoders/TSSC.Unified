@@ -1,4 +1,5 @@
-﻿@model TSSC.Unified.Models.Batch
+﻿@using TSSC.Unified.ViewModel
+@model BatchDetailsVM
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = "_Layout";
@@ -6,13 +7,23 @@
     var candidates = ViewBag.BatchCandidates;
 }
 
+
 <div class="nk-content">
     <div class="container-fluid">
         <div class="nk-content-inner">
             <div class="nk-content-body">
+                @if (TempData["SuccessMessage"] is string ok)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <em class="icon ni ni-check-circle"></em> @ok
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
+
                 <!-- Page Header -->
                 <div class="nk-block-head nk-block-head-sm">
                     <div class="nk-block-between align-items-start">
+
                         <!-- Left: Title and Status Details -->
                         <div class="nk-block-head-content flex-grow-1">
                             <h3 class="nk-block-title page-title">
@@ -85,11 +96,12 @@
                                 <span>Back to Batches</span>
                             </a>
                             
+                            
                         </div>
 
                     </div>
                 </div>
-                
+
                 <!-- Batch Information -->
                 <div class="nk-block">
                     <div class="card card-bordered">
@@ -156,7 +168,7 @@
                                         Scheme
                                     </label>
                                     <div>
-                                        @(ViewBag.SchemeName ?? "N/A")
+                                        @(Model.SchemeName ?? "N/A")
                                     </div>
                                 </div>
 
@@ -165,7 +177,7 @@
                                         Project
                                     </label>
                                     <div>
-                                        @(ViewBag.ProjectName ?? "N/A")
+                                        @(Model.ProjectName ?? "N/A")
                                     </div>
                                 </div>
 
@@ -174,7 +186,7 @@
                                         Training Center
                                     </label>
                                     <div>
-                                        @(ViewBag.CenterName ?? "N/A")
+                                        @(Model.CenterName ?? "N/A")
                                     </div>
                                 </div>
 
@@ -183,7 +195,7 @@
                                         Job Role
                                     </label>
                                     <div>
-                                        @(ViewBag.JobRoleName ?? "N/A")
+                                        @(Model.JobRoleName ?? "N/A")
                                     </div>
                                 </div>
 
@@ -192,7 +204,7 @@
                                         Trainer
                                     </label>
                                     <div>
-                                        @(ViewBag.TrainerName ?? "N/A")
+                                        @(Model.TrainerName ?? "N/A")
                                     </div>
                                 </div>
 
@@ -230,126 +242,150 @@
                     </div>
                 </div>
 
-                <!-- Candidate List -->
-     
+
+                <!-- Enrolled Candidates -->
+                @{
+                    var isPaid = string.Equals(Model.TemplateType, "Paid", StringComparison.OrdinalIgnoreCase);
+                    var isCsr = string.Equals(Model.TemplateType, "CSR", StringComparison.OrdinalIgnoreCase);
+                    var rows = Model.Candidates?.ToList() ?? new List<BatchCandidateDetailsVM>();
+                    string D(DateTime? d) => d?.ToString("dd/MM/yyyy") ?? "";
+                    string O(DateTime? d) => d?.ToString("yyyyMMdd") ?? "";
+                }
+
                 <div class="nk-block">
                     <div class="card card-bordered">
-                        <div class="card-inner-group">
+                        <div class="card-inner">
+                            <h5 class="title">Enrolled Candidates (@rows.Count)</h5>
+                            <p class="text-soft">Candidate details and progress for this batch.</p>
 
-                            <div class="card-inner">
-                                <div class="nk-block-between">
-                                    <div class="nk-block-head-content">
-                                        <h5 class="title">Enrolled Candidates</h5>
-                                        <p class="text-soft mb-0">
-                                            Candidates currently associated with this batch.
-                                        </p>
-                                    </div>
+                            @if (!rows.Any())
+                            {
+                                <div class="text-center text-soft py-4">
+                                    <em class="icon ni ni-users" style="font-size:2rem;"></em>
+                                    <p class="mt-2 mb-0">No candidates enrolled in this batch.</p>
                                 </div>
-                            </div>
-
-                            <div class="card-inner p-0">
+                            }
+                            else
+                            {
                                 <div class="table-responsive">
-                                    <table class="table table-hover">
+                                    <table class="datatable-init-export table table-tranx table_custom table-bordered" data-auto-responsive="false">
                                         <thead class="table-light">
                                             <tr>
-                                                <th style="width: 70px;">#</th>
-                                                <th>Candidate Name</th>
-                                                <th>Father Name</th>
-                                                <th>Aadhaar Number</th>
-                                                <th>DOB</th>
-                                                <th>Mobile Number</th>
+                                                <th>#</th>
+                                                <th>Candidate ID</th>
+                                                <th>Name</th>
+                                                <th>Mobile</th>
                                                 <th>Email</th>
-                                                <th>Enrollment Date</th>
+                                                <th>Gender</th>
+                                                <th>DOB</th>
+                                                <th>Qualification</th>
+                                                <th>State</th>
+                                                <th>District</th>
+                                                <th>Program ID</th>
+                                                <th>Job Role</th>
+                                                @if (isPaid)
+                                                {
+                                                    <th>Enrollment Date</th>
+                                                }
+                                                <th>Assessment</th>
+                                                @if (isPaid)
+                                                {
+                                                    <th>Score</th>
+                                                }
+                                                <th>Certification</th>
+                                                @if (isPaid)
+                                                {
+                                                    <th>Certificate No.</th>
+                                                }
+                                                <th>Placement</th>
+                                                <th>Employer</th>
+                                                <th>Placement Date</th>
+                                                @if (isCsr)
+                                                {
+                                                    <th>Consent / Record Reference</th>
+                                                }
+                                                <th>Remarks</th>
                                                 <th>Status</th>
                                             </tr>
                                         </thead>
-
                                         <tbody>
-                                            @if (candidates != null &&
-                                            ((IEnumerable<dynamic>)candidates).Any())
-                                            {
+                                            @{
                                                 var serial = 1;
-
-                                                foreach (var candidate in candidates)
-                                                {
-                                                    <tr>
-                                                        <td>@serial</td>
-
-                                                        <td>
-                                                            <span class="fw-medium">
-                                                                @candidate.CandidateName
-                                                            </span>
-                                                        </td>
-
-                                                        <td>
-                                                            @(candidate.FatherName ?? "N/A")
-                                                        </td>
-
-                                                        <td>
-                                                            @(candidate.AadharNo ?? "N/A")
-                                                        </td>
-
-                                                        <td>
-                                                            @(candidate.DOB ?? "N/A")
-                                                        </td>
-
-                                                        <td>
-                                                            @(candidate.MobileNumber ?? "N/A")
-                                                        </td>
-
-                                                        <td>
-                                                            @(candidate.Email ?? "N/A")
-                                                        </td>
-
-                                                        <td>
-                                                            @(((DateTime)candidate.EnrollmentDate)
-                                                                .ToString("dd MMM yyyy"))
-                                                        </td>
-
-                                                        <td>
-                                                            @if (string.Equals(
-                                                           (string)candidate.Status,
-                                                           "Enrolled",
-                                                           StringComparison.OrdinalIgnoreCase))
-                                                            {
-                                                                <span class="badge bg-success">
-                                                                    @candidate.Status
-                                                                </span>
-                                                            }
-                                                            else
-                                                            {
-                                                                <span class="badge bg-secondary">
-                                                                    @candidate.Status
-                                                                </span>
-                                                            }
-                                                        </td>
-                                                    </tr>
-
-                                                    serial++;
-                                                }
                                             }
-                                            else
+                                            @foreach (var c in rows)
                                             {
                                                 <tr>
-                                                    <td colspan="9"
-                                                        class="text-center text-soft py-4">
-                                                        <em class="icon ni ni-users"
-                                                            style="font-size: 2rem;"></em>
-                                                        <p class="mt-2 mb-0">
-                                                            No candidates enrolled in this batch.
-                                                        </p>
-                                                    </td>
+                                                    <td>@(serial++)</td>
+                                                    <td>@c.SourceCandidateId</td>
+                                                    <td><span class="fw-medium">@c.CandidateName</span></td>
+                                                    <td>@c.MobileNumber</td>
+                                                    <td>@c.Email</td>
+                                                    <td>@c.Gender</td>
+                                                    <td data-order="@O(c.DOB)">@D(c.DOB)</td>
+                                                    <td>@c.Qualification</td>
+                                                    <td>@c.State</td>
+                                                    <td>@c.District</td>
+                                                    <td>@c.ProgramId</td>
+                                                    <td>@c.CourseOrJobRole</td>
+                                                    @if (isPaid)
+                                                    {
+                                                        <td data-order="@O(c.EnrollmentDate)">@D(c.EnrollmentDate)</td>
+                                                    }
+                                                    <td>@c.AssessmentStatus</td>
+                                                    @if (isPaid)
+                                                    {
+                                                        <td>@c.AssessmentScore?.ToString("0.##")</td>
+                                                    }
+                                                    <td>@c.CertificationStatus</td>
+                                                    @if (isPaid)
+                                                    {
+                                                        <td>@c.CertificateNumber</td>
+                                                    }
+                                                    <td>@c.PlacementStatus</td>
+                                                    <td>@c.EmployerName</td>
+                                                    <td data-order="@O(c.PlacementDate)">@D(c.PlacementDate)</td>
+                                                    @if (isCsr)
+                                                    {
+                                                        <td>@c.ConsentOrRecordReference</td>
+                                                    }
+                                                    <td>@c.Remarks</td>
+                                                    <td><span class="badge @(string.Equals(c.Status, "Enrolled", StringComparison.OrdinalIgnoreCase) ? "bg-success" : "bg-secondary")">@c.Status</span></td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+                @if (Model.UploadHistory.Any())
+                {
+                    <div class="nk-block">
+                        <div class="card card-bordered">
+                            <div class="card-inner">
+                                <h5 class="title">Upload History</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered">
+                                        <thead><tr><th>Date</th><th>File</th><th>Rows OK / Total</th><th>Status</th><th>Details</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var h in Model.UploadHistory)
+                                            {
+                                                <tr>
+                                                    <td>@h.UploadedOn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                                    <td>@h.FileName</td>
+                                                    <td>@h.SuccessRows / @h.TotalRows</td>
+                                                    <td><span class="badge @(h.Status == "Success" ? "bg-success" : "bg-danger")">@h.Status</span></td>
+                                                    <td>@(h.FailedRows > 0 ? $"{h.FailedRows} error(s)" : "")</td>
                                                 </tr>
                                             }
                                         </tbody>
                                     </table>
                                 </div>
                             </div>
-
                         </div>
                     </div>
-                </div>
-                
+                }
 
             </div>
         </div>

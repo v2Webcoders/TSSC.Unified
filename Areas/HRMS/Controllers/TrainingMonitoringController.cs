@@ -43,32 +43,50 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 {
                     Id = b.Id,
                     BatchId = b.BatchId,
+
+                    // Batch information
+                    TemplateType = b.TemplateType,
                     StartDate = b.StartDate,
                     EndDate = b.EndDate,
                     Status = b.Status,
                     CreatedOn = b.CreatedOn,
 
+                    // Approval information
+                    ApprovalRemarks = b.ApprovalRemarks,
+                    ApprovedOn = b.ApprovedOn,
+
+                    // Candidate information
                     CandidateCount = _context.BatchCandidates
                         .Count(c => c.BatchRecordId == b.Id),
 
+                    // Project
+                    ProjectName = _context.Project
+                        .Where(p => p.Id == b.ProjectId)
+                        .Select(p => p.ProjectName)
+                        .FirstOrDefault(),
+
+                    // Scheme
                     SchemeName = _context.Scheme
                         .Where(s => s.SchemeId == b.SchemeId)
                         .Select(s => s.SchemeName)
                         .FirstOrDefault(),
 
+                    // Training Center
                     CenterName = _context.TrainingCenter
                         .Where(c => c.Id == b.TrainingCenterId)
-                        .Select(c => c.OrganizationName)
+                        .Select(c => c.TrainingCenterName)
                         .FirstOrDefault(),
 
+                    // Job Role
                     JobRoleName = _context.JobRoles
                         .Where(j => j.Id == b.JobRoleId)
                         .Select(j => j.JobRoleTitle)
                         .FirstOrDefault(),
 
-                    ProjectName = _context.Project
-                        .Where(p => p.Id == b.ProjectId)
-                        .Select(p => p.ProjectName)
+                    // Trainer
+                    TrainerName = _context.TrainerRegistration
+                        .Where(t => t.Id == b.TrainerRegistrationId)
+                        .Select(t => t.CandidateName)
                         .FirstOrDefault(),
 
                     // Latest monitoring record
@@ -794,75 +812,134 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
         {
             var batch = await _context.Batches
                 .AsNoTracking()
-                .Include(x => x.Candidates)
                 .FirstOrDefaultAsync(x => x.Id == id);
 
             if (batch == null)
                 return NotFound();
 
-            ViewBag.SchemeName = await _context.Scheme
-                .Where(x => x.SchemeId == batch.SchemeId)
-                .Select(x => x.SchemeName)
-                .FirstOrDefaultAsync();
+            var model = new BatchDetailsVM
+            {
+                Id = batch.Id,
+                BatchId = batch.BatchId,
 
-            ViewBag.ProjectName = await _context.Project
-                .Where(x => x.Id == batch.ProjectId)
-                .Select(x => x.ProjectName)
-                .FirstOrDefaultAsync();
+                // Batch information
+                TemplateType = batch.TemplateType,
+                ApprovedOn = batch.ApprovedOn,
+                ApprovalRemarks = batch.ApprovalRemarks,
 
-            ViewBag.CenterName = await _context.TrainingCenter
-                .Where(x => x.Id == batch.TrainingCenterId)
-                .Select(x => x.TrainingCenterName)
-                .FirstOrDefaultAsync();
+                SchemeId = batch.SchemeId ?? 0,
+                ProjectId = batch.ProjectId ?? 0,
+                TrainingCenterId = batch.TrainingCenterId ?? 0,
+                JobRoleId = batch.JobRoleId ?? 0,
+                TrainerRegistrationId = batch.TrainerRegistrationId ?? 0,
 
-            ViewBag.JobRoleName = await _context.JobRoles
-                .Where(x => x.Id == batch.JobRoleId)
-                .Select(x => x.JobRoleTitle)
-                .FirstOrDefaultAsync();
+                StartDate = batch.StartDate,
+                EndDate = batch.EndDate,
+                Status = batch.Status,
+                CreatedOn = batch.CreatedOn,
 
-            ViewBag.TrainerName = await _context.TrainerRegistration
-                .Where(x => x.Id == batch.TrainerRegistrationId)
-                .Select(x => x.CandidateName)
-                .FirstOrDefaultAsync();
+                // Related information
+                SchemeName = await _context.Scheme
+                    .Where(x => x.SchemeId == batch.SchemeId)
+                    .Select(x => x.SchemeName)
+                    .FirstOrDefaultAsync(),
 
-            // Get all candidate and batch enrollment details.
-            ViewBag.BatchCandidates = await _context.BatchCandidates
+                ProjectName = await _context.Project
+                    .Where(x => x.Id == batch.ProjectId)
+                    .Select(x => x.ProjectName)
+                    .FirstOrDefaultAsync(),
+
+                CenterName = await _context.TrainingCenter
+                    .Where(x => x.Id == batch.TrainingCenterId)
+                    .Select(x => x.TrainingCenterName)
+                    .FirstOrDefaultAsync(),
+
+                JobRoleName = await _context.JobRoles
+                    .Where(x => x.Id == batch.JobRoleId)
+                    .Select(x => x.JobRoleTitle)
+                    .FirstOrDefaultAsync(),
+
+                TrainerName = await _context.TrainerRegistration
+                    .Where(x => x.Id == batch.TrainerRegistrationId)
+                    .Select(x => x.CandidateName)
+                    .FirstOrDefaultAsync(),
+
+                TotalCandidates = await _context.BatchCandidates
+                    .CountAsync(x => x.BatchRecordId == batch.Id),
+
+                // Latest monitoring information
+                MonitoringId = await _context.BatchMonitorings
+                    .Where(m => m.BatchId == batch.Id)
+                    .OrderByDescending(m => m.CreatedOn)
+                    .ThenByDescending(m => m.Id)
+                    .Select(m => (int?)m.Id)
+                    .FirstOrDefaultAsync(),
+
+                MonitoringDateTime = await _context.BatchMonitorings
+                    .Where(m => m.BatchId == batch.Id)
+                    .OrderByDescending(m => m.CreatedOn)
+                    .ThenByDescending(m => m.Id)
+                    .Select(m => (DateTime?)m.MonitoringDateTime)
+                    .FirstOrDefaultAsync(),
+
+                MonitoringStatus = await _context.BatchMonitorings
+                    .Where(m => m.BatchId == batch.Id)
+                    .OrderByDescending(m => m.CreatedOn)
+                    .ThenByDescending(m => m.Id)
+                    .Select(m => m.Status)
+                    .FirstOrDefaultAsync()
+            };
+
+            // Candidate and enrollment details
+            model.Candidates = await _context.BatchCandidates
                 .AsNoTracking()
                 .Where(x => x.BatchRecordId == batch.Id)
-                .Select(x => new
+                .OrderBy(x => x.SourceCandidateId)
+                .Select(x => new BatchCandidateDetailsVM
                 {
-                    // Candidate details
                     CandidateId = x.Candidate.Id,
-                    x.Candidate.CandidateName,
-                    x.Candidate.DOB,
-                    x.Candidate.MobileNumber,
-                    x.Candidate.Email,
-                    x.Candidate.Gender,
-                    x.Candidate.Qualification,
-                    x.Candidate.State,
-                    x.Candidate.District,
+                    CandidateName = x.Candidate.CandidateName,
+                    DOB = x.Candidate.DOB,
+                    MobileNumber = x.Candidate.MobileNumber,
+                    Email = x.Candidate.Email,
+                    Gender = x.Candidate.Gender,
+                    Qualification = x.Candidate.Qualification,
+                    State = x.Candidate.State,
+                    District = x.Candidate.District,
 
-                    // Batch enrollment details
-                    x.SourceCandidateId,
-                    x.ProgramId,
-                    x.EnrollmentDate,
-                    x.Status,
-                    x.CourseOrJobRole,
-                    x.TrainingStartDate,
-                    x.TrainingEndDate,
-                    x.AssessmentStatus,
-                    x.AssessmentScore,
-                    x.CertificationStatus,
-                    x.CertificateNumber,
-                    x.PlacementStatus,
-                    x.EmployerName,
-                    x.PlacementDate,
-                    x.ConsentOrRecordReference,
-                    x.Remarks
+                    SourceCandidateId = x.SourceCandidateId,
+                    ProgramId = x.ProgramId,
+                    EnrollmentDate = x.EnrollmentDate,
+                    Status = x.Status,
+
+                    CourseOrJobRole = x.CourseOrJobRole,
+                    TrainingStartDate = x.TrainingStartDate,
+                    TrainingEndDate = x.TrainingEndDate,
+
+                    AssessmentStatus = x.AssessmentStatus,
+                    AssessmentScore = x.AssessmentScore,
+
+                    CertificationStatus = x.CertificationStatus,
+                    CertificateNumber = x.CertificateNumber,
+
+                    PlacementStatus = x.PlacementStatus,
+                    EmployerName = x.EmployerName,
+                    PlacementDate = x.PlacementDate,
+
+                    ConsentOrRecordReference = x.ConsentOrRecordReference,
+                    Remarks = x.Remarks
                 })
                 .ToListAsync();
 
-            return View(batch);
+            // Recent upload history
+            model.UploadHistory = await _context.BatchUploadLogs
+                .AsNoTracking()
+                .Where(l => l.BatchRecordId == batch.Id)
+                .OrderByDescending(l => l.UploadedOn)
+                .Take(10)
+                .ToListAsync();
+
+            return View(model);
         }
 
     }

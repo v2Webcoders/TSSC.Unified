@@ -347,6 +347,11 @@ namespace TSSC.Unified.ViewModel
 
         // Enrolled Candidates
         public List<BatchCandidateDetailsVM> Candidates { get; set; } = new();
+
+        // Monitoring
+        public int? MonitoringId { get; set; }
+        public DateTime? MonitoringDateTime { get; set; }
+        public string? MonitoringStatus { get; set; }
     }
 
     public class BatchCandidateDetailsVM

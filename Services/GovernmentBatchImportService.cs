@@ -82,7 +82,7 @@ public class GovernmentBatchImportService : IGovernmentBatchImportService
 
     /// <summary>Single place for the lock rule. Phase 2 (assessment) can extend it.</summary>
     public static bool IsLockedForUpload(Batch b) =>
-        b.AssessmentAgencyRefId.HasValue || b.IsAssessmentCompleted == true || b.ActualAssessmentDate.HasValue;
+        b.AssessmentAgencyRefId.HasValue || b.IsAssessmentCompleted == true || b.ActualAssessmentDate.HasValue || b.Status == "Rejected" || b.Status == "Completed";
 
     private sealed class GovRow
     {
@@ -285,7 +285,10 @@ public class GovernmentBatchImportService : IGovernmentBatchImportService
                 if (!string.Equals(batch.TemplateType, GovernmentType, StringComparison.OrdinalIgnoreCase))
                 { Skip("Batch ID", "This Batch ID belongs to a CSR/Paid batch and cannot be updated by the Government upload."); skip = true; }
                 else if (IsLockedForUpload(batch))
-                { Skip("Batch ID", "Batch is already allocated or assessed and cannot be updated by upload. Use Edit."); skip = true; }
+                { 
+                    Skip("Batch ID", "Batch is already allocated or assessed or rejected and cannot be updated by upload. Use Edit."); 
+                    skip = true; 
+                }
             }
             if (skip) continue;
 
