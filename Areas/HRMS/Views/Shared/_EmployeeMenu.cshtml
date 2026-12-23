@@ -272,7 +272,48 @@ await Context.AdminProjects.AnyAsync(x =>
 		</a>
 	</li>
 
+	<!-- ===================================================== -->
+	<!-- NAPS -->
+	<!-- ===================================================== -->
+	@if (User.IsInRole("Naps"))
+	{
+		<li class="nk-menu-heading">
+			<div class="nk-menu-heading-content">
+				<span class="nk-menu-heading-text">NAPS</span>
+			</div>
+		</li>
+		<!-- Naps -->
 
+		<li class="nk-menu-item has-sub">
+
+			<a href="#"
+			class="nk-menu-link nk-menu-toggle">
+
+				<span class="nk-menu-icon">
+					<em class="icon ni ni-calendar"></em>
+				</span>
+
+				<span class="nk-menu-text">
+					Naps
+				</span>
+
+			</a>
+
+			<ul class="nk-menu-sub">
+				<li class="nk-menu-item">
+					<a href="/HRMS/Naps/Upload" class="nk-menu-link">
+						@* <span class="nk-menu-icon">
+							<em class="icon ni ni-upload-cloud"></em>
+						</span> *@
+						<span class="nk-menu-text">Upload NAPS Excel</span>
+					</a>
+				</li>
+
+
+			</ul>
+
+		</li>
+	}
 	<!-- ===================================================== -->
 	<!-- SELF SERVICE - EVERY EMPLOYEE -->
 	<!-- ===================================================== -->
@@ -1625,7 +1666,48 @@ await Context.AdminProjects.AnyAsync(x =>
 
 
 	}
-	@if (showMyProjectTasks)
+	@if (isFinanceEmployee)
+	{
+		<li class="nk-menu-heading">
+			<div class="nk-menu-heading-content">
+				<span class="nk-menu-heading-text">
+					Project Management
+				</span>
+			</div>
+		</li>
+		<li class="nk-menu-item has-sub">
+			<a href="#" class="nk-menu-link nk-menu-toggle">
+				<span class="nk-menu-icon">
+					<em class="icon ni ni-briefcase"></em>
+				</span>
+				<span class="nk-menu-text">Project Management</span>
+			</a>
+
+			<ul class="nk-menu-sub">
+				<li class="nk-menu-item">
+					<a href="/HRMS/ProjectManagement/FinanceBudgetTracking"
+					   class="nk-menu-link">
+						<span class="nk-menu-text">Budget Tracking</span>
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a href="/HRMS/ProjectManagement/TrancheList"
+					   class="nk-menu-link">
+						<span class="nk-menu-text">Tranche List</span>
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a href="/HRMS/ProjectManagement/ProjectDocumentList"
+					   class="nk-menu-link">
+						<span class="nk-menu-text">Documents</span>
+					</a>
+				</li>
+
+			</ul>
+		</li>
+	}
+
+@if (showMyProjectTasks)
 	{
 		<li class="nk-menu-item">
 			<a asp-area="HRMS"

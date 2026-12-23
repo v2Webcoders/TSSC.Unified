@@ -48,9 +48,95 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
             return View(projects);
         }
+        //[HttpGet]
+        //public async Task<IActionResult> Details(int id)
+        //{
+        //    ViewBag.Vendors = await _context.ProjectVendors
+        //        .Where(x => x.IsActive)
+        //        .Select(x => new SelectListItem
+        //        {
+        //            Value = x.VendorId.ToString(),
+        //            Text = x.VendorName
+        //        })
+        //        .ToListAsync();
+
+        //    ViewBag.Employees = await _context.Employee
+        //        .Select(x => new SelectListItem
+        //        {
+        //            Value = x.EmployeeId.ToString(),
+        //            Text = x.FirstName + " " + x.LastName + " (" + x.EmployeeId + ")"
+        //        })
+        //        .ToListAsync();
+        //    ViewBag.ProjectMilestones = await _context.ProjectMilestones
+        //        .Where(x => x.ProjectId == id)
+        //        .Include(x => x.Vendor)
+        //        .ToListAsync();
+
+        //    ViewBag.ProjectTeams = await _context.ProjectTeams
+        //        .Where(x => x.ProjectId == id)
+        //        .Include(x => x.Employee)
+        //        .ToListAsync();
+
+        //    ViewBag.ProjectBudgets = await _context.ProjectDepartmentBudgets
+        //        .Where(x => x.ProjectId == id)
+        //        .ToListAsync();
+        //    var project = await _context.AdminProjects
+        //        .AsNoTracking()
+        //        .FirstOrDefaultAsync(x => x.ProjectId == id);
+
+        //    if (project == null)
+        //        return NotFound();
+
+        //    return View(project);
+        //}
+
+
         [HttpGet]
         public async Task<IActionResult> Details(int id)
         {
+            // 1. Get project
+            var project = await _context.AdminProjects
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.ProjectId == id);
+
+            if (project == null)
+                return NotFound();
+
+            // 2. Project Type Name
+            ViewBag.ProjectTypeName = await _context.ProjectType
+                .Where(x => x.ProjectTypeId == project.ProjectTypeId)
+                .Select(x => x.ProjectTypeName)
+                .FirstOrDefaultAsync();
+
+            // 3. Government Type / Project SubType Name
+            ViewBag.ProjectSubTypeName = project.ProjectSubTypeId.HasValue
+                ? await _context.ProjectType
+                    .Where(x => x.ProjectTypeId == project.ProjectSubTypeId.Value)
+                    .Select(x => x.ProjectTypeName)
+                    .FirstOrDefaultAsync()
+                : null;
+
+            // 4. Project Location Name (State)
+            ViewBag.ProjectLocationName = project.ProjectLocationId.HasValue
+                ? await _context.State
+                    .Where(x => x.Id == project.ProjectLocationId.Value)
+                    .Select(x => x.StateName)
+                    .FirstOrDefaultAsync()
+                : null;
+
+            // 5. Project Manager Name
+            ViewBag.ProjectManagerName = await _context.Employee
+                .Where(x => x.EmployeeId == project.ProjectManagerId)
+                .Select(x => x.FirstName + " " + x.LastName)
+                .FirstOrDefaultAsync();
+
+            // 6. Business Head Name
+            ViewBag.BusinessHeadName = await _context.Employee
+                .Where(x => x.EmployeeId == project.BusinessHeadId)
+                .Select(x => x.FirstName + " " + x.LastName)
+                .FirstOrDefaultAsync();
+
+            // 7. Vendor Dropdown
             ViewBag.Vendors = await _context.ProjectVendors
                 .Where(x => x.IsActive)
                 .Select(x => new SelectListItem
@@ -60,35 +146,36 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 })
                 .ToListAsync();
 
+            // 8. Employee Dropdown
             ViewBag.Employees = await _context.Employee
                 .Select(x => new SelectListItem
                 {
                     Value = x.EmployeeId.ToString(),
-                    Text = x.FirstName + " " + x.LastName + " (" + x.EmployeeId + ")"
+                    Text = x.FirstName + " " + x.LastName +
+                           " (" + x.EmployeeId + ")"
                 })
                 .ToListAsync();
+
+            // 9. Project Milestones
             ViewBag.ProjectMilestones = await _context.ProjectMilestones
                 .Where(x => x.ProjectId == id)
                 .Include(x => x.Vendor)
                 .ToListAsync();
 
+            // 10. Project Teams
             ViewBag.ProjectTeams = await _context.ProjectTeams
                 .Where(x => x.ProjectId == id)
                 .Include(x => x.Employee)
                 .ToListAsync();
 
+            // 11. Project Department Budgets
             ViewBag.ProjectBudgets = await _context.ProjectDepartmentBudgets
                 .Where(x => x.ProjectId == id)
                 .ToListAsync();
-            var project = await _context.AdminProjects
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.ProjectId == id);
-
-            if (project == null)
-                return NotFound();
 
             return View(project);
         }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ReviewProject(int projectId,string decision,string remarks)
@@ -1074,6 +1161,60 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 return RedirectToAction("Index", "Home");
             }
         }
+        //[HttpGet]
+        //public async Task<IActionResult> MyTaskDetails(int id)
+        //{
+        //    try
+        //    {
+        //        var currentUser = await _userManager.GetUserAsync(User);
+
+        //        if (currentUser == null)
+        //            return RedirectToAction("Login", "Account");
+
+        //        var employee = await _context.Employee
+        //            .FirstOrDefaultAsync(x => x.ApplicationUserId == currentUser.Id);
+
+        //        if (employee == null)
+        //        {
+        //            TempData["Error"] = "Employee record not found.";
+        //            return RedirectToAction("MyTasks");
+        //        }
+
+        //        // Verify employee belongs to the project team
+        //        var isProjectTeamEmployee = await _context.ProjectTeams
+        //            .AnyAsync(x =>
+        //                x.EmployeeId == employee.EmployeeId);
+
+        //        if (!isProjectTeamEmployee)
+        //        {
+        //            TempData["Error"] = "You are not assigned to any project.";
+        //            return RedirectToAction("MyTasks");
+        //        }
+
+        //        // Get only logged-in employee's task
+        //        var task = await _context.ProjectTasks
+        //            .FirstOrDefaultAsync(x =>
+        //                x.TaskId == id &&
+        //                x.EmployeeId == employee.EmployeeId);
+
+        //        if (task == null)
+        //        {
+        //            TempData["Error"] = "Task not found or not assigned to you.";
+        //            return RedirectToAction("MyTasks");
+        //        }
+
+        //        return View("MyTaskDetails", task);
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        _logger.LogError(ex,
+        //            "Error loading task details. TaskId: {TaskId}", id);
+
+        //        TempData["Error"] = "Unable to load task details.";
+        //        return RedirectToAction("MyTasks");
+        //    }
+        //}
+
         [HttpGet]
         public async Task<IActionResult> MyTaskDetails(int id)
         {
@@ -1093,18 +1234,6 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     return RedirectToAction("MyTasks");
                 }
 
-                // Verify employee belongs to the project team
-                var isProjectTeamEmployee = await _context.ProjectTeams
-                    .AnyAsync(x =>
-                        x.EmployeeId == employee.EmployeeId);
-
-                if (!isProjectTeamEmployee)
-                {
-                    TempData["Error"] = "You are not assigned to any project.";
-                    return RedirectToAction("MyTasks");
-                }
-
-                // Get only logged-in employee's task
                 var task = await _context.ProjectTasks
                     .FirstOrDefaultAsync(x =>
                         x.TaskId == id &&
@@ -1114,6 +1243,40 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 {
                     TempData["Error"] = "Task not found or not assigned to you.";
                     return RedirectToAction("MyTasks");
+                }
+
+                // Get Project Name
+                ViewBag.ProjectName = await _context.AdminProjects
+                    .Where(x => x.ProjectId == task.ProjectId)
+                    .Select(x => x.ProjectName)
+                    .FirstOrDefaultAsync();
+
+                // Get Milestone Name
+                ViewBag.MilestoneName = await _context.ProjectMilestones
+                    .Where(x => x.MilestoneId == task.MilestoneId)
+                    .Select(x => x.MilestoneName)
+                    .FirstOrDefaultAsync();
+
+                // Get Assigned By Employee Details
+                var assignedByEmployee = await _context.Employee
+                    .FirstOrDefaultAsync(x => x.EmployeeId == task.AssignedBy);
+
+                if (assignedByEmployee != null)
+                {
+                    ViewBag.AssignedByName =
+                        assignedByEmployee.FirstName + " " +
+                        assignedByEmployee.LastName;
+
+                    // Get Assigned By Email
+                    var assignedByUser = await _userManager
+                        .FindByIdAsync(assignedByEmployee.ApplicationUserId);
+
+                    ViewBag.AssignedByEmail = assignedByUser?.Email ?? "-";
+                }
+                else
+                {
+                    ViewBag.AssignedByName = "-";
+                    ViewBag.AssignedByEmail = "-";
                 }
 
                 return View("MyTaskDetails", task);
@@ -1127,6 +1290,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 return RedirectToAction("MyTasks");
             }
         }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateMyTask(
@@ -1680,6 +1844,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                         ModelState.AddModelError("InvoiceFile", "Maximum file size is 5 MB.");
                 }
 
+
                 // 8. Reload form if validation fails
                 if (!ModelState.IsValid)
                 {
@@ -1765,7 +1930,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 model.BusinessHeadReviewedDate = null;
 
                 // LEVEL 2: CEO Approval
-                model.CEOStatus = null;
+                model.CEOStatus = "Pending";
                 model.CEORemarks = null;
                 model.CEOReviewedBy = null;
                 model.CEOReviewedDate = null;
@@ -1816,13 +1981,11 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
                 if (roles.Contains("BusinessHead"))
                 {
-                    // Business Head ke assigned projects
                     query = query.Where(x =>
                         x.BusinessHeadId == employee.EmployeeId);
                 }
                 else if (roles.Contains("CEO"))
                 {
-                    // Sirf woh projects jinke expenses Business Head ne approve kiye hain
                     var approvedProjectIds = _context.ProjectBudgetExpenses
                         .Where(x => x.BusinessHeadStatus == "Approved")
                         .Select(x => x.ProjectId)
@@ -2094,6 +2257,658 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     "Unable to update expense: " + ex.GetBaseException().Message;
 
                 return RedirectToAction(nameof(ApprovalBudgetTracking));
+            }
+        }
+
+
+        [HttpGet]
+        public async Task<IActionResult> FinanceBudgetTracking()
+        {
+           
+            try
+            {
+                // Get expenses approved by Business Head and CEO
+                var expenses = await _context.ProjectBudgetExpenses
+                    .AsNoTracking()
+                    .Where(x =>
+                        x.BusinessHeadStatus == "Approved" &&
+                        x.CEOStatus == "Approved")
+                    .OrderByDescending(x => x.CreatedDate)
+                    .ToListAsync();
+
+                // Get vendor names assigned to project milestones
+                var vendorNames = await (
+                    from milestone in _context.ProjectMilestones
+                    join vendor in _context.ProjectVendors
+                        on milestone.VendorId equals vendor.VendorId
+                    select new
+                    {
+                        milestone.ProjectId,
+                        vendor.VendorId,
+                        vendor.VendorName
+                    })
+                    .AsNoTracking()
+                    .ToListAsync();
+
+                ViewBag.VendorNames = vendorNames
+                    .GroupBy(x => new { x.ProjectId, x.VendorId })
+                    .ToDictionary(
+                        g => $"{g.Key.ProjectId}_{g.Key.VendorId}",
+                        g => g.First().VendorName
+                    );
+
+                return View("FinanceBudgetTracking", expenses);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading Finance Budget Tracking");
+
+                TempData["Error"] = "Unable to load budget tracking details.";
+                return View("FinanceBudgetTracking",
+                    new List<ProjectBudgetExpense>());
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateFinancePayment(List<ProjectBudgetExpense> updates)
+        {
+            try
+            {
+                if (updates == null || updates.Count == 0)
+                {
+                    TempData["Error"] = "No payment records received.";
+                    return RedirectToAction(nameof(FinanceBudgetTracking));
+                }
+
+                var user = await _userManager.GetUserAsync(User);
+
+                if (user == null)
+                    return Challenge();
+
+                var employee = await _context.Employee
+                    .FirstOrDefaultAsync(e => e.ApplicationUserId == user.Id);
+
+                if (employee == null)
+                    return Forbid();
+
+                var allowedStatuses = new[]
+                {
+            "Pending",
+            "Processing",
+            "Paid",
+            "Overdue"
+        };
+
+                // Validate submitted data
+                foreach (var item in updates)
+                {
+                    if (!allowedStatuses.Contains(item.PaymentStatus))
+                    {
+                        TempData["Error"] = "Invalid payment status selected.";
+                        return RedirectToAction(nameof(FinanceBudgetTracking));
+                    }
+
+                    if (item.PaymentStatus == "Paid" &&
+                        string.IsNullOrWhiteSpace(item.UTRNumber))
+                    {
+                        TempData["Error"] = "UTR Number is required when payment status is Paid.";
+                        return RedirectToAction(nameof(FinanceBudgetTracking));
+                    }
+                }
+
+                var expenseIds = updates
+                    .Select(x => x.ExpenseId)
+                    .ToList();
+
+                // Prevent duplicate expense submissions
+                if (expenseIds.Distinct().Count() != expenseIds.Count)
+                {
+                    TempData["Error"] = "Duplicate expense records submitted.";
+                    return RedirectToAction(nameof(FinanceBudgetTracking));
+                }
+
+                var expenses = await _context.ProjectBudgetExpenses
+                    .Where(x =>
+                        expenseIds.Contains(x.ExpenseId) &&
+                        x.BusinessHeadStatus == "Approved" &&
+                        x.CEOStatus == "Approved")
+                    .ToListAsync();
+
+                if (expenses.Count != expenseIds.Count)
+                {
+                    TempData["Error"] = "Some expenses are not available for Finance payment update.";
+                    return RedirectToAction(nameof(FinanceBudgetTracking));
+                }
+
+                foreach (var expense in expenses)
+                {
+                    // Once Paid, expense cannot be modified again
+                    if (expense.PaymentStatus == "Paid")
+                        continue;
+
+                    var submitted = updates.First(
+                        x => x.ExpenseId == expense.ExpenseId);
+
+                    expense.PaymentStatus = submitted.PaymentStatus;
+
+                    expense.UTRNumber = string.IsNullOrWhiteSpace(submitted.UTRNumber)
+                        ? null
+                        : submitted.UTRNumber.Trim();
+
+                    expense.PaymentDate = submitted.PaymentStatus == "Paid"
+                        ? DateTime.Now
+                        : null;
+
+                    expense.FinanceReviewedBy = employee.EmployeeId;
+                    expense.FinanceReviewedDate = DateTime.Now;
+                }
+
+                await _context.SaveChangesAsync();
+
+                TempData["Success"] = "Payment details updated successfully.";
+
+                return RedirectToAction(nameof(FinanceBudgetTracking));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error updating Finance payment details");
+
+                TempData["Error"] = "Unable to update payment details.";
+
+                return RedirectToAction(nameof(FinanceBudgetTracking));
+            }
+        }
+        [HttpGet]
+        public async Task<IActionResult> TrancheList()
+        {
+            try
+            {
+                var tranches = await _context.ProjectTranches
+                    .AsNoTracking()
+                    .OrderByDescending(x => x.CreatedDate)
+                    .ToListAsync();
+
+                var projectNames = await _context.AdminProjects
+                    .AsNoTracking()
+                    .ToDictionaryAsync(x => x.ProjectId, x => x.ProjectName);
+
+                ViewBag.ProjectNames = projectNames;
+
+                return View(tranches);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading Tranche List");
+
+                TempData["Error"] = "Unable to load tranche records.";
+
+                ViewBag.ProjectNames = new Dictionary<int, string>();
+
+                return View(new List<ProjectTranche>());
+            }
+        }
+        [HttpGet]
+        public async Task<IActionResult> AddNewTranche()
+        {
+            try
+            {
+                var projects = await _context.AdminProjects
+                    .AsNoTracking()
+                    .Where(x => x.IsActive)
+                    .OrderBy(x => x.ProjectName)
+                    .Select(x => new
+                    {
+                        x.ProjectId,
+                        x.ProjectName
+                    })
+                    .ToListAsync();
+
+                ViewBag.ProjectList = new SelectList(
+                    projects,
+                    "ProjectId",
+                    "ProjectName"
+                );
+
+                var model = new ProjectTranche
+                {
+                    ReceivedDate = DateTime.Today
+                };
+
+                return View(model);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading Add New Tranche page");
+
+                TempData["Error"] = "Unable to load project list.";
+
+                return RedirectToAction(nameof(TrancheList));
+            }
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddNewTranche(
+    ProjectTranche model,
+    IFormFile? TrancheFile)
+        {
+            try
+            {
+                // Remove navigation/file-related validation if any
+                if (model.ProjectId <= 0)
+                {
+                    ModelState.AddModelError(
+                        nameof(model.ProjectId),
+                        "Please select a project.");
+                }
+
+                // Validate project
+                var project = await _context.AdminProjects
+                    .FirstOrDefaultAsync(x =>
+                        x.ProjectId == model.ProjectId &&
+                        x.IsActive);
+
+                if (project == null)
+                {
+                    ModelState.AddModelError(
+                        nameof(model.ProjectId),
+                        "Selected project is not available.");
+                }
+
+                // Check duplicate tranche number within the same project
+                bool duplicateTranche = await _context.ProjectTranches
+                    .AnyAsync(x =>
+                        x.ProjectId == model.ProjectId &&
+                        x.TrancheNumber == model.TrancheNumber);
+
+                if (duplicateTranche)
+                {
+                    ModelState.AddModelError(
+                        nameof(model.TrancheNumber),
+                        "This tranche number already exists for the selected project.");
+                }
+
+                // Validate received amount
+                if (model.ReceivedAmount <= 0)
+                {
+                    ModelState.AddModelError(
+                        nameof(model.ReceivedAmount),
+                        "Received amount must be greater than zero.");
+                }
+
+                // Validate supporting document
+                if (TrancheFile != null && TrancheFile.Length > 0)
+                {
+                    var allowedExtensions = new[]
+                    {
+                ".pdf", ".jpg", ".jpeg", ".png"
+            };
+
+                    var extension = Path.GetExtension(TrancheFile.FileName)
+                        .ToLowerInvariant();
+
+                    if (!allowedExtensions.Contains(extension))
+                    {
+                        ModelState.AddModelError(
+                            "TrancheFile",
+                            "Only PDF, JPG, JPEG and PNG files are allowed.");
+                    }
+
+                    if (TrancheFile.Length > 5 * 1024 * 1024)
+                    {
+                        ModelState.AddModelError(
+                            "TrancheFile",
+                            "File size must not exceed 5 MB.");
+                    }
+                }
+
+                if (!ModelState.IsValid)
+                {
+                    var projects = await _context.AdminProjects
+                        .AsNoTracking()
+                        .Where(x => x.IsActive)
+                        .OrderBy(x => x.ProjectName)
+                        .Select(x => new
+                        {
+                            x.ProjectId,
+                            x.ProjectName
+                        })
+                        .ToListAsync();
+
+                    ViewBag.ProjectList = new SelectList(
+                        projects,
+                        "ProjectId",
+                        "ProjectName",
+                        model.ProjectId);
+
+                    return View("AddNewTranche", model);
+                }
+
+                // Get logged-in employee
+                var user = await _userManager.GetUserAsync(User);
+
+                if (user == null)
+                    return Challenge();
+
+                var employee = await _context.Employee
+                    .FirstOrDefaultAsync(x =>
+                        x.ApplicationUserId == user.Id);
+
+                if (employee == null)
+                    return Forbid();
+
+                // Upload supporting document
+                if (TrancheFile != null && TrancheFile.Length > 0)
+                {
+                    string uploadFolder = Path.Combine(
+                        _enviroment.WebRootPath,
+                        "uploads",
+                        "ProjectTranches");
+
+                    if (!Directory.Exists(uploadFolder))
+                    {
+                        Directory.CreateDirectory(uploadFolder);
+                    }
+
+                    string fileName = Guid.NewGuid().ToString()
+                        + Path.GetExtension(TrancheFile.FileName);
+
+                    string filePath = Path.Combine(uploadFolder, fileName);
+
+                    using (var stream = new FileStream(
+                        filePath, FileMode.Create))
+                    {
+                        await TrancheFile.CopyToAsync(stream);
+                    }
+
+                    model.SupportingDocument =
+                        "/uploads/ProjectTranches/" + fileName;
+                }
+
+                // Save tranche details
+                model.TrancheNumber = model.TrancheNumber.Trim();
+                model.FundingOrganization = model.FundingOrganization.Trim();
+                model.UTRNumber = model.UTRNumber.Trim();
+
+                model.CreatedBy = employee.EmployeeId;
+                model.CreatedDate = DateTime.Now;
+
+                _context.ProjectTranches.Add(model);
+
+                await _context.SaveChangesAsync();
+
+                TempData["Success"] = "Tranche added successfully.";
+
+                return RedirectToAction(nameof(TrancheList));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error saving project tranche.");
+
+                TempData["Error"] = "Unable to save tranche details.";
+
+                var projects = await _context.AdminProjects
+                    .AsNoTracking()
+                    .Where(x => x.IsActive)
+                    .OrderBy(x => x.ProjectName)
+                    .Select(x => new
+                    {
+                        x.ProjectId,
+                        x.ProjectName
+                    })
+                    .ToListAsync();
+
+                ViewBag.ProjectList = new SelectList(
+                    projects,
+                    "ProjectId",
+                    "ProjectName",
+                    model.ProjectId);
+
+                return View("AddNewTranche", model);
+            }
+        }
+        [HttpGet]
+        public async Task<IActionResult> ProjectDocumentList()
+        {
+            try
+            {
+                var documents = await _context.ProjectDocuments
+                    .AsNoTracking()
+                    .OrderByDescending(x => x.UploadedDate)
+                    .ToListAsync();
+
+                var projectNames = await _context.AdminProjects
+                    .AsNoTracking()
+                    .ToDictionaryAsync(
+                        x => x.ProjectId,
+                        x => x.ProjectName
+                    );
+
+                ViewBag.ProjectNames = projectNames;
+
+                return View(documents);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading Project Documents");
+
+                TempData["Error"] = "Unable to load project documents.";
+
+                ViewBag.ProjectNames = new Dictionary<int, string>();
+
+                return View(new List<ProjectDocument>());
+            }
+        }
+        private async Task LoadProjectDocumentDropdown(int? selectedProjectId = null)
+        {
+            var projects = await _context.AdminProjects
+                .AsNoTracking()
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.ProjectName)
+                .Select(x => new
+                {
+                    x.ProjectId,
+                    x.ProjectName
+                })
+                .ToListAsync();
+
+            ViewBag.ProjectList = new SelectList(
+                projects,
+                "ProjectId",
+                "ProjectName",
+                selectedProjectId
+            );
+        }
+        [HttpGet]
+        public async Task<IActionResult> AddProjectDocument()
+        {
+            try
+            {
+                await LoadProjectDocumentDropdown();
+
+                var model = new ProjectDocument();
+
+                return View(model);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading Add Project Document page");
+
+                TempData["Error"] = "Unable to load project list.";
+
+                return RedirectToAction(nameof(ProjectDocumentList));
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddProjectDocument(
+            int ProjectId,
+            List<string> DocumentNames,
+            List<IFormFile> DocumentFiles)
+        {
+            var savedFiles = new List<string>();
+
+            try
+            {
+                // 1. Validate Project
+                if (ProjectId <= 0)
+                {
+                    ModelState.AddModelError(
+                        "ProjectId",
+                        "Please select a project.");
+                }
+
+                var projectExists = await _context.AdminProjects
+                    .AnyAsync(x => x.ProjectId == ProjectId && x.IsActive);
+
+                if (!projectExists)
+                {
+                    ModelState.AddModelError(
+                        "ProjectId",
+                        "Selected project is not available.");
+                }
+
+                // 2. Validate documents
+                if (DocumentNames == null ||
+                    DocumentFiles == null ||
+                    DocumentNames.Count == 0 ||
+                    DocumentNames.Count != DocumentFiles.Count)
+                {
+                    ModelState.AddModelError(
+                        "",
+                        "Please provide document names and files.");
+                }
+                else
+                {
+                    var allowedExtensions = new[]
+                    {
+                ".pdf", ".doc", ".docx",
+                ".jpg", ".jpeg", ".png"
+            };
+
+                    for (int i = 0; i < DocumentFiles.Count; i++)
+                    {
+                        var file = DocumentFiles[i];
+
+                        if (string.IsNullOrWhiteSpace(DocumentNames[i]))
+                        {
+                            ModelState.AddModelError(
+                                "",
+                                $"Please enter document name for file {i + 1}.");
+                        }
+
+                        if (file == null || file.Length == 0)
+                        {
+                            ModelState.AddModelError(
+                                "",
+                                $"Please select document {i + 1}.");
+                            continue;
+                        }
+
+                        var extension = Path.GetExtension(file.FileName)
+                            .ToLowerInvariant();
+
+                        if (!allowedExtensions.Contains(extension))
+                        {
+                            ModelState.AddModelError(
+                                "",
+                                $"Invalid file format for document {i + 1}.");
+                        }
+
+                        if (file.Length > 5 * 1024 * 1024)
+                        {
+                            ModelState.AddModelError(
+                                "",
+                                $"Document {i + 1} exceeds 5 MB.");
+                        }
+                    }
+                }
+
+                // 3. If validation fails, reload dropdown
+                if (!ModelState.IsValid)
+                {
+                    await LoadProjectDocumentDropdown(ProjectId);
+
+                    return View("AddProjectDocument");
+                }
+
+                // 4. Get logged-in employee
+                var user = await _userManager.GetUserAsync(User);
+
+                if (user == null)
+                    return Challenge();
+
+                var employee = await _context.Employee
+                    .FirstOrDefaultAsync(x => x.ApplicationUserId == user.Id);
+
+                if (employee == null)
+                    return Forbid();
+
+                // 5. Create upload folder
+                var uploadFolder = Path.Combine(
+                    _enviroment.WebRootPath,
+                    "uploads",
+                    "ProjectDocuments");
+
+                Directory.CreateDirectory(uploadFolder);
+
+                // 6. Save all documents
+                for (int i = 0; i < DocumentFiles.Count; i++)
+                {
+                    var file = DocumentFiles[i];
+
+                    var extension = Path.GetExtension(file.FileName)
+                        .ToLowerInvariant();
+
+                    var fileName = Guid.NewGuid().ToString("N") + extension;
+
+                    var filePath = Path.Combine(uploadFolder, fileName);
+
+                    using (var stream = new FileStream(
+                        filePath, FileMode.CreateNew))
+                    {
+                        await file.CopyToAsync(stream);
+                    }
+
+                    savedFiles.Add(filePath);
+
+                    var document = new ProjectDocument
+                    {
+                        ProjectId = ProjectId,
+                        DocumentName = DocumentNames[i].Trim(),
+                        DocumentPath = "/uploads/ProjectDocuments/" + fileName,
+                        UploadedBy = employee.EmployeeId,
+                        UploadedDate = DateTime.Now
+                    };
+
+                    _context.ProjectDocuments.Add(document);
+                }
+
+                // 7. Save database records
+                await _context.SaveChangesAsync();
+
+                TempData["Success"] =
+                    "All project documents uploaded successfully.";
+
+                return RedirectToAction(nameof(ProjectDocumentList));
+            }
+            catch (Exception ex)
+            {
+                // Remove uploaded files if database saving fails
+                foreach (var filePath in savedFiles)
+                {
+                    if (System.IO.File.Exists(filePath))
+                        System.IO.File.Delete(filePath);
+                }
+
+                _logger.LogError(ex, "Error uploading project documents.");
+
+                TempData["Error"] = "Unable to upload project documents.";
+
+                await LoadProjectDocumentDropdown(ProjectId);
+
+                return View("AddProjectDocument");
             }
         }
 

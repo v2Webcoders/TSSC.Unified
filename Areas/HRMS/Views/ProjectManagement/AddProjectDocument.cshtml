@@ -1,0 +1,212 @@
+﻿
+@model TSSC.Unified.Models.ProjectDocument
+
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Add New Document";
+}
+
+<div class="nk-block-head nk-block-head-sm">
+    <div class="nk-block-between">
+        <div class="nk-block-head-content">
+            <h3 class="nk-block-title page-title">
+                Add New Document
+            </h3>
+        </div>
+
+        <div class="nk-block-head-content">
+            <a asp-area="HRMS"
+               asp-controller="ProjectManagement"
+               asp-action="ProjectDocumentList"
+               class="btn btn-outline-light">
+                <em class="icon ni ni-arrow-left"></em>
+                <span>Back to Documents</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card card-bordered">
+    <div class="card-inner">
+
+        <form asp-area="HRMS"
+              asp-controller="ProjectManagement"
+              asp-action="AddProjectDocument"
+              method="post"
+              enctype="multipart/form-data">
+
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger mb-3"></div>
+
+            <div class="row g-4">
+
+                <!-- Project Dropdown -->
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label asp-for="ProjectId" class="form-label">
+                            Select Project <span class="text-danger">*</span>
+                        </label>
+
+                        <select asp-for="ProjectId"
+                                asp-items="ViewBag.ProjectList"
+                                class="form-select"
+                                required>
+                            <option value="">Select Project</option>
+                        </select>
+
+                        <span asp-validation-for="ProjectId"
+                              class="text-danger"></span>
+                    </div>
+                </div>
+
+                <!-- Multiple Documents Upload -->
+                <div class="col-md-12">
+
+                    <div class="form-group">
+
+                        <label class="form-label">
+                            Upload Documents <span class="text-danger">*</span>
+                        </label>
+
+                        <div id="documentContainer">
+
+                            <!-- First Document Row -->
+                            <div class="row g-2 mb-3 document-row">
+
+                                <div class="col-md-5">
+                                    <input type="text"
+                                           name="DocumentNames"
+                                           class="form-control"
+                                           placeholder="Enter document name"
+                                           required />
+                                </div>
+
+                                <div class="col-md-5">
+                                    <input type="file"
+                                           name="DocumentFiles"
+                                           class="form-control"
+                                           accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                                           required />
+                                </div>
+
+                                <div class="col-md-2">
+                                    <button type="button"
+                                            class="btn btn-danger remove-document"
+                                            disabled
+                                            title="Remove Document">
+                                        <em class="icon ni ni-trash"></em>
+                                    </button>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <!-- Add More Documents Button -->
+                        <button type="button"
+                                id="addDocument"
+                                class="btn btn-sm btn-outline-primary mt-2">
+                            <em class="icon ni ni-plus"></em>
+                            Add More Documents
+                        </button>
+
+                        <small class="text-soft d-block mt-2">
+                            Allowed formats: PDF, DOC, DOCX, JPG, JPEG, PNG.
+                            Maximum size: 5 MB per document.
+                        </small>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Form Buttons -->
+            <div class="form-group mt-4">
+
+                <button type="submit" class="btn btn-primary">
+                    <em class="icon ni ni-save"></em>
+                    Save Documents
+                </button>
+
+                <a asp-area="HRMS"
+                   asp-controller="ProjectManagement"
+                   asp-action="ProjectDocumentList"
+                   class="btn btn-outline-light">
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const container = document.getElementById("documentContainer");
+            const addButton = document.getElementById("addDocument");
+
+            // Add new document row
+            addButton.addEventListener("click", function () {
+
+                const row = document.createElement("div");
+
+                row.className = "row g-2 mb-3 document-row";
+
+                row.innerHTML = `
+                    <div class="col-md-5">
+                        <input type="text"
+                               name="DocumentNames"
+                               class="form-control"
+                               placeholder="Enter document name"
+                               required />
+                    </div>
+
+                    <div class="col-md-5">
+                        <input type="file"
+                               name="DocumentFiles"
+                               class="form-control"
+                               accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                               required />
+                    </div>
+
+                    <div class="col-md-2">
+                        <button type="button"
+                                class="btn btn-danger remove-document"
+                                title="Remove Document">
+                            <em class="icon ni ni-trash"></em>
+                        </button>
+                    </div>
+                `;
+
+                container.appendChild(row);
+
+            });
+
+            // Remove document row
+            container.addEventListener("click", function (e) {
+
+                const removeButton = e.target.closest(".remove-document");
+
+                if (removeButton && !removeButton.disabled) {
+
+                    removeButton.closest(".document-row").remove();
+
+                }
+
+            });
+
+        });
+    </script>
+}

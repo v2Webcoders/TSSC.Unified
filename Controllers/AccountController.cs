@@ -125,6 +125,8 @@ namespace QUIZAPP.Controllers
                 return RedirectToAction("Index", "Home", new { area = "HRMS" });
             if (roles.Contains("Candidate"))
                 return RedirectToAction("Index", "Home", new { area = "CandidatePortal" });
+            if (roles.Contains("Naps"))
+                return RedirectToAction("Index", "Home", new { area = "HRMS" });
             return RedirectToAction("Index", "Home", new { area = "HRMS" });
         }
 

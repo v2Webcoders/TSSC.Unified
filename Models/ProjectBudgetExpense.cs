@@ -52,5 +52,22 @@ namespace TSSC.Unified.Models
         public int? CEOReviewedBy { get; set; }
 
         public DateTime? CEOReviewedDate { get; set; }
+
+
+        // LEVEL 3: Finance Payment Details
+
+        public string PaymentStatus { get; set; } = "Pending";
+
+        [StringLength(100)]
+        public string? UTRNumber { get; set; }
+
+        public DateTime? PaymentDate { get; set; }
+
+        public string? FinanceRemarks { get; set; }
+
+        public int? FinanceReviewedBy { get; set; }
+
+        public DateTime? FinanceReviewedDate { get; set; }
+
     }
 }

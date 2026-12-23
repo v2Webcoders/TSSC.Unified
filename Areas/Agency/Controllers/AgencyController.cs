@@ -40,20 +40,10 @@ namespace TSSC.Unified.Areas.Agency.Controllers
         {
             var currentUserId = _userManager.GetUserId(User);
 
-            var employee = await _context.Employee
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.ApplicationUserId == currentUserId);
-
-            if (employee == null)
-            {
-                TempData["error"] = "Employee record not found.";
-                return RedirectToAction("Login", "Account");
-            }
-
             var agency = await _context.AssessmentAgency
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x =>
-                    x.UserId == employee.EmployeeId.ToString() &&
+                    x.UserId == currentUserId &&
                     x.IsActive);
 
             if (agency == null)
@@ -86,20 +76,10 @@ namespace TSSC.Unified.Areas.Agency.Controllers
         {
             var currentUserId = _userManager.GetUserId(User);
 
-            var employee = await _context.Employee
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.ApplicationUserId == currentUserId);
-
-            if (employee == null)
-            {
-                TempData["error"] = "Employee record not found.";
-                return RedirectToAction("Login", "Account");
-            }
-
             var agency = await _context.AssessmentAgency
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x =>
-                    x.UserId == employee.EmployeeId.ToString() &&
+                    x.UserId == currentUserId &&
                     x.IsActive);
 
             if (agency == null)
@@ -142,51 +122,7 @@ namespace TSSC.Unified.Areas.Agency.Controllers
 
             return View(trainers);
         }
-        //[HttpGet]
-        //public async Task<IActionResult> AssignedBatches()
-        //{
-        //    var batches = await _context.BatchMaster
-        //        .AsNoTracking()
-        //        .Include(x => x.JobRole)
-        //        .Include(x => x.AssessmentAgency)
-        //        .Where(x =>
-        //            x.AssessmentAgencyId != null &&
-        //            x.AgencyApprovalStatus == "Approved" &&
-        //            x.AgencySent)
-        //        .OrderByDescending(x => x.Id)
-        //        .ToListAsync();
 
-        //    return View(batches);
-        //}
-        //[HttpGet]
-        //public async Task<IActionResult> ViewBatch(int id)
-        //{
-        //    var batch = await _context.BatchMaster
-        //        .AsNoTracking()
-        //        .Include(x => x.JobRole)
-        //        .Include(x => x.AssessmentAgency)
-        //        .FirstOrDefaultAsync(x =>
-        //            x.Id == id &&
-        //            x.AgencyApprovalStatus == "Approved" &&
-        //            x.AgencySent);
-
-        //    if (batch == null)
-        //    {
-        //        TempData["error"] = "Batch not found.";
-        //        return RedirectToAction(nameof(AssignedBatches));
-        //    }
-
-        //    var trainers = await _context.BatchMasterTrainers
-        //        .AsNoTracking()
-        //        .Include(x => x.TrainerRegistration)
-        //        .Where(x => x.BatchId == id)
-        //        .OrderByDescending(x => x.Id)
-        //        .ToListAsync();
-
-        //    ViewBag.Batch = batch;
-
-        //    return View(trainers);
-        //}
 
 
         [HttpPost]
@@ -195,20 +131,10 @@ namespace TSSC.Unified.Areas.Agency.Controllers
         {
             var currentUserId = _userManager.GetUserId(User);
 
-            var employee = await _context.Employee
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.ApplicationUserId == currentUserId);
-
-            if (employee == null)
-            {
-                TempData["error"] = "Employee record not found.";
-                return RedirectToAction(nameof(AssignedBatches));
-            }
-
             var agency = await _context.AssessmentAgency
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x =>
-                    x.UserId == employee.EmployeeId.ToString() &&
+                    x.UserId == currentUserId &&
                     x.IsActive);
 
             if (agency == null)
@@ -218,6 +144,17 @@ namespace TSSC.Unified.Areas.Agency.Controllers
             }
 
             resultType = resultType?.Trim();
+
+            if (!string.Equals(resultType, "Domain", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(resultType, "Platform", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["error"] = "Invalid result type.";
+                return RedirectToAction(nameof(AssignedBatches));
+            }
+
+            resultType = resultType.Equals("Domain", StringComparison.OrdinalIgnoreCase)
+                ? "Domain"
+                : "Platform";
 
             if (resultType != "Domain" && resultType != "Platform")
             {

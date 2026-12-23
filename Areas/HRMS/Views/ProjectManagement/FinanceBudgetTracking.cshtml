@@ -1,0 +1,169 @@
+﻿
+@model IEnumerable<TSSC.Unified.Models.ProjectBudgetExpense>
+
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Budget Tracking";
+
+    int serial = 1;
+
+    var vendorNames = ViewBag.VendorNames as Dictionary<string, string>
+        ?? new Dictionary<string, string>();
+}
+
+<div class="nk-block-head nk-block-head-sm">
+    <div class="nk-block-between">
+        <div class="nk-block-head-content">
+            <h3 class="nk-block-title page-title">
+                Budget Tracking
+            </h3>
+        </div>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+
+<div class="card card-bordered">
+    <div class="card-inner">
+
+        @if (Model != null && Model.Any())
+        {
+            <div class="table-responsive">
+
+                <table class="datatable-init-export table table-tranx table_custom table-bordered dataTable no-footer dtr-inline collapsed">
+
+                    <thead>
+                        <tr>
+                            <th>S.No.</th>
+                            <th>Vendor Name</th>
+                            <th>Invoice No</th>
+                            <th>Amount</th>
+                            <th>Payment Status</th>
+                            <th>UTR No</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            var vendorKey = $"{item.ProjectId}_{item.VendorId}";
+
+                            var vendorName = vendorNames.TryGetValue(
+                            vendorKey, out var name) ? name : "N/A";
+
+                            var formId = $"financeForm_{item.ExpenseId}";
+
+                            <tr>
+                                <td>@serial</td>
+
+                                <td>
+                                    @vendorName
+                                </td>
+
+                                <td>
+                                    @(item.InvoiceNumber ?? "-")
+                                </td>
+
+                                <td>
+                                    ₹@item.ExpenseAmount.ToString("N2")
+                                </td>
+
+                                <td>
+                                    @if (item.PaymentStatus == "Paid")
+                                    {
+                                        <span class="badge bg-success">Paid</span>
+                                    }
+                                    else
+                                    {
+                                        <select name="[0].PaymentStatus"
+                                                form="@formId"
+                                                class="form-select form-select-sm">
+                                            <option value="Pending"
+                                                    selected="@(item.PaymentStatus == "Pending")">
+                                                Pending
+                                            </option>
+                                            <option value="Processing"
+                                                    selected="@(item.PaymentStatus == "Processing")">
+                                                Processing
+                                            </option>
+                                            <option value="Paid">Paid</option>
+                                            <option value="Overdue"
+                                                    selected="@(item.PaymentStatus == "Overdue")">
+                                                Overdue
+                                            </option>
+                                        </select>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.PaymentStatus == "Paid")
+                                    {
+                                        <span>@(item.UTRNumber ?? "-")</span>
+                                    }
+                                    else
+                                    {
+                                        <input type="text"
+                                               name="[0].UTRNumber"
+                                               form="@formId"
+                                               value="@item.UTRNumber"
+                                               class="form-control form-control-sm"
+                                               placeholder="Enter UTR Number" />
+                                    }
+                                </td>
+
+                                <td>
+                                    @if (item.PaymentStatus == "Paid")
+                                    {
+                                        <span class="badge bg-success">
+                                            <em class="icon ni ni-lock-alt"></em>
+                                            Locked
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <form id="@formId"
+                                              asp-area="HRMS"
+                                              asp-controller="ProjectManagement"
+                                              asp-action="UpdateFinancePayment"
+                                              method="post">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="hidden"
+                                                   name="[0].ExpenseId"
+                                                   value="@item.ExpenseId" />
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-primary">
+                                                <em class="icon ni ni-save"></em>
+                                                Update
+                                            </button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+
+                            serial++;
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+        }
+       
+    </div>
+</div>

@@ -1,0 +1,120 @@
+﻿
+@model IEnumerable<TSSC.Unified.Models.ProjectDocument>
+
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Project Documents";
+
+    int serial = 1;
+
+    var projectNames = ViewBag.ProjectNames as Dictionary<int, string>
+        ?? new Dictionary<int, string>();
+}
+
+<div class="nk-block-head nk-block-head-sm">
+    <div class="nk-block-between">
+        <div class="nk-block-head-content">
+            <h3 class="nk-block-title page-title">
+                Project Documents
+            </h3>
+        </div>
+
+        <div class="nk-block-head-content">
+            <a asp-area="HRMS"
+               asp-controller="ProjectManagement"
+               asp-action="AddProjectDocument"
+               class="btn btn-primary">
+                <em class="icon ni ni-plus"></em>
+                <span>Add New Document</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+
+<div class="card card-bordered">
+    <div class="card-inner">
+
+        <div class="table-responsive">
+
+            <table class="datatable-init-export table table-tranx table_custom table-bordered dataTable no-footer dtr-inline collapsed">
+
+                <thead>
+                    <tr>
+                        <th>S.No.</th>
+                        <th>Project Name</th>
+                        <th>Document Name</th>
+                        <th>Uploaded Date</th>
+                        <th>Uploaded By</th>
+                        <th>Document</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model != null)
+                    {
+                        foreach (var item in Model)
+                        {
+                            var projectName = projectNames.TryGetValue(
+                            item.ProjectId, out var name)
+                            ? name
+                            : "N/A";
+
+                            <tr>
+                                <td>@serial</td>
+
+                                <td>@projectName</td>
+
+                                <td>@item.DocumentName</td>
+
+                                <td>
+                                    @item.UploadedDate.ToString("dd-MMM-yyyy")
+                                </td>
+
+                                <td>@item.UploadedBy</td>
+
+                                <td>
+                                    @if (!string.IsNullOrEmpty(item.DocumentPath))
+                                    {
+                                        <a href="@item.DocumentPath"
+                                           target="_blank"
+                                           class="btn btn-sm btn-outline-primary"
+                                           title="View Document">
+                                            <em class="icon ni ni-eye"></em>
+                                            View
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span>-</span>
+                                    }
+                                </td>
+                            </tr>
+
+                            serial++;
+                        }
+                    }
+                </tbody>
+
+            </table>
+
+           
+
+        </div>
+    </div>
+</div>

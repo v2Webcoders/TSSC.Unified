@@ -1,0 +1,117 @@
+/* NAPS dashboard. Every rule starts with #naps, so other pages are not affected. */
+#naps{container-type:inline-size;background:#eef2f8;color:#12213c;font:14px/1.45 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;border:1px solid #e3e8f1;border-radius:12px;overflow:hidden}
+#naps *{box-sizing:border-box}
+#naps [hidden]{display:none}
+#naps svg{flex-shrink:0}
+#naps h1,#naps h2,#naps p{margin:0;font-family:inherit}
+#naps h1{font-size:26px;font-weight:700;letter-spacing:-.7px;color:#12213c}
+#naps h2{font-size:16px;font-weight:700;letter-spacing:-.25px;color:#12213c}
+#naps p,#naps small{font-size:13px;color:#5f6c85}
+#naps p{margin-top:6px;line-height:1.5}
+
+#naps .n-bar,#naps .n-row,#naps .n-nav,#naps .n-flex,#naps .n-label{display:flex;align-items:center;gap:10px}
+#naps .n-row{justify-content:space-between;flex-wrap:wrap}
+#naps .n-flex{flex-wrap:wrap}
+#naps .n-bar{min-height:62px;padding:10px 24px;background:#12213c;color:#fff;font-size:17px;font-weight:600}
+#naps .n-bar small{margin-left:auto;color:#c9d3e6;font-weight:400}
+#naps .n-brand{font-size:23px;letter-spacing:1px;border-right:1px solid #ffffff45;padding-right:21px;margin-right:10px}
+
+#naps button,#naps .n-btn,#naps select,#naps input{width:auto;height:auto;min-height:0;margin:0;border:1px solid #dde4f0;border-radius:7px;background-color:#fff;padding:10px 13px;color:#2b3a57;font:500 13px/1.3 inherit;font-family:inherit;font-size:13px;font-weight:500;line-height:1.3;cursor:pointer;white-space:nowrap;text-decoration:none}
+#naps button,#naps .n-btn{display:inline-flex;align-items:center;gap:10px}
+#naps select{max-width:100%}
+#naps input{cursor:text;min-width:230px}
+#naps button:hover,#naps .n-btn:hover,#naps select:hover{background-color:#fff8f1;color:#a94b05}
+#naps button:disabled{opacity:.42;cursor:default}
+#naps button:focus-visible,#naps .n-btn:focus-visible,#naps select:focus-visible,#naps input:focus-visible{outline:2px solid #12213c;outline-offset:2px}
+#naps button.n-primary{background:#ee8a2e;color:#12213c;border-color:#ee8a2e;font-weight:700}
+#naps button.n-primary:hover{background:#f59a45;color:#12213c}
+#naps button.n-link{border:0;background:none;border-radius:0;color:#a94b05;padding:4px;font-weight:600;gap:8px}
+
+#naps .n-top{background:#fff;border-bottom:1px solid #e3e8f1}
+#naps .n-reportbar,#naps .n-actions{padding:12px 24px}
+#naps .n-reportbar{border-bottom:1px solid #e6ebf3}
+#naps .n-reportbar small{overflow-wrap:anywhere}
+#naps .n-reportbar label{margin:0;font-size:13px;font-weight:600}
+#naps .n-actions{padding-bottom:0}
+#naps .n-actions button{padding:7px 12px;border-radius:20px;color:#12213c;background:#f4f6fb;border-color:#dde4f0;font-weight:600}
+#naps .n-actions button.n-on{background:#12213c;color:#fff;border-color:#12213c}
+#naps .n-nav{gap:30px;padding:0 24px;overflow:auto}
+#naps .n-nav button{border:0;border-bottom:3px solid transparent;background:none;border-radius:0;color:#5f6c85;padding:16px 2px;font-weight:600;gap:8px}
+#naps .n-nav button.n-on{border-color:#ee8a2e;color:#12213c}
+#naps .n-badge{background:#e0f3e9;color:#146c43;font-size:12px;font-weight:650;padding:6px 10px;border-radius:6px}
+#naps .n-notice{background:#fff3d9;color:#74510f;padding:12px 24px;font-size:13px}
+#naps .n-main{padding:23px 24px 44px}
+
+#naps .n-cards,#naps .n-charts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:19px}
+#naps .n-charts{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+#naps .n-card,#naps .n-panel{background:#fff;border:1px solid #e3e8f1;box-shadow:0 2px 4px #1e395006;border-radius:12px;min-width:0}
+#naps .n-card,#naps .n-pad{padding:18px 21px}
+#naps .n-panel{margin-top:18px;overflow:hidden}
+#naps .n-tools{margin-top:18px}
+#naps .n-label{font-size:13px;font-weight:600;color:#4a5878}
+#naps .n-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;flex-shrink:0}
+#naps .n-num{display:block;font-size:29px;line-height:1.3;font-weight:700;letter-spacing:-.8px;margin:9px 0 4px;color:#12213c}
+#naps .n-green{color:#146c43;font-weight:600}
+
+#naps .n-chart{display:block;width:100%;height:205px;margin-top:8px}
+#naps .n-seg{padding:3px;background:#eef2f8;border-radius:7px;display:flex}
+#naps .n-seg button{padding:6px 11px;background:none;border:0;font-size:12px}
+#naps .n-seg button.n-on{background:#fff;color:#a94b05;box-shadow:0 1px 3px #1232}
+#naps .n-ring{height:203px;display:flex;align-items:center;justify-content:space-evenly;gap:14px}
+#naps .n-circle{width:45%;max-width:168px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+#naps .n-hole{background:#fff;width:74%;aspect-ratio:1;border-radius:50%;display:grid;align-content:center;text-align:center}
+#naps .n-hole .n-num{font-size:23px;margin:0 0 3px}
+#naps .n-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
+#naps .n-legend{line-height:1.8}
+#naps .n-legend b{font-size:18px}
+#naps .n-legend div+div{margin-top:14px}
+#naps .n-legend small{margin-left:7px}
+
+#naps .n-scroll{overflow:auto;max-height:600px}
+#naps table{border-collapse:separate;border-spacing:0;width:100%;margin:0;font-size:13px;text-align:right;color:#12213c}
+#naps td,#naps th{padding:13px 15px;border:0;border-bottom:1px solid #e9edf4;white-space:nowrap;text-align:right;vertical-align:middle}
+#naps th{background:#f4f6fb;font-size:12px;font-weight:700;color:#5f6c85;position:sticky;top:0;z-index:1}
+#naps td:first-child,#naps th:first-child{padding-left:21px}
+#naps td.n-left,#naps th.n-left{text-align:left}
+#naps td.n-name{font-weight:600}
+#naps tr:hover td{background:#f4f6fb}
+#naps tr.n-total td{font-weight:700;background:#fdf0e0}
+#naps .n-track{display:inline-block;width:77px;background:#e5eaf4;height:7px;border-radius:5px;margin-right:9px;vertical-align:middle;overflow:hidden}
+#naps .n-track i{display:block;height:100%;border-radius:5px;background:#ee8a2e}
+#naps .n-wide td{max-width:280px;white-space:normal;min-width:96px;overflow-wrap:anywhere}
+#naps .n-wide td:nth-child(2){min-width:235px}
+#naps .n-wide tbody tr{cursor:pointer}
+#naps .n-wide td:first-child{min-width:50px}
+#naps .n-wide td:nth-child(2),#naps .n-aop td:nth-child(2){position:sticky;left:0;background:#fafbfe;color:#1f3f78}
+#naps .n-wide td button.n-link{white-space:normal;text-align:left}
+
+#naps dialog{width:min(630px,95%);max-height:85vh;overflow:auto;border:0;border-radius:14px;padding:24px;color:inherit}
+#naps dialog::backdrop{background:#12213c66}
+#naps dl{display:grid;grid-template-columns:36% 64%;margin:12px 0 0}
+#naps dt,#naps dd{margin:0;padding:10px 4px;border-bottom:1px solid #e4e9f2;overflow-wrap:anywhere;font-weight:400}
+#naps dt{color:#526782}
+
+/* Sizes follow the space beside the site's sidebar, not the whole window */
+@container (max-width:980px){
+#naps .n-charts{grid-template-columns:repeat(2,minmax(0,1fr))}
+#naps .n-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+#naps .n-nav{gap:20px}
+#naps .n-ring{gap:8px}
+#naps .n-legend small{display:block;margin:0}
+}
+@container (max-width:760px){
+#naps .n-charts{grid-template-columns:minmax(0,1fr)}
+#naps .n-cards,#naps .n-charts{gap:10px}
+#naps .n-card,#naps .n-pad{padding:14px}
+#naps .n-bar{flex-wrap:wrap}
+#naps .n-bar small{display:none}
+#naps .n-bar .n-btn{margin-left:auto}
+#naps .n-brand{margin:0;padding:0;border:0}
+#naps .n-main{padding:18px 14px 30px}
+#naps .n-label{font-size:12px;gap:6px}
+#naps .n-ic{width:26px;height:26px}
+#naps .n-num{font-size:24px}
+#naps .n-chart{height:auto}
+#naps h1{font-size:23px}
+#naps .n-wide td:nth-child(2),#naps .n-aop td:nth-child(2){position:static}
+}

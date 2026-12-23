@@ -1,0 +1,39 @@
+﻿@using TSSC.Unified.ViewModel
+@model NapsDashboardVm
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "NAPS Dashboard";
+}
+
+<link rel="stylesheet" href="@Url.Content("~/Naps/naps-dashboard.css")?v=1" />
+
+@if (TempData["Message"] is string msg)
+{
+    <div class="alert alert-success">@msg</div>
+}
+
+<div id="naps"
+     data-page-url="@Url.Action("NapsDashboard", "Home", new { area = "HRMS" })"
+     data-report-url="@Url.Action("NapsReport", "Home", new { area = "HRMS" })">
+
+    <div class="n-bar">
+        <svg width="30" height="34" viewBox="0 0 30 34" fill="none" stroke-width="3.5" stroke-linecap="round"><path stroke="#ee8a2e" d="M3 19v10M10 13v16" /><path stroke="#ffffff" d="M17 7v22M24 3v26" /></svg>
+       @*  <span class="n-brand">TSSC</span> *@
+        <span>NAPS Dashboard</span>
+        <small>@Model.EmployeeName</small>
+       @*  <a class="n-btn" href="@Url.Action("Upload", "Naps", new { area = "HRMS" })">&uarr; Upload Excel</a> *@
+    </div>
+
+    <div class="n-top">
+        <div class="n-reportbar n-row"></div>
+        <div class="n-actions n-flex"></div>
+        <div class="n-nav" role="navigation" aria-label="NAPS reports"></div>
+    </div>
+    <div class="n-notice" role="status" hidden></div>
+    <div class="n-main"><p>Loading&hellip;</p></div>
+    <dialog></dialog>
+</div>
+
+<script type="application/json" id="naps-uploads">@Html.Raw(NapsDashboardVm.ToJson(Model.Uploads))</script>
+<script type="application/json" id="naps-report">@Html.Raw(NapsDashboardVm.ToJson(Model.Report))</script>
+<script src="@Url.Content("~/Naps/naps-dashboard.js")?v=1"></script>

@@ -5,6 +5,9 @@
     Layout = "_Layout";
 
     bool isCEO = ViewBag.IsCEO == true;
+
+    var vendorNames = ViewBag.VendorNames as Dictionary<int, string>
+                      ?? new Dictionary<int, string>();
 }
 
 <div class="nk-content">
@@ -37,6 +40,12 @@
         {
             foreach (var item in Model)
             {
+                bool bhReviewed = item.BusinessHeadStatus == "Approved"
+                || item.BusinessHeadStatus == "Rejected";
+
+                bool ceoReviewed = item.CEOStatus == "Approved"
+                || item.CEOStatus == "Rejected";
+
                 bool canReview = isCEO
                 ? item.BusinessHeadStatus == "Approved" &&
                 (item.CEOStatus == "Pending" || item.CEOStatus == "On Hold")
@@ -50,7 +59,6 @@
 
                         <div class="row g-4">
 
-                            <!-- Expense Title -->
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label class="form-label">Expense Title</label>
@@ -61,24 +69,16 @@
                                 </div>
                             </div>
 
-                            <!-- Vendor ID -->
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label class="form-label">Vendor Name</label>
                                     <input type="text"
                                            class="form-control"
-                                           value="@(
-                                           item.VendorId.HasValue &&
-                                           ((Dictionary<int, string>)ViewBag.VendorNames)
-                                               .ContainsKey(item.VendorId.Value)
-                                               ? ((Dictionary<int, string>)ViewBag.VendorNames)[item.VendorId.Value]
-                                               : "Vendor not found"
-                              )"
-                                   readonly />
-                        </div>
-                    </div>
+                                           value="@(item.VendorId.HasValue && vendorNames.TryGetValue(item.VendorId.Value, out var vendorName) ? vendorName : "Vendor not found")"
+                                           readonly />
+                                </div>
+                            </div>
 
-                            <!-- Expense Amount -->
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label class="form-label">Expense Amount</label>
@@ -89,7 +89,6 @@
                                 </div>
                             </div>
 
-                            <!-- Expense Date -->
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label class="form-label">Expense Date</label>
@@ -100,7 +99,6 @@
                                 </div>
                             </div>
 
-                            <!-- Payment Mode -->
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label class="form-label">Payment Mode</label>
@@ -111,7 +109,6 @@
                                 </div>
                             </div>
 
-                            <!-- Invoice Number -->
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label class="form-label">Invoice Number</label>
@@ -122,21 +119,18 @@
                                 </div>
                             </div>
 
-                            <!-- Invoice Attachment -->
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label class="form-label">Invoice / Bill</label>
 
                                     @if (!string.IsNullOrEmpty(item.InvoiceAttachment))
                                     {
-                                        <div>
-                                            <a href="@Url.Content(item.InvoiceAttachment)"
-                                               target="_blank"
-                                               class="btn btn-outline-primary">
-                                                <em class="icon ni ni-file-pdf"></em>
-                                                View Invoice
-                                            </a>
-                                        </div>
+                                        <a href="@Url.Content(item.InvoiceAttachment)"
+                                           target="_blank"
+                                           class="btn btn-outline-primary">
+                                            <em class="icon ni ni-file-pdf"></em>
+                                            View Invoice
+                                        </a>
                                     }
                                     else
                                     {
@@ -148,7 +142,6 @@
                                 </div>
                             </div>
 
-                            <!-- Project Manager Remarks -->
                             <div class="col-md-12">
                                 <div class="form-group">
                                     <label class="form-label">Project Manager Remarks</label>
@@ -160,83 +153,94 @@
 
                         </div>
 
-                        <hr class="my-4" />
+                        @* BUSINESS HEAD APPROVAL DETAILS
+                           Show only after BH has completed approval/rejection *@
 
-                        <!-- Business Head Approval Details -->
-                        <h5 class="mb-3">Business Head Approval Details</h5>
+                        @if (bhReviewed)
+                        {
+                            <hr class="my-4" />
 
-                        <div class="row g-4">
+                            <h5 class="mb-3">Business Head Approval Details</h5>
 
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label class="form-label">Business Head Status</label>
-                                    <input type="text"
-                                           class="form-control"
-                                           value="@item.BusinessHeadStatus"
-                                           readonly />
+                            <div class="row g-4">
+
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">Business Head Status</label>
+                                        <input type="text"
+                                               class="form-control"
+                                               value="@item.BusinessHeadStatus"
+                                               readonly />
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label class="form-label">Business Head Reviewed Date</label>
-                                    <input type="text"
-                                           class="form-control"
-                                           value="@(item.BusinessHeadReviewedDate?.ToString("dd-MM-yyyy") ?? "-")"
-                                           readonly />
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">Business Head Reviewed Date</label>
+                                        <input type="text"
+                                               class="form-control"
+                                               value="@(item.BusinessHeadReviewedDate?.ToString("dd-MM-yyyy") ?? "-")"
+                                               readonly />
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div class="col-md-12">
-                                <div class="form-group">
-                                    <label class="form-label">Business Head Remarks</label>
-                                    <textarea class="form-control"
+                                <div class="col-md-12">
+                                    <div class="form-group">
+                                        <label class="form-label">Business Head Remarks</label>
+                                        <textarea class="form-control"
                                       rows="3"
                                       readonly>@item.BusinessHeadRemarks</textarea>
+                                    </div>
                                 </div>
+
                             </div>
+                        }
 
-                        </div>
+                        @* CEO APPROVAL DETAILS
+                           Show only after CEO has completed approval/rejection *@
 
-                        <hr class="my-4" />
+                        @if (isCEO && item.BusinessHeadStatus == "Approved" && ceoReviewed)
+                        {
+                            <hr class="my-4" />
 
-                        <!-- CEO Approval Details -->
-                        <h5 class="mb-3">CEO Approval Details</h5>
+                            <h5 class="mb-3">CEO Approval Details</h5>
 
-                        <div class="row g-4">
+                            <div class="row g-4">
 
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label class="form-label">CEO Status</label>
-                                    <input type="text"
-                                           class="form-control"
-                                           value="@item.CEOStatus"
-                                           readonly />
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">CEO Status</label>
+                                        <input type="text"
+                                               class="form-control"
+                                               value="@item.CEOStatus"
+                                               readonly />
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label class="form-label">CEO Reviewed Date</label>
-                                    <input type="text"
-                                           class="form-control"
-                                           value="@(item.CEOReviewedDate?.ToString("dd-MM-yyyy") ?? "-")"
-                                           readonly />
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">CEO Reviewed Date</label>
+                                        <input type="text"
+                                               class="form-control"
+                                               value="@(item.CEOReviewedDate?.ToString("dd-MM-yyyy") ?? "-")"
+                                               readonly />
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div class="col-md-12">
-                                <div class="form-group">
-                                    <label class="form-label">CEO Remarks</label>
-                                    <textarea class="form-control"
+                                <div class="col-md-12">
+                                    <div class="form-group">
+                                        <label class="form-label">CEO Remarks</label>
+                                        <textarea class="form-control"
                                       rows="3"
                                       readonly>@item.CEORemarks</textarea>
+                                    </div>
                                 </div>
+
                             </div>
+                        }
 
-                        </div>
+                        @* APPROVAL FORM *@
 
-                        <!-- Approval Form -->
                         @if (canReview)
                         {
                             <hr class="my-4" />
@@ -246,9 +250,9 @@
                             </h5>
 
                             <form action="@Url.Action(
-                                                                  "ApprovalExpenseReview",
-                                                                  "ProjectManagement",
-                                                                  new { area = "HRMS" })"
+                                                    "ApprovalExpenseReview",
+                                                    "ProjectManagement",
+                                                    new { area = "HRMS" })"
                       method="post">
 
                                 @Html.AntiForgeryToken()
@@ -294,21 +298,18 @@
                                 </button>
 
                             </form>
-                                }
-                        else
-                        {
-                            <hr class="my-4" />
-
-                            <div class="alert alert-light">
-                                <strong>Review completed.</strong>
-                                Approval actions are no longer available for this expense.
-                            </div>
                         }
 
                     </div>
                 </div>
             }
         }
-       
+        else
+        {
+            <div class="alert alert-light">
+                No expense records found for this project.
+            </div>
+        }
+
     </div>
 </div>

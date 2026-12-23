@@ -1,17 +1,18 @@
+using AspNetCore.ReportingServices.ReportProcessing.ReportObjectModel;
+using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
-using AspNetCore.ReportingServices.ReportProcessing.ReportObjectModel;
-using Microsoft.AspNetCore.Builder;
-using QUIZAPP.Services;
 using QUIZAPP;
 using QUIZAPP.Models;
-using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
-using TSSC.Unified.Services;
-using Microsoft.AspNetCore.Http.Features;
-using TSSC.Unified.Services.Leave;
+using QUIZAPP.Services;
+using TSSC.Unified;
 using TSSC.Unified.Data;
+using TSSC.Unified.Services;
+using TSSC.Unified.Services.Leave;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -94,6 +95,24 @@ builder.Services.AddMemoryCache();
 
 var app = builder.Build();
 
+
+//for add new agency ------------------------------------------------
+
+//using (var scope = app.Services.CreateScope())
+//{
+//    var services = scope.ServiceProvider;
+
+//    var userManager = services.GetRequiredService<UserManager<AppUser>>();
+//    var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+//    var context = services.GetRequiredService<AppdbContext>();
+
+//    await AgencySeeder.SeedAsync(userManager, roleManager, context);
+//}
+
+//for add new agency -------------------------------------------------
+
+
+
 //using (var scope = app.Services.CreateScope())
 //{
 //    var seeder = scope.ServiceProvider
@@ -132,7 +151,8 @@ var app = builder.Build();
 //    "AffiliationTeam",
 //    "Letter",
 //    "VerticalHead",
-//    "TrainingPartner"
+//    "TrainingPartner",
+//"Naps"
 //};
 
 

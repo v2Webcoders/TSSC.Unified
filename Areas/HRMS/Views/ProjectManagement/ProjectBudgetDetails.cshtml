@@ -58,7 +58,7 @@
                         </div>
 
                         <!-- Vendor -->
-                        <div class="col-md-6">
+                      @*   <div class="col-md-6">
                             <div class="form-group">
 
                                 <label class="form-label">Vendor Name</label>
@@ -100,7 +100,56 @@
                                 }
 
                             </div>
+                        </div> *@
+
+                        <div class="col-md-6">
+                            <div class="form-group">
+
+                                <label class="form-label">
+                                    Vendor Name <span class="text-danger">*</span>
+                                </label>
+
+                                @if (ViewBag.HasSingleVendor == true)
+                                {
+                                    var singleVendor = vendorList.FirstOrDefault();
+
+                                    <input type="text"
+                                           class="form-control"
+                                           value="@ViewBag.SingleVendorName"
+                                           readonly />
+
+                                    <input type="hidden"
+                                           name="VendorId"
+                                           value="@singleVendor?.Value" />
+                                }
+                                else if (vendorList != null && vendorList.Count > 1)
+                                {
+                                    <select name="VendorId"
+                                            id="VendorId"
+                                            class="form-control"
+                                            required>
+
+                                        <option value="">--- Select Vendor ---</option>
+
+                                        @foreach (var vendor in vendorList)
+                                        {
+                                            <option value="@vendor.Value">
+                                                @vendor.Text
+                                            </option>
+                                        }
+                                    </select>
+                                }
+                                else
+                                {
+                                    <input type="text"
+                                           class="form-control"
+                                           value="No vendor assigned to this project"
+                                           readonly />
+                                }
+
+                            </div>
                         </div>
+
 
                         <!-- Expense Title -->
                         <div class="col-md-6">

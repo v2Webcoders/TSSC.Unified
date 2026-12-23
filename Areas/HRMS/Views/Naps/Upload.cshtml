@@ -1,0 +1,103 @@
+﻿@using Microsoft.AspNetCore.Mvc.Rendering
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Upload NAPS Excel";
+    var years = ViewBag.Years as List<string> ?? new List<string>();
+}
+
+<div class="nk-block-head nk-block-head-sm">
+    <div class="nk-block-between">
+
+        <div class="nk-block-head-content">
+            <h3 class="nk-block-title page-title">Upload NAPS Excel</h3>
+        </div>
+
+        <div class="nk-block-head-content">
+            <a asp-action="NapsDashboard"
+               asp-controller="Home"
+               asp-area="HRMS"
+               class="btn btn-primary d-none d-md-inline-flex">
+                <em class="icon ni ni-dashboard"></em>
+                &nbsp; NAPS Dashboard
+            </a>
+        </div>
+
+    </div>
+</div>
+
+<div class="nk-block nk-block-lg">
+    <div class="card card-preview">
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            @Html.ValidationSummary(false, "", new { @class = "alert alert-danger" })
+        }
+
+        <div class="card-inner">
+
+            @using (Html.BeginForm("Upload", "Naps", new { area = "HRMS" }, FormMethod.Post, true, new { enctype = "multipart/form-data" }))
+            {
+                <div class="row gy-3">
+
+                    <!-- UPLOAD DETAIL -->
+                    <div class="col-12 mb-2">
+                        <div style="border-left:4px solid #D9622F;padding:5px 0 5px 12px;">
+                            <h5 class="mb-0 d-flex align-items-center gap-2" style="color:#1B2A4A;">
+                                <em class="ni ni-upload-cloud"></em>
+                                Excel Upload Detail
+                            </h5>
+                        </div>
+                    </div>
+
+                    <!-- Financial Year -->
+                    <div class="col-md-4">
+                        <label class="form-label" for="financialYear">
+                            Financial Year
+                            <span class="text-danger">*</span>
+                        </label>
+                        @Html.DropDownList("financialYear", new SelectList(years), new { @class = "form-select" })
+                    </div>
+
+                    <!-- Excel File -->
+                    <div class="col-md-8">
+                        <label class="form-label" for="file">
+                            Excel File
+                            <span class="text-danger">*</span>
+                        </label>
+                        @Html.TextBox("file", null, new { type = "file", accept = ".xlsx", @class = "form-control", required = "required" })
+                        <small class="form-text text-muted">
+                            Only .xlsx, up to about 9 MB. Required sheets: Industries, Teams, Status
+                        </small>
+                    </div>
+
+                    <!-- Note -->
+                    <div class="col-12">
+                        <div class="alert alert-info alert-icon mb-0">
+                            <em class="icon ni ni-info"></em>
+                            The dashboard shows the latest upload of each financial year. Earlier uploads stay saved.
+                        </div>
+                    </div>
+
+                    <!-- Buttons -->
+                    <div class="col-12 mt-4">
+                        <button type="submit" class="btn btn-primary">
+                            <em class="icon ni ni-upload"></em>
+                            <span>Upload Excel</span>
+                        </button>
+
+                        <a asp-action="NapsDashboard"
+                           asp-controller="Home"
+                           asp-area="HRMS"
+                           class="btn btn-outline-secondary ms-2">
+                            Cancel
+                        </a>
+                    </div>
+
+                </div>
+            }
+
+        </div>
+    </div>
+</div>

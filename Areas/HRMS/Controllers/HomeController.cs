@@ -1,5 +1,13 @@
 ﻿using DocumentFormat.OpenXml.Wordprocessing;
+using iText.IO.Image;
+using iText.Kernel.Colors;
+using iText.Kernel.Geom;
+using iText.Kernel.Pdf;
+using iText.Layout;
+using iText.Layout.Element;
+using iText.Layout.Properties;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QUIZAPP.Models;
@@ -9,17 +17,10 @@ using System.Data.SqlClient;
 using System.Diagnostics;
 using System.Security.Claims;
 using System.Xml.Linq;
-using TSSC.Unified.ViewModel;
-using iText.IO.Image;
-using iText.Kernel.Colors;
-using iText.Kernel.Geom;
-using iText.Kernel.Pdf;
-using iText.Layout;
-using iText.Layout.Element;
-using iText.Layout.Properties;
-using Paragraph = iText.Layout.Element.Paragraph;
+using TSSC.Unified.Models;
 using TSSC.Unified.Services;
-using Microsoft.AspNetCore.Identity;
+using TSSC.Unified.ViewModel;
+using Paragraph = iText.Layout.Element.Paragraph;
 
 namespace QUIZAPP.Areas.HRMS.Controllers
 {
@@ -57,7 +58,8 @@ namespace QUIZAPP.Areas.HRMS.Controllers
 
             if (User.IsInRole("HR"))
                 return RedirectToAction(nameof(HRDashboard));
-
+            if (User.IsInRole("Naps"))
+                return RedirectToAction(nameof(NapsDashboard));
             //if (User.IsInRole("StandardsTeam"))
             //{
             //    var designation = await _db.Employee
@@ -1882,6 +1884,85 @@ namespace QUIZAPP.Areas.HRMS.Controllers
             TempData[ok ? "Success" : "Error"] = message;   // match whatever your CEO flow uses
             return RedirectToAction("StandardsHeadDashboard");
         }
+
+
+
+
+
+        // ================= NAPS DASHBOARD =================
+        [Authorize(Roles = "Naps")]
+        public async Task<IActionResult> NapsDashboard(string? financialYear, int? uploadId)
+        {
+            var applicationUserId =
+                User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrEmpty(applicationUserId))
+                return RedirectToAction("Login", "Account");
+
+            var employee = await _db.Employee
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.ApplicationUserId == applicationUserId);
+
+            // Every upload, oldest first. The last one is the current report.
+            var uploads = await _db.NapsUploads
+                .AsNoTracking()
+                .OrderBy(x => x.FinancialYear)
+                .ThenBy(x => x.Id)
+                .ToListAsync();
+
+            // Names of the people who uploaded
+            var uploaderIds = uploads.Select(x => x.UploadedBy).Distinct().ToList();
+            var uploaders = (await _db.Employee
+                    .AsNoTracking()
+                    .Where(x => uploaderIds.Contains(x.ApplicationUserId))
+                    .Select(x => new { x.ApplicationUserId, x.FirstName, x.LastName })
+                    .ToListAsync())
+                .ToLookup(x => x.ApplicationUserId, x => (x.FirstName + " " + x.LastName).Trim());
+
+            // The chosen upload, else the latest of the chosen year, else the latest of all
+            var selected = uploads.FirstOrDefault(x => x.Id == uploadId)
+                ?? uploads.LastOrDefault(x => x.FinancialYear == financialYear)
+                ?? uploads.LastOrDefault();
+
+            var model = new NapsDashboardVm
+            {
+                EmployeeName = employee?.FirstName ?? "NAPS",
+                Uploads = uploads.Select(x => new NapsUploadRow
+                {
+                    Id = x.Id,
+                    FinancialYear = x.FinancialYear,
+                    FileName = x.FileName,
+                    UploadedBy = uploaders[x.UploadedBy].FirstOrDefault() ?? "-",
+                    // Saved in UTC, shown in Indian time
+                    UploadedOn = x.UploadedOn.AddMinutes(330).ToString("dd MMM yyyy, HH:mm",
+                        System.Globalization.CultureInfo.InvariantCulture)
+                }).ToList(),
+                Report = selected == null ? null : await LoadNapsReport(selected.Id)
+            };
+
+            return View(model);
+        }
+
+        // Used by the Compare reports tab
+        [Authorize(Roles = "Naps")]
+        [HttpGet]
+        public async Task<IActionResult> NapsReport(int id)
+        {
+            if (!await _db.NapsUploads.AnyAsync(x => x.Id == id))
+                return NotFound();
+
+            return Content(NapsDashboardVm.ToJson(await LoadNapsReport(id)), "application/json");
+        }
+
+        private async Task<NapsReportVm> LoadNapsReport(int id) =>
+            NapsReportVm.From(id,
+                await _db.NapsTeams.AsNoTracking()
+                    .Where(x => x.NapsUploadId == id).OrderBy(x => x.Id).ToListAsync(),
+                await _db.NapsContractStatuses.AsNoTracking()
+                    .Where(x => x.NapsUploadId == id).OrderBy(x => x.Id).ToListAsync(),
+                await _db.NapsIndustries.AsNoTracking()
+                    .Where(x => x.NapsUploadId == id).OrderBy(x => x.Id).ToListAsync());
+
     }
 }
 

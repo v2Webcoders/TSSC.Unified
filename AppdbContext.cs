@@ -65,7 +65,10 @@ namespace QUIZAPP
 
         //for add trainer module--------------------------------------------------------------
         public DbSet<TrainerRegistration> TrainerRegistration { get; set; }
+        public DbSet<TrainerRegistrationExperience> TrainerRegistrationExperience { get; set; }
 
+
+        public DbSet<TrainerRegistrationDocument> TrainerRegistrationDocument { get; set; }
 
         public DbSet<TrainerRegistrationQualification> TrainerRegistrationQualification { get; set; }
         public DbSet<RegistrationFeeMaster> RegistrationFeeMaster { get; set; }
@@ -79,10 +82,7 @@ namespace QUIZAPP
         public DbSet<TPRegistrationDocument> TPRegistrationDocuments { get; set; }
 
 
-        public DbSet<TrainerRegistrationExperience> TrainerRegistrationExperience { get; set; }
 
-
-        public DbSet<TrainerRegistrationDocument> TrainerRegistrationDocument { get; set; }
 
         public DbSet<BatchMaster> BatchMaster { get; set; }
         public DbSet<BatchMasterTrainer> BatchMasterTrainers { get; set; }
@@ -120,9 +120,18 @@ namespace QUIZAPP
 
         public DbSet<ProjectMilestoneUpdate> ProjectMilestoneUpdates { get; set; }
         public DbSet<ProjectBudgetExpense> ProjectBudgetExpenses { get; set; }
+        public DbSet<ProjectTranche> ProjectTranches { get; set; }
+        public DbSet<ProjectDocument> ProjectDocuments { get; set; }
 
 
+        // ------------------------- PROJECT MANAGEMENT MODULE---------------------------------------
 
+        //------------------------- NAPS MODULE---------------------------------------
+        public DbSet<NapsUpload> NapsUploads => Set<NapsUpload>();
+        public DbSet<NapsIndustry> NapsIndustries => Set<NapsIndustry>();
+        public DbSet<NapsTeam> NapsTeams => Set<NapsTeam>();
+        public DbSet<NapsContractStatus> NapsContractStatuses => Set<NapsContractStatus>();
+        //------------------------- NAPS MODULE---------------------------------------
 
         public DbSet<Batch> Batches { get; set; }
         public DbSet<Candidate> Candidates { get; set; }

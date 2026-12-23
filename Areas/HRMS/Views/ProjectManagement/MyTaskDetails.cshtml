@@ -65,7 +65,7 @@
 
             <div class="row g-3">
 
-                <div class="col-md-6">
+                @* <div class="col-md-6">
                     <div class="form-group">
                         <label class="form-label">Task ID</label>
                         <div class="form-control-wrap">
@@ -75,7 +75,7 @@
                                    readonly />
                         </div>
                     </div>
-                </div>
+                </div> *@
 
                 <div class="col-md-6">
                     <div class="form-group">
@@ -89,7 +89,7 @@
                     </div>
                 </div>
 
-                <div class="col-md-6">
+               @*  <div class="col-md-6">
                     <div class="form-group">
                         <label class="form-label">Project ID</label>
                         <div class="form-control-wrap">
@@ -99,9 +99,20 @@
                                    readonly />
                         </div>
                     </div>
+                </div> *@
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="form-label">Project Name</label>
+                        <div class="form-control-wrap">
+                            <input type="text"
+                                   class="form-control"
+                                   value="@ViewBag.ProjectName"
+                                   readonly />
+                        </div>
+                    </div>
                 </div>
 
-                <div class="col-md-6">
+                @* <div class="col-md-6">
                     <div class="form-group">
                         <label class="form-label">Milestone ID</label>
                         <div class="form-control-wrap">
@@ -111,8 +122,18 @@
                                    readonly />
                         </div>
                     </div>
+                </div> *@
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="form-label">Milestone Name</label>
+                        <div class="form-control-wrap">
+                            <input type="text"
+                                   class="form-control"
+                                   value="@ViewBag.MilestoneName"
+                                   readonly />
+                        </div>
+                    </div>
                 </div>
-
                 <div class="col-12">
                     <div class="form-group">
                         <label class="form-label">Task Description</label>
@@ -148,7 +169,7 @@
                     </div>
                 </div>
 
-                <div class="col-md-6">
+               @*  <div class="col-md-6">
                     <div class="form-group">
                         <label class="form-label">Assigned By (Employee ID)</label>
                         <div class="form-control-wrap">
@@ -159,7 +180,30 @@
                         </div>
                     </div>
                 </div>
+ *@
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="form-label">Assigned By</label>
+                        <div class="form-control-wrap">
+                            <input type="text"
+                                   class="form-control"
+                                   value="@ViewBag.AssignedByName"
+                                   readonly />
+                        </div>
+                    </div>
+                </div>
 
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label class="form-label">Assigned By Email</label>
+                        <div class="form-control-wrap">
+                            <input type="text"
+                                   class="form-control"
+                                   value="@ViewBag.AssignedByEmail"
+                                   readonly />
+                        </div>
+                    </div>
+                </div>
                 <div class="col-md-6">
                     <div class="form-group">
                         <label class="form-label">Created On</label>
