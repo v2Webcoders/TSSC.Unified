@@ -37,7 +37,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
             UserManager<AppUser> userManager,
             RoleManager<IdentityRole> roleManager,
             IConfiguration configuration,
-            IWebHostEnvironment environment, 
+            IWebHostEnvironment environment,
             IExcelTemplateService templateService, ICandidateImportService importService, IAttendanceImportService attendance)
         {
             _context = context;
@@ -429,7 +429,10 @@ namespace TSSC.Unified.Areas.TP.Controllers
                         .Where(m => m.BatchId == x.Id)
                         .OrderByDescending(m => m.CreatedOn)
                         .Select(m => m.Status)
-                        .FirstOrDefault()
+                        .FirstOrDefault(),
+                    CurrentAttendanceUploadId = _context.BatchAttendanceUploads
+                    .Where(u => u.BatchRecordId == x.Id && u.IsCurrent)
+                    .Select(u => (int?)u.Id).FirstOrDefault(),
                 })
                 .ToListAsync();
             var ids = batches.Select(m => m.Id).ToList();
@@ -552,17 +555,22 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     PlacementStatus = x.PlacementStatus,
                     EmployerName = x.EmployerName,
                     PlacementDate = x.PlacementDate,
-
                     ConsentOrRecordReference = x.ConsentOrRecordReference,
                     Remarks = x.Remarks
                 })
                 .ToListAsync();
+
             model.UploadHistory = await _context.BatchUploadLogs
-                .AsNoTracking()
-                .Where(l => l.BatchRecordId == batch.Id)
-                .OrderByDescending(l => l.UploadedOn)
-                .Take(10)
-                .ToListAsync();
+            .AsNoTracking()
+            .Where(l => l.BatchRecordId == batch.Id && l.TemplateType != "Attendance")
+            .OrderByDescending(l => l.UploadedOn)
+            .Take(10)
+            .ToListAsync();
+
+            if (batch.TemplateType is "CSR" or "Paid")
+                model.AttendanceUploads = await _context.BatchAttendanceUploads.AsNoTracking()
+                    .Where(u => u.BatchRecordId == batch.Id)
+                    .OrderByDescending(u => u.UploadedOn).Take(10).ToListAsync();
             return View(model);
         }
 
@@ -1927,7 +1935,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        
+
 
         private static string? AttendanceBlockReason(Batch b, int candidateCount)
         {
@@ -1973,7 +1981,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
             {
                 var agg = await _context.BatchAttendances.AsNoTracking().Where(a => a.BatchRecordId == batch.Id)
                     .GroupBy(a => a.BatchCandidateId)
-                    .Select(g => new {
+                    .Select(g => new
+                    {
                         g.Key,
                         Marked = g.Count(),
                         Present = g.Count(x => x.Status == "Present"),
@@ -2158,9 +2167,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
             var legacy = upload.FilePath.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase);
             var root = Path.GetFullPath(legacy ? _environment.WebRootPath : Path.GetDirectoryName(AttendanceRoot)!);
-            var full = Path.GetFullPath(Path.Combine(root, upload.FilePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
-            if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(full)) return NotFound();
-
+            var full = AttendanceFiles.Resolve(_environment, upload.FilePath);
+            if (full == null) return NotFound();
             return PhysicalFile(full, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", upload.FileName);
         }
     }

@@ -387,6 +387,52 @@
                     </div>
                 }
 
+
+                @{
+                    var dlArea = "TP"; var dlController = "Batch";
+                }   @* HRMS page: "HRMS" / "TrainingMonitoring" *@
+
+                @if (!string.Equals(Model.TemplateType, "Government", StringComparison.OrdinalIgnoreCase))
+                {
+                    <div class="nk-block">
+                        <div class="card card-bordered">
+                            <div class="card-inner">
+                                <h5 class="title">Attendance</h5>
+                                @if (!Model.AttendanceUploads.Any())
+                                {
+                                    <p class="text-soft mb-0">No attendance file has been uploaded for this batch.</p>
+                                }
+                                else
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-bordered">
+                                            <thead><tr><th>File</th><th>Uploaded on</th><th>Uploaded by</th><th>Marked entries</th><th></th></tr></thead>
+                                            <tbody>
+                                                @foreach (var a in Model.AttendanceUploads)
+                                                {
+                                                    <tr>
+                                                        <td>
+                                                            <a asp-area="@dlArea" asp-controller="@dlController" asp-action="DownloadAttendanceFile" asp-route-id="@a.Id">
+                                                                <em class="icon ni ni-download"></em> @a.FileName
+                                                            </a>
+                                                        </td>
+                                                        <td>@a.UploadedOn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                                        <td>@a.UploadedBy</td>
+                                                        <td>@a.MarkedRows</td>
+                                                        <td>@if (a.IsCurrent)
+                                                            {
+                                                                <span class="badge bg-success">Current</span>
+                                                            }</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
             </div>
         </div>
     </div>

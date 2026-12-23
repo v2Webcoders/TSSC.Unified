@@ -307,6 +307,7 @@ namespace TSSC.Unified.ViewModel
         public DateTime? ApprovedOn { get; set; }
         public int AttendanceMarked { get; set; }
         public int AttendancePresent { get; set; }
+        public int? CurrentAttendanceUploadId { get; set; }          // BatchIndexVM
     }
 
     public class BatchDetailsVM
@@ -349,6 +350,7 @@ namespace TSSC.Unified.ViewModel
 
         // Enrolled Candidates
         public List<BatchCandidateDetailsVM> Candidates { get; set; } = new();
+        public List<BatchAttendanceUpload> AttendanceUploads { get; set; } = new();
 
         // Monitoring
         public int? MonitoringId { get; set; }

@@ -6,6 +6,7 @@ using QUIZAPP;
 using QUIZAPP.Models;
 using QUIZAPP.Services;
 using TSSC.Unified.Models;
+using TSSC.Unified.Services;
 using TSSC.Unified.ViewModel;
 
 namespace TSSC.Unified.Areas.HRMS.Controllers
@@ -938,8 +939,22 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 .OrderByDescending(l => l.UploadedOn)
                 .Take(10)
                 .ToListAsync();
-
+            if (batch.TemplateType is "CSR" or "Paid")
+                model.AttendanceUploads = await _context.BatchAttendanceUploads.AsNoTracking()
+                    .Where(u => u.BatchRecordId == batch.Id)
+                    .OrderByDescending(u => u.UploadedOn).Take(10).ToListAsync();
             return View(model);
+        }
+        
+        [HttpGet]
+        public async Task<IActionResult> DownloadAttendanceFile(int id)
+        {
+            var upload = await _context.BatchAttendanceUploads.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
+            if (upload == null) return NotFound();
+
+            var full = AttendanceFiles.Resolve(_environment, upload.FilePath);
+            if (full == null) return NotFound();
+            return PhysicalFile(full, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", upload.FileName);
         }
 
     }
