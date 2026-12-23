@@ -524,9 +524,9 @@
 
 					<div class="mt-3">
 						<button type="submit" name="decision" value="Approved" class="btn btn-success"
-								onclick="@(code == "AFFILIATIONS_ASSIGN"
-								? "var s=document.getElementById('assignedRegional'); if(s && !s.value){ alert('Please select a Regional user.'); s.focus(); return false; } return confirm('Assign this registration to the selected Regional user?');"
-								: "return confirm('Confirm?');")">
+								onclick="@(code == "AFFILIATIONS_ASSIGN" && !isReferral && needsAllocation
+	? "var s=document.getElementById('assignedRegional'); if(s && !s.value){ alert('Please select a Regional user.'); s.focus(); return false; } return confirm('Assign this registration to the selected Regional user?');"
+	: "return confirm('Confirm?');")">
 							@approveText
 						</button>
 
@@ -571,7 +571,7 @@
 
 			var affiliationsTitle = isIndependent
 			? "1. Affiliations (Assign to Regional)"
-			: "2.1 Affiliations (Review)";
+			: "2.2 Affiliations (Review)";
 
 			var buttonText = isIndependent ? "Assign to Regional" : "Approve";
 		}
@@ -606,7 +606,7 @@
 		}
 
 		@{
-			StageCard("2. Regional", "REGIONAL", Model.Regional_Head_Status, Model.Regional_Head_Remarks, Model.Regional_Head_ApprovedBy, Model.Regional_Head_Date);
+			StageCard("2.1 Regional", "REGIONAL", Model.Regional_Head_Status, Model.Regional_Head_Remarks, Model.Regional_Head_ApprovedBy, Model.Regional_Head_Date);
 		}
 		@if (!isIndependent)
 		{
