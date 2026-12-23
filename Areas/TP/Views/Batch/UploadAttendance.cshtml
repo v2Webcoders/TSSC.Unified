@@ -46,8 +46,13 @@
                         @TempData["Error"]
                     </div>
                 }
-
+                
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
                 <div class="nk-block">
+                    @if (!Model.CanUpload && !string.IsNullOrEmpty(Model.BlockReason))
+                    {
+                        <div class="alert alert-info">@Model.BlockReason</div>
+                    }
                     <div class="card card-bordered">
                         <div class="card-inner">
 
@@ -157,13 +162,14 @@
                                             </p>
                                         </div>
 
-                                        <a asp-area="TP"
-                                           asp-controller="Batch"
-                                           asp-action="DownloadAttendanceTemplate"
-                                           class="btn btn-outline-primary btn-sm">
-                                            <em class="icon ni ni-download"></em>
-                                            <span>Download Template</span>
-                                        </a>
+                                    <a asp-area="TP"
+                                       asp-controller="Batch"
+                                       asp-action="DownloadAttendanceTemplate"
+                                       asp-route-id="@Model.BatchRecordId"
+                                       class="btn btn-outline-primary btn-sm">
+                                        <em class="icon ni ni-download"></em>
+                                        <span>Download Template</span>
+                                    </a>
                                     </div>
 
                                     <!-- Keep your existing attendance upload form here -->
@@ -195,28 +201,7 @@
 
                             </form>
 
-                            <hr class="my-4" />
-
-                            <form asp-action="ReadyForAssessment"
-                                  method="post"
-                                  class="mt-3">
-
-                                @Html.AntiForgeryToken()
-
-                                <input type="hidden"
-                                       name="id"
-                                       value="@Model.BatchRecordId" />
-
-                                <button type="submit"
-                                        class="btn btn-success"
-                                        disabled="@(Model.UploadHistory.Count == 0 ||
-                                            Model.AssessmentStatus == "Ready for Assessment")">
-
-                                    <em class="icon ni ni-check-circle"></em>
-                                    Ready for Assessment
-                                </button>
-
-                            </form>
+                            
 
                         </div>
                     </div>

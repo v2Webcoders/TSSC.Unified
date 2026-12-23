@@ -305,6 +305,8 @@ namespace TSSC.Unified.ViewModel
         public string? ApprovalRemarks { get; set; }
 
         public DateTime? ApprovedOn { get; set; }
+        public int AttendanceMarked { get; set; }
+        public int AttendancePresent { get; set; }
     }
 
     public class BatchDetailsVM

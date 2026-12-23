@@ -27,6 +27,9 @@ namespace TSSC.Unified.Areas.TP.Controllers
         private readonly IWebHostEnvironment _environment;
         private readonly IExcelTemplateService _templateService;
         private readonly ICandidateImportService _importService;
+        private const decimal AttendanceThreshold = 75m;
+        private readonly IAttendanceImportService _attendance;
+        private string AttendanceRoot => Path.Combine(_environment.ContentRootPath, "App_Data", "batch-attendance");
 
         public BatchController(
             AppdbContext context,
@@ -35,7 +38,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
             RoleManager<IdentityRole> roleManager,
             IConfiguration configuration,
             IWebHostEnvironment environment, 
-            IExcelTemplateService templateService, ICandidateImportService importService)
+            IExcelTemplateService templateService, ICandidateImportService importService, IAttendanceImportService attendance)
         {
             _context = context;
             _emailService = emailService;
@@ -45,6 +48,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
             _environment = environment;
             _templateService = templateService;
             _importService = importService;
+            _attendance = attendance;
         }
 
         // This assumes a numeric TPId claim is present after TP login.
@@ -428,6 +432,25 @@ namespace TSSC.Unified.Areas.TP.Controllers
                         .FirstOrDefault()
                 })
                 .ToListAsync();
+            var ids = batches.Select(m => m.Id).ToList();
+
+            var stats = await _context.BatchAttendances.AsNoTracking()
+                .Where(a => ids.Contains(a.BatchRecordId))
+                .GroupBy(a => a.BatchRecordId)
+                .Select(g => new
+                {
+                    Id = g.Key,
+                    Marked = g.Count(),
+                    Present = g.Count(a => a.Status == "Present")
+                })
+                .ToDictionaryAsync(x => x.Id);
+
+            foreach (var m in batches)
+                if (stats.TryGetValue(m.Id, out var s))
+                {
+                    m.AttendanceMarked = s.Marked;
+                    m.AttendancePresent = s.Present;
+                }
 
             return View(batches);
         }
@@ -1904,235 +1927,241 @@ namespace TSSC.Unified.Areas.TP.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        [HttpGet]
-        public async Task<IActionResult> UploadAttendance(int id)
+        
+
+        private static string? AttendanceBlockReason(Batch b, int candidateCount)
         {
-            var tpId = GetCurrentTPId();
+            if (b.TemplateType is not ("CSR" or "Paid")) return "Attendance applies to CSR and Paid batches only.";
+            if (b.Status != "Approved") return "Only approved batches can have attendance uploaded.";
+            if (candidateCount == 0) return "This batch has no candidates.";
+            if (b.AssessmentStatus == "Ready for Assessment")
+                return "This batch is marked Ready for Assessment, so attendance can no longer be changed.";
+            if (DateTime.Today <= b.EndDate.Date)
+                return $"Attendance can be uploaded after the batch end date ({b.EndDate:dd/MM/yyyy}).";
+            return null;
+        }
 
-            if (!tpId.HasValue)
-                return Forbid();
+        private async Task<BatchAttendanceUploadVM> BuildAttendanceVMAsync(Batch batch)
+        {
+            var count = await _context.BatchCandidates.CountAsync(x => x.BatchRecordId == batch.Id);
+            var reason = AttendanceBlockReason(batch, count);
+            var hasAttendance = await _context.BatchAttendances.AnyAsync(a => a.BatchRecordId == batch.Id);
 
-            var batch = await _context.Batches
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x =>
-                    x.Id == id && x.TPId == tpId.Value);
-
-            if (batch == null)
-                return NotFound();
-
-            var model = new BatchAttendanceUploadVM
+            var vm = new BatchAttendanceUploadVM
             {
                 BatchRecordId = batch.Id,
                 BatchCode = batch.BatchId,
+                TemplateType = batch.TemplateType,
                 StartDate = batch.StartDate,
                 EndDate = batch.EndDate,
                 BatchStatus = batch.Status,
                 AssessmentStatus = batch.AssessmentStatus,
-
-                SchemeName = await _context.Scheme
-                    .Where(x => x.SchemeId == batch.SchemeId)
-                    .Select(x => x.SchemeName)
-                    .FirstOrDefaultAsync(),
-
-                ProjectName = await _context.Project
-                    .Where(x => x.Id == batch.ProjectId)
-                    .Select(x => x.ProjectName)
-                    .FirstOrDefaultAsync(),
-
-                CenterName = await _context.TrainingCenter
-                    .Where(x => x.Id == batch.TrainingCenterId)
-                    .Select(x => x.TrainingCenterName)
-                    .FirstOrDefaultAsync(),
-
-                JobRoleName = await _context.JobRoles
-                    .Where(x => x.Id == batch.JobRoleId)
-                    .Select(x => x.JobRoleTitle)
-                    .FirstOrDefaultAsync(),
-
-                TrainerName = await _context.TrainerRegistration
-                    .Where(x => x.Id == batch.TrainerRegistrationId)
-                    .Select(x => x.CandidateName)
-                    .FirstOrDefaultAsync(),
-
-                UploadHistory = await _context.BatchAttendanceUploads
-                    .AsNoTracking()
-                    .Where(x => x.BatchRecordId == batch.Id)
-                    .OrderByDescending(x => x.UploadedOn)
-                    .ToListAsync()
+                ThresholdPercent = AttendanceThreshold,
+                BlockReason = reason,
+                CanUpload = reason == null,
+                CanMarkReady = reason == null && hasAttendance,
+                SchemeName = await _context.Scheme.Where(x => x.SchemeId == batch.SchemeId).Select(x => x.SchemeName).FirstOrDefaultAsync(),
+                ProjectName = await _context.Project.Where(x => x.Id == batch.ProjectId).Select(x => x.ProjectName).FirstOrDefaultAsync(),
+                CenterName = await _context.TrainingCenter.Where(x => x.Id == batch.TrainingCenterId).Select(x => x.TrainingCenterName).FirstOrDefaultAsync(),
+                JobRoleName = await _context.JobRoles.Where(x => x.Id == batch.JobRoleId).Select(x => x.JobRoleTitle).FirstOrDefaultAsync(),
+                TrainerName = await _context.TrainerRegistration.Where(x => x.Id == batch.TrainerRegistrationId).Select(x => x.CandidateName).FirstOrDefaultAsync(),
+                UploadHistory = await _context.BatchAttendanceUploads.AsNoTracking()
+                    .Where(x => x.BatchRecordId == batch.Id).OrderByDescending(x => x.UploadedOn).ToListAsync()
             };
 
-            return View(model);
+            if (hasAttendance)
+            {
+                var agg = await _context.BatchAttendances.AsNoTracking().Where(a => a.BatchRecordId == batch.Id)
+                    .GroupBy(a => a.BatchCandidateId)
+                    .Select(g => new {
+                        g.Key,
+                        Marked = g.Count(),
+                        Present = g.Count(x => x.Status == "Present"),
+                        Absent = g.Count(x => x.Status == "Absent"),
+                        Leave = g.Count(x => x.Status == "Leave")
+                    })
+                    .ToListAsync();
+                var people = await _context.BatchCandidates.AsNoTracking().Where(bc => bc.BatchRecordId == batch.Id)
+                    .Select(bc => new { bc.Id, Key = bc.SourceCandidateId, Name = bc.Candidate!.CandidateName }).ToListAsync();
+                vm.Summary = (from a in agg
+                              join p in people on a.Key equals p.Id
+                              let pct = a.Marked == 0 ? 0m : Math.Round(a.Present * 100m / a.Marked, 1)
+                              orderby p.Key
+                              select new AttendanceSummaryRow
+                              {
+                                  CandidateKey = p.Key ?? "",
+                                  CandidateName = p.Name,
+                                  MarkedDays = a.Marked,
+                                  Present = a.Present,
+                                  Absent = a.Absent,
+                                  Leave = a.Leave,
+                                  Percent = pct,
+                                  Below = pct < AttendanceThreshold
+                              }).ToList();
+            }
+            return vm;
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UploadAttendance(
-    BatchAttendanceUploadVM model)
+        private async Task<Batch?> OwnedBatchAsync(int id, bool track)
         {
             var tpId = GetCurrentTPId();
+            if (!tpId.HasValue) return null;
+            var q = track ? _context.Batches : _context.Batches.AsNoTracking();
+            return await q.FirstOrDefaultAsync(x => x.Id == id && x.TPId == tpId.Value);
+        }
 
-            if (!tpId.HasValue)
-                return Forbid();
+        [HttpGet]
+        public async Task<IActionResult> UploadAttendance(int id)
+        {
+            var batch = await OwnedBatchAsync(id, false);
+            if (batch == null) return NotFound();
+            return View(await BuildAttendanceVMAsync(batch));
+        }
 
-            var batch = await _context.Batches
-                .FirstOrDefaultAsync(x =>
-                    x.Id == model.BatchRecordId &&
-                    x.TPId == tpId.Value);
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> UploadAttendance(BatchAttendanceUploadVM model)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var batch = await OwnedBatchAsync(model.BatchRecordId, false);
+            if (batch == null || string.IsNullOrEmpty(userId)) return NotFound();
 
-            if (batch == null)
-                return NotFound();
+            var enrolled = (await _context.BatchCandidates.AsNoTracking()
+                    .Where(bc => bc.BatchRecordId == batch.Id && bc.SourceCandidateId != null)
+                    .Select(bc => new { bc.Id, Key = bc.SourceCandidateId!, Name = bc.Candidate!.CandidateName }).ToListAsync())
+                .GroupBy(e => e.Key, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => (g.First().Id, g.First().Name), StringComparer.OrdinalIgnoreCase);
 
-            if (model.AttendanceFile == null ||
-                model.AttendanceFile.Length == 0)
+            var vm = await BuildAttendanceVMAsync(batch);
+            var file = model.AttendanceFile;
+
+            if (!vm.CanUpload) { ModelState.AddModelError(string.Empty, vm.BlockReason ?? "Upload is not allowed."); return View(vm); }
+            if (file == null || file.Length == 0) { ModelState.AddModelError(string.Empty, "Please select an attendance Excel file."); return View(vm); }
+            if (!string.Equals(Path.GetExtension(file.FileName), ".xlsx", StringComparison.OrdinalIgnoreCase))
+            { ModelState.AddModelError(string.Empty, "Only .xlsx files are supported."); return View(vm); }
+            if (file.Length > 10 * 1024 * 1024) { ModelState.AddModelError(string.Empty, "Maximum file size allowed is 10 MB."); return View(vm); }
+
+            var parse = _attendance.Parse(file, batch.BatchId, batch.StartDate, batch.EndDate, enrolled);
+            if (!parse.Success)
             {
-                TempData["Error"] = "Please select an attendance Excel file.";
-                return RedirectToAction(
-                    nameof(UploadAttendance),
-                    new { id = model.BatchRecordId });
+                vm.Errors = parse.Errors;
+                ModelState.AddModelError(string.Empty, $"The file has {parse.Errors.Count} error(s). Nothing was saved.");
+                await LogUploadAsync(batch.Id, "Attendance", file.FileName, userId, parse.TotalRows, 0, parse.Errors.Count, "Failed", parse.Errors);
+                return View(vm);
             }
 
-            var extension = Path.GetExtension(
-                model.AttendanceFile.FileName);
+            var folder = Path.Combine(AttendanceRoot, batch.Id.ToString());
+            Directory.CreateDirectory(folder);
+            var stored = $"{Guid.NewGuid():N}.xlsx";
+            var fullPath = Path.Combine(folder, stored);
 
-            if (!string.Equals(
-                extension,
-                ".xlsx",
-                StringComparison.OrdinalIgnoreCase))
-            {
-                TempData["Error"] = "Only .xlsx files are supported.";
-
-                return RedirectToAction(
-                    nameof(UploadAttendance),
-                    new { id = model.BatchRecordId });
-            }
-
-            if (model.AttendanceFile.Length > 10 * 1024 * 1024)
-            {
-                TempData["Error"] = "Maximum file size allowed is 10 MB.";
-
-                return RedirectToAction(
-                    nameof(UploadAttendance),
-                    new { id = model.BatchRecordId });
-            }
-
-            var uploadFolder = Path.Combine(
-                _environment.WebRootPath,
-                "uploads",
-                "batch-attendance",
-                batch.Id.ToString());
-
-            Directory.CreateDirectory(uploadFolder);
-
-            var storedFileName =
-                $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
-
-            var fullPath = Path.Combine(uploadFolder, storedFileName);
-
-            var relativePath =
-                $"/uploads/batch-attendance/{batch.Id}/{storedFileName}";
-
+            await using var tx = await _context.Database.BeginTransactionAsync();
             try
             {
-                await using (var stream = new FileStream(
-                    fullPath,
-                    FileMode.CreateNew,
-                    FileAccess.Write))
-                {
-                    await model.AttendanceFile.CopyToAsync(stream);
-                }
+                await using (var fs = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write))
+                    await file.CopyToAsync(fs);
+
+                await _context.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM dbo.BatchAttendance WHERE BatchRecordId = {batch.Id}");
+                await _context.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.BatchAttendanceUploads SET IsCurrent = 0 WHERE BatchRecordId = {batch.Id}");
 
                 var upload = new BatchAttendanceUpload
                 {
                     BatchRecordId = batch.Id,
-                    FileName = Path.GetFileName(
-                        model.AttendanceFile.FileName),
-                    FilePath = relativePath,
+                    FileName = Path.GetFileName(file.FileName),
+                    FilePath = $"batch-attendance/{batch.Id}/{stored}",
                     UploadedOn = DateTime.UtcNow,
-                    UploadedBy = User.Identity?.Name
+                    UploadedBy = User.Identity?.Name,
+                    UploadedByUserId = userId,
+                    TotalRows = parse.TotalRows,
+                    MarkedRows = parse.Rows.Count,
+                    IsCurrent = true
                 };
-
                 _context.BatchAttendanceUploads.Add(upload);
-
                 await _context.SaveChangesAsync();
 
-                TempData["Success"] =
-                    "Attendance file uploaded successfully.";
+                _context.BatchAttendances.AddRange(parse.Rows.Select(r => new BatchAttendance
+                {
+                    BatchRecordId = batch.Id,
+                    BatchCandidateId = r.BatchCandidateId,
+                    UploadId = upload.Id,
+                    AttendanceDate = r.Date,
+                    Status = r.Status,
+                    InTime = r.InTime,
+                    OutTime = r.OutTime,
+                    Remarks = r.Remarks
+                }));
+                await _context.SaveChangesAsync();
+                await tx.CommitAsync();
             }
-            catch
+            catch (Exception)
             {
-                if (System.IO.File.Exists(fullPath))
-                    System.IO.File.Delete(fullPath);
-
-                TempData["Error"] =
-                    "Attendance upload failed. Please try again.";
+                await tx.RollbackAsync();
+                _context.ChangeTracker.Clear();
+                if (System.IO.File.Exists(fullPath)) System.IO.File.Delete(fullPath);
+                ModelState.AddModelError(string.Empty, "Attendance upload failed. Nothing was saved. Please try again.");
+                return View(await BuildAttendanceVMAsync(batch));
             }
 
-            return RedirectToAction(
-                nameof(UploadAttendance),
-                new { id = model.BatchRecordId });
+            await LogUploadAsync(batch.Id, "Attendance", file.FileName, userId, parse.TotalRows, parse.Rows.Count, 0, "Success", null);
+            TempData["Success"] = $"Attendance uploaded: {parse.Rows.Count} marked entries" +
+                                  (parse.Unmarked > 0 ? $" ({parse.Unmarked} unmarked rows skipped)." : ".");
+            return RedirectToAction(nameof(UploadAttendance), new { id = batch.Id });
         }
 
         [HttpGet]
-        public IActionResult DownloadAttendanceTemplate()
+        public async Task<IActionResult> DownloadAttendanceTemplate(int id)
         {
-            using var workbook = new XLWorkbook();
+            var batch = await OwnedBatchAsync(id, false);
+            if (batch == null) return NotFound();
+            var people = (await _context.BatchCandidates.AsNoTracking()
+                    .Where(bc => bc.BatchRecordId == id && bc.SourceCandidateId != null)
+                    .Select(bc => new { Key = bc.SourceCandidateId!, Name = bc.Candidate!.CandidateName }).ToListAsync())
+                .OrderBy(p => p.Key).Select(p => (p.Key, p.Name)).ToList();
 
-            var worksheet = workbook.Worksheets.Add("Attendance");
-
-            // Headers
-            string[] headers =
+            var bytes = _attendance.GenerateTemplate(batch.BatchId, batch.StartDate, batch.EndDate, people);
+            if (bytes == null)
             {
-        "Batch ID",
-        "Candidate ID",
-        "Candidate Name",
-        "Mobile Number",
-        "Email",
-        "Attendance Date",
-        "Attendance Status",
-        "In Time",
-        "Out Time",
-        "Remarks"
-    };
-
-            for (int i = 0; i < headers.Length; i++)
-            {
-                worksheet.Cell(1, i + 1).Value = headers[i];
-                worksheet.Cell(1, i + 1).Style.Font.Bold = true;
-                worksheet.Cell(1, i + 1).Style.Fill.BackgroundColor =
-                    XLColor.LightBlue;
+                TempData["Error"] = $"The batch has too many candidates and days for one file (maximum {AttendanceTemplate.MaxRows} rows).";
+                return RedirectToAction(nameof(UploadAttendance), new { id });
             }
+            return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        $"Attendance_{batch.BatchId}.xlsx");
+        }
 
-            // Sample row
-            worksheet.Cell(2, 1).Value = "BATCH001";
-            worksheet.Cell(2, 2).Value = "CAND001";
-            worksheet.Cell(2, 3).Value = "Sample Candidate";
-            worksheet.Cell(2, 4).Value = "9876543210";
-            worksheet.Cell(2, 5).Value = "candidate@example.com";
-            worksheet.Cell(2, 6).Value = DateTime.Today;
-            worksheet.Cell(2, 6).Style.DateFormat.Format = "dd-MM-yyyy";
-            worksheet.Cell(2, 7).Value = "Present";
-            worksheet.Cell(2, 8).Value = "09:00 AM";
-            worksheet.Cell(2, 9).Value = "05:00 PM";
-            worksheet.Cell(2, 10).Value = "Sample data - replace";
+        //[HttpPost, ValidateAntiForgeryToken]
+        //public async Task<IActionResult> ReadyForAssessment(int id)
+        //{
+        //    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        //    var batch = await OwnedBatchAsync(id, true);
+        //    if (batch == null || string.IsNullOrEmpty(userId)) return NotFound();
 
-            // Formatting
-            worksheet.Columns().AdjustToContents();
-            worksheet.SheetView.FreezeRows(1);
-            worksheet.Range(1, 1, 1, headers.Length).SetAutoFilter();
+        //    var count = await _context.BatchCandidates.CountAsync(x => x.BatchRecordId == id);
+        //    var reason = AttendanceBlockReason(batch, count);
+        //    if (reason == null && !await _context.BatchAttendances.AnyAsync(a => a.BatchRecordId == id))
+        //        reason = "Upload the attendance first.";
+        //    if (reason != null) { TempData["Error"] = reason; return RedirectToAction(nameof(UploadAttendance), new { id }); }
 
-            // Attendance Status dropdown
-            var statusRange = worksheet.Range("G2:G500");
-            var validation = statusRange.CreateDataValidation();
-            validation.List("\"Present,Absent,Leave\"");
+        //    batch.AssessmentStatus = "Ready for Assessment";
+        //    batch.ReadyForAssessmentOn = DateTime.UtcNow;
+        //    batch.ReadyForAssessmentByUserId = userId;
+        //    batch.UpdatedOn = DateTime.UtcNow;
+        //    await _context.SaveChangesAsync();
 
-            using var stream = new MemoryStream();
-            workbook.SaveAs(stream);
+        //    TempData["Success"] = "The batch is now Ready for Assessment.";
+        //    return RedirectToAction(nameof(UploadAttendance), new { id });
+        //}
 
-            return File(
-                stream.ToArray(),
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                "Batch_Attendance_Template.xlsx"
-            );
+        [HttpGet]
+        public async Task<IActionResult> DownloadAttendanceFile(int id)
+        {
+            var upload = await _context.BatchAttendanceUploads.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
+            if (upload == null || await OwnedBatchAsync(upload.BatchRecordId, false) == null) return NotFound();
+
+            var legacy = upload.FilePath.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase);
+            var root = Path.GetFullPath(legacy ? _environment.WebRootPath : Path.GetDirectoryName(AttendanceRoot)!);
+            var full = Path.GetFullPath(Path.Combine(root, upload.FilePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
+            if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(full)) return NotFound();
+
+            return PhysicalFile(full, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", upload.FileName);
         }
     }
 }

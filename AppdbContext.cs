@@ -118,6 +118,8 @@ namespace QUIZAPP
         public DbSet<BatchAttendanceUpload> BatchAttendanceUploads
         { get; set; }
 
+        public DbSet<BatchAttendance> BatchAttendances { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

@@ -30,5 +30,25 @@ namespace TSSC.Unified.ViewModel
 
         public List<BatchAttendanceUpload> UploadHistory { get; set; }
             = new();
+
+        public string? TemplateType { get; set; }
+        public bool CanUpload { get; set; }
+        public bool CanMarkReady { get; set; }
+        public string? BlockReason { get; set; }
+        public decimal ThresholdPercent { get; set; } = 75;
+        public List<AttendanceSummaryRow> Summary { get; set; } = new();
+        public List<TSSC.Unified.Services.ImportError> Errors { get; set; } = new();
+
+    }
+    public class AttendanceSummaryRow
+    {
+        public string CandidateKey { get; set; } = "";
+        public string CandidateName { get; set; } = "";
+        public int MarkedDays { get; set; }
+        public int Present { get; set; }
+        public int Absent { get; set; }
+        public int Leave { get; set; }
+        public decimal Percent { get; set; }
+        public bool Below { get; set; }
     }
 }

@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace TSSC.Unified.Models
 {
@@ -19,5 +20,10 @@ namespace TSSC.Unified.Models
 
         [ForeignKey(nameof(BatchRecordId))]
         public virtual Batch? Batch { get; set; }
+
+        [StringLength(450)] public string? UploadedByUserId { get; set; }
+        public int TotalRows { get; set; }
+        public int MarkedRows { get; set; }
+        public bool IsCurrent { get; set; }
     }
 }

@@ -7,7 +7,6 @@
 
 <div class="nk-content">
 	<div class="container-fluid">
-
 		<!-- Page Header -->
 		<div class="nk-content-inner">
 			<div class="nk-content-body">
@@ -142,6 +141,7 @@
 														<th>Duration</th>
 														<th>Candidates</th>
 														<th>Status</th>
+														<th>Attendance</th>
 														<th>Action</th>
 													</tr>
 												</thead>
@@ -216,6 +216,23 @@
 																	<div class="small text-soft mt-1">
 																		@item.ApprovedOn.Value.ToString("dd-MMM-yyyy")
 																	</div>
+																}
+															</td>
+															<td>
+																@if (item.AttendanceMarked > 0)
+																{
+																	var pct = item.AttendancePresent * 100.0 / item.AttendanceMarked;
+																	<a asp-area="TP" asp-controller="Batch" asp-action="Details" asp-route-id="@item.Id">
+																		<span class="badge bg-success">Uploaded · @pct.ToString("0.0")%</span>
+																	</a>
+																}
+																else if (statusClass == "bg-success")
+																{
+																	<span class="badge bg-warning text-dark">Pending</span>
+																}
+																else
+																{
+																	<span class="text-soft">—</span>
 																}
 															</td>
 															<td>
