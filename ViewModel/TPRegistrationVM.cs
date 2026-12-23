@@ -179,6 +179,9 @@ namespace TSSC.Unified.ViewModel
         [Display(Name = "Owner Contact Number")]
         public string? OwnerContactNumber { get; set; }
 
+        [Required(ErrorMessage = "Please select a registration type.")]
+        public string? RegistrationRoute { get; set; }      // "Referral" or "Independent"
+        public string? ReferredRegionalUserId { get; set; } // required only for Referral (checked in the controller)
 
     }
 
@@ -196,7 +199,10 @@ namespace TSSC.Unified.ViewModel
 
         public string? MembershipType { get; set; }
 
-       
+        [Required(ErrorMessage = "Please select a registration type.")]
+        public string? RegistrationRoute { get; set; }      // "Referral" or "Independent"
+
+        public string? ReferredRegionalUserId { get; set; } // required only for Referral (checked in the controller)
 
         [Required]
         [Display(Name = "Type of Organization")]
@@ -402,6 +408,9 @@ namespace TSSC.Unified.ViewModel
         public string? OrganizationName { get; set; }
         public string? OrganizationType { get; set; }
         public string? RegistrationNumber { get; set; }
+
+        public string? RegistrationRoute { get; set; }      
+        public string? ReferredRegionalUserId { get; set; }
 
         // Applicant / Signatory
         public string? AuthorizedSignatoryName { get; set; }

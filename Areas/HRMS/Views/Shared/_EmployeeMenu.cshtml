@@ -2191,8 +2191,7 @@ await Context.AdminProjects.AnyAsync(x =>
 
 	<!-- MANAGER - REPORTING MANAGER ONLY -->
 	<!-- ===================================================== -->
-	@if (isReportingManager || showReimbursementApproverMenu || isFinanceEmployee || isHR || isFinanceHead || isCEO || hasAssignedGrievance || User.IsInRole("GrievanceTeam")) ;)
-
+	@if (isReportingManager || showReimbursementApproverMenu || isFinanceEmployee || isHR || isFinanceHead || isCEO || hasAssignedGrievance || User.IsInRole("GrievanceTeam")) 
 	{
 		<li class="nk-menu-heading">
 			<div class="nk-menu-heading-content">
@@ -2361,7 +2360,7 @@ await Context.AdminProjects.AnyAsync(x =>
 			</li>
 		}
 		@* Reimbursements — Management (actual expense claims, 5-stage chain) *@
-	@{
+	@* @{ *@
 		var reimbursementStages =
 		new List<(bool Show, string Action, string StatusColumn,
 		string PendingStatus, string ApprovedStatus, string RejectedStatus)>
@@ -2416,7 +2415,7 @@ await Context.AdminProjects.AnyAsync(x =>
 		.FirstOrDefault(s => s.Show);
 
 		var hasActiveStage = activeStage.Show;
-	}
+	@* } *@
 
 	@if (hasActiveStage)
 	{
@@ -2675,8 +2674,6 @@ await Context.AdminProjects.AnyAsync(x =>
 						<span class="nk-menu-text">Closed Grievances</span>
 					</a>
 				</li>
-				</li>
-
 			</ul>
 
 		</li>
