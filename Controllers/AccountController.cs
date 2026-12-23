@@ -12,6 +12,7 @@ using QUIZAPP.Models;
 using QUIZAPP.Services;
 using AspNetCore.ReportingServices.ReportProcessing.ReportObjectModel;
 using Microsoft.VisualStudio.Web.CodeGenerators.Mvc.Templates.BlazorIdentity.Pages;
+using TSSC.Unified.Areas.HRMS.Controllers;
 
 namespace QUIZAPP.Controllers
 {
@@ -318,6 +319,74 @@ namespace QUIZAPP.Controllers
                 minutesUntilNext = (int)(next - istNow).TotalMinutes
             });
         }
+
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> AssignStandardsTeamRole()
+        //{
+        //    const string username = "sanjay.mehrotra@tsscindia.com";
+        //    const string roleName = "StandardsTeam";
+
+        //    // Find Identity user
+        //    var user = await userManager.FindByNameAsync(username);
+
+        //    if (user == null)
+        //    {
+        //        return Json(new
+        //        {
+        //            success = false,
+        //            message = $"User {username} not found."
+        //        });
+        //    }
+
+        //    // Check whether role exists
+        //    var roleExists = await roleManager.RoleExistsAsync(roleName);
+
+        //    if (!roleExists)
+        //    {
+        //        var roleResult = await roleManager.CreateAsync(
+        //            new IdentityRole(roleName));
+
+        //        if (!roleResult.Succeeded)
+        //        {
+        //            return Json(new
+        //            {
+        //                success = false,
+        //                message = string.Join(", ",
+        //                    roleResult.Errors.Select(e => e.Description))
+        //            });
+        //        }
+        //    }
+
+        //    // Avoid duplicate role assignment
+        //    if (await userManager.IsInRoleAsync(user, roleName))
+        //    {
+        //        return Json(new
+        //        {
+        //            success = true,
+        //            message = "User already has StandardsTeam role."
+        //        });
+        //    }
+
+        //    // Assign role
+        //    var result = await userManager.AddToRoleAsync(user, roleName);
+
+        //    if (!result.Succeeded)
+        //    {
+        //        return Json(new
+        //        {
+        //            success = false,
+        //            message = string.Join(", ",
+        //                result.Errors.Select(e => e.Description))
+        //        });
+        //    }
+
+        //    return Json(new
+        //    {
+        //        success = true,
+        //        message = $"StandardsTeam role successfully assigned to {username}."
+        //    });
+        //}
     }
 
 }
