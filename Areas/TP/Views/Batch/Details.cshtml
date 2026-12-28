@@ -32,49 +32,38 @@
 
                         <!-- Left: Title and Status Details -->
                         <div class="nk-block-head-content flex-grow-1">
-                            <h3 class="nk-block-title page-title">
-                                Batch Details
-                            </h3>
+                            <h3 class="nk-block-title page-title">Batch Details</h3>
 
                             <div class="nk-block-des text-soft">
                                 <p>View batch information and enrolled candidates.</p>
                             </div>
 
-                            <!-- Status, Remarks and Date/Time in Same Line -->
-                            <div class="d-flex flex-wrap align-items-center gap-4 mt-3">
+                            <!-- Status, Remarks, Date and Training Completed in one line -->
+                            <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
 
                                 @if (string.Equals(Model.Status, "Rejected", StringComparison.OrdinalIgnoreCase))
                                 {
                                     <span class="badge bg-danger">Rejected</span>
-
                                     <span>
                                         <strong class="text-danger">Remarks:</strong>
                                         <span class="text-danger">
-                                            @(string.IsNullOrWhiteSpace(Model.ApprovalRemarks)
-                                                ? "No rejection remarks provided."
-                                                : Model.ApprovalRemarks)
+                                            @(string.IsNullOrWhiteSpace(Model.ApprovalRemarks) ? "No rejection remarks provided." : Model.ApprovalRemarks)
                                         </span>
                                     </span>
-
                                     @if (Model.ApprovedOn.HasValue)
                                     {
                                         <span class="text-soft">
-                                            <em class="icon ni ni-calendar"></em>
-                                            Rejected on:
-                                            @Model.ApprovedOn.Value.ToString("dd MMM yyyy, hh:mm tt")
+                                            <em class="icon ni ni-calendar"></em> Rejected on: @Model.ApprovedOn.Value.ToString("dd MMM yyyy, hh:mm tt")
                                         </span>
                                     }
                                 }
                                 else if (string.Equals(Model.Status, "Approved", StringComparison.OrdinalIgnoreCase))
                                 {
                                     <span class="badge bg-success">Approved</span>
-
                                     @if (Model.ApprovedOn.HasValue)
                                     {
                                         <span class="text-soft">
-                                            <em class="icon ni ni-calendar"></em>
-                                            Approved on:
-                                            @Model.ApprovedOn.Value.ToString("dd MMM yyyy, hh:mm tt")
+                                            <em class="icon ni ni-calendar"></em> Approved on: @Model.ApprovedOn.Value.ToString("dd MMM yyyy, hh:mm tt")
                                         </span>
                                     }
                                 }
@@ -84,60 +73,74 @@
                                 }
                                 else
                                 {
-                                    <span class="badge bg-secondary">
-                                        @(string.IsNullOrWhiteSpace(Model.Status)
-                                            ? "N/A"
-                                            : Model.Status)
-                                    </span>
+                                    <span class="badge bg-secondary">@(string.IsNullOrWhiteSpace(Model.Status) ? "N/A" : Model.Status)</span>
                                 }
 
+                                @if (Model.TrainingCompletedOn.HasValue)
+                                {
+                                    <span class="badge bg-success">
+                                        Training Completed - @Model.TrainingCompletedOn.Value.ToString("dd MMM yyyy")
+                                    </span>
+                                }
                             </div>
                         </div>
-                        @if (Model.TemplateType == "Paid" && Model.Status == "Approved" && !Model.TrainingCompletedOn.HasValue)
-                        {
-                            <form asp-action="CompletePaidTraining" asp-route-id="@Model.Id" method="post"
-                                  onsubmit="return confirm('Mark training as completed? Attendance can no longer be changed.');">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-success">
-                                    <em class="icon ni ni-check-circle"></em><span>Mark Training Completed</span>
-                                </button>
-                            </form>
-                        }
-                        @if (Model.TemplateType == "Paid" && Model.TrainingCompletedOn.HasValue)
-                        {
-                            <a asp-area="TP" asp-controller="TPBatchPayment" asp-action="Index" asp-route-id="@Model.Id" class="btn btn-primary">Assessment Fee Payment</a>
-                        }
 
-                        @if (Model.TrainingCompletedOn.HasValue)
-                        {
-                            <span class="badge bg-success align-self-center">Training Completed</span>
-                        }
-                        <!-- Right: Header Actions -->
-                        <div class="nk-block-head-content d-flex flex-wrap gap-2">
-                            <a asp-action="Index" asp-area="TP"
-                               class="btn btn-outline-light">
-                                <em class="icon ni ni-arrow-left"></em>
-                                <span>Back to Batches</span>
-                            </a>
+                        <!-- Right: all actions in one group -->
+                        <div class="nk-block-head-content d-flex flex-wrap justify-content-end gap-2">
+
+                            @if (Model.TemplateType == "Paid" && Model.Status == "Approved" && !Model.TrainingCompletedOn.HasValue)
+                            {
+                                <form asp-action="CompletePaidTraining" asp-route-id="@Model.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Mark training as completed? Attendance can no longer be changed.');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-success">
+                                        <em class="icon ni ni-check-circle"></em><span>Mark Training Completed</span>
+                                    </button>
+                                </form>
+                            }
+
+                            @if (Model.TemplateType == "Paid" && Model.TrainingCompletedOn.HasValue)
+                            {
+                                if (Model.PaymentState == "Verified")
+                                {
+                                    <a asp-area="TP" asp-controller="TPBatchPayment" asp-action="Index" asp-route-id="@Model.Id" class="btn btn-outline-success">
+                                        <em class="icon ni ni-check-circle"></em><span>Payment Verified</span>
+                                    </a>
+                                }
+                                else if (Model.PaymentState == "Paid")
+                                {
+                                    <a asp-area="TP" asp-controller="TPBatchPayment" asp-action="Index" asp-route-id="@Model.Id" class="btn btn-outline-info">
+                                        <em class="icon ni ni-clock"></em><span>Paid - Verification Pending</span>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <a asp-area="TP" asp-controller="TPBatchPayment" asp-action="Index" asp-route-id="@Model.Id" class="btn btn-primary">
+                                        <em class="icon ni ni-wallet"></em><span>Pay Assessment Fee</span>
+                                    </a>
+                                }
+                            }
+
                             @if (Model.Status == "Rejected" || Model.Status == "Pending")
                             {
-                            <a asp-action="Edit"
-                               asp-route-id="@Model.Id"
-                               class="btn btn-primary">
-                                <em class="icon ni ni-edit"></em>
-                                <span>Edit Batch</span>
-                            </a>
+                                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                                    <em class="icon ni ni-edit"></em><span>Edit Batch</span>
+                                </a>
                             }
+
                             @if (Model.TemplateType == "CSR")
                             {
-                                <a asp-area="TP" asp-controller="TPWeeklyTraining" asp-action="Index" asp-route-id="@Model.Id"
-                                   class="btn btn-outline-primary">
+                                <a asp-area="TP" asp-controller="TPWeeklyTraining" asp-action="Index" asp-route-id="@Model.Id" class="btn btn-outline-primary">
                                     <em class="icon ni ni-calendar-check"></em><span>Weekly Training</span>
                                 </a>
                                 <a asp-action="Reupload" asp-route-id="@Model.Id" class="btn btn-outline-primary">
                                     <em class="icon ni ni-upload"></em><span>Replace Candidates</span>
                                 </a>
                             }
+
+                            <a asp-action="Index" asp-area="TP" class="btn btn-outline-light">
+                                <em class="icon ni ni-arrow-left"></em><span>Back to Batches</span>
+                            </a>
                         </div>
 
                     </div>
