@@ -1,0 +1,206 @@
+@using TSSC.Unified.ViewModel
+@model PaidRegistrationVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+	Layout = "_Layout";
+	ViewData["Title"] = "Register Paid Candidates";
+}
+
+<div class="nk-content">
+	<div class="container-fluid">
+		<div class="nk-content-inner">
+			<div class="nk-content-body">
+				@if (TempData["ErrorMessage"] is string err)
+				{
+					<div class="alert alert-danger alert-dismissible fade show">
+						@err
+						<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+					</div>
+				}
+				@if (TempData["SuccessMessage"] is string ok)
+				{
+					<div class="alert alert-success alert-dismissible fade show">
+						@ok
+						<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+					</div>
+				}
+
+				<div class="nk-block-head nk-block-head-sm">
+					<h3 class="nk-block-title page-title">Register Candidates (Paid Programs)</h3>
+					<p>Upload candidates for an allocated project. TSSC approves them and assigns batches. No batch is needed here.</p>
+				</div>
+
+				@if (!Model.Projects.Any())
+				{
+					<div class="alert alert-info">No Paid project is allocated to you yet.</div>
+				}
+				else
+				{
+					<div class="card card-bordered mb-3">
+						<div class="card-inner">
+							<form method="get" class="row g-3 align-items-end">
+								<div class="col-md-6">
+									<label class="form-label">Project</label>
+									<select name="projectId" class="form-select" onchange="this.form.submit()">
+										<option value="">-- Select project --</option>
+										@foreach (var p in Model.Projects)
+										{
+											<option value="@p.ProjectId" selected="@(Model.ProjectId == p.ProjectId)">@p.ProjectName</option>
+										}
+									</select>
+								</div>
+							</form>
+						</div>
+					</div>
+				}
+
+				@if (Model.ProjectId.HasValue)
+				{
+					<div class="row g-3 mb-3">
+						<div class="col-md-3">
+							<div class="card card-bordered">
+								<div class="card-inner">
+									<div class="text-soft">Registered (pending)</div><h4>@Model.Registered</h4>
+								</div>
+							</div>
+						</div>
+						<div class="col-md-3">
+							<div class="card card-bordered">
+								<div class="card-inner">
+									<div class="text-soft">Approved</div><h4>@Model.Approved</h4>
+								</div>
+							</div>
+						</div>
+						<div class="col-md-3">
+							<div class="card card-bordered">
+								<div class="card-inner">
+									<div class="text-soft">Rejected</div><h4>@Model.Rejected</h4>
+								</div>
+							</div>
+						</div>
+						<div class="col-md-3">
+							<div class="card card-bordered">
+								<div class="card-inner">
+									<div class="text-soft">Assigned to batch</div><h4>@Model.Assigned</h4>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div class="card card-bordered mb-3">
+						<div class="card-inner">
+							<h6>Upload candidates - @Model.ProjectName</h6>
+							<form asp-action="Upload" method="post" enctype="multipart/form-data" class="row g-3 align-items-end">
+								@Html.AntiForgeryToken()
+								<input type="hidden" name="projectId" value="@Model.ProjectId" />
+								<div class="col-md-6">
+									<input type="file" name="file" accept=".xlsx" class="form-control" required />
+								</div>
+								<div class="col-md-6">
+									<button type="submit" class="btn btn-primary">Upload</button>
+									<a asp-action="DownloadTemplate" class="btn btn-outline-light">Download template</a>
+								</div>
+							</form>
+							<div class="form-note mt-2">The whole file is rejected if any row has an error. Rejected candidates can be corrected and uploaded again.</div>
+						</div>
+					</div>
+
+					@if (Model.Errors.Any())
+					{
+						<div class="alert alert-danger">
+							<strong>@Model.Errors.Count error(s). Nothing was saved.</strong>
+							<div class="table-responsive mt-2">
+								<table class="table table-sm mb-0">
+									<thead><tr><th>Row</th><th>Column</th><th>Message</th></tr></thead>
+									<tbody>
+										@foreach (var e in Model.Errors)
+										{
+											<tr><td>@(e.Row == 0 ? "-" : e.Row.ToString())</td><td>@e.Column</td><td>@e.Message</td></tr>
+										}
+									</tbody>
+								</table>
+							</div>
+						</div>
+					}
+
+					<div class="card card-bordered">
+						<div class="card-inner">
+							<h6>Registered candidates</h6>
+							<table class="datatable-init-export nowrap table" data-export-title="Paid Registrations">
+								<thead>
+									<tr>
+										<th>Candidate ID</th>
+										<th>Program ID</th>
+										<th>Name</th>
+										<th>Mobile Number</th>
+										<th>Email</th>
+										<th>Gender</th>
+										<th>Date of Birth</th>
+										<th>Qualification</th>
+										<th>State</th>
+										<th>District</th>
+										<th>Remarks</th>
+										<th>Status</th>
+										<th>Batch</th>
+										<th>Remarks from TSSC</th>
+										<th>Registered on</th>
+										<th>Document</th>
+									</tr>
+								</thead>
+								<tbody>
+									@foreach (var i in Model.Items)
+									{
+										var badge = i.Status switch { "Approved" => "success", "Assigned" => "primary", "Rejected" => "danger", _ => "warning" };
+										<tr>
+											<td>@i.SourceCandidateId</td>
+											<td>@i.ProgramId</td>
+											<td>@i.CandidateName</td>
+											<td>@i.Mobile</td>
+											<td>@i.Email</td>
+											<td>@i.Gender</td>
+											<td>@(i.DOB?.ToString("dd/MM/yyyy"))</td>
+											<td>@i.Qualification</td>
+											<td>@i.State</td>
+											<td>@i.District</td>
+											<td>@i.TpRemarks</td>
+											<td><span class="badge bg-@badge">@i.Status</span></td>
+											
+
+											<td>@i.BatchId</td>
+											<td>@i.ReviewRemarks</td>
+											<td>@i.RegisteredOn.ToLocalTime().ToString("dd/MM/yyyy")</td>
+											<td class="text-nowrap">
+												@if (i.HasDocument)
+												{
+													<a asp-action="ViewDocument" asp-route-registrationId="@i.RegistrationId"
+													   target="_blank" title="@i.DocumentName">View</a>
+												}
+												else
+												{
+													<span class="text-soft">Not uploaded</span>
+												}
+
+												@if (i.CanUploadDocument)
+												{
+													<form asp-action="UploadDocument" method="post" enctype="multipart/form-data" class="d-inline ms-1">
+														@Html.AntiForgeryToken()
+														<input type="hidden" name="registrationId" value="@i.RegistrationId" />
+														<input type="file" id="doc_@i.RegistrationId" name="file" accept=".pdf,.jpg,.jpeg,.png"
+															   class="d-none" onchange="if (this.files.length) this.form.submit();" />
+														<label for="doc_@i.RegistrationId" class="btn btn-xs btn-outline-primary mb-0">
+															@(i.HasDocument ? "Replace" : "Upload")
+														</label>
+													</form>
+												}
+											</td>
+										</tr>
+									}
+								</tbody>
+							</table>
+						</div>
+					</div>
+				}
+			</div>
+		</div>
+	</div>
+</div>

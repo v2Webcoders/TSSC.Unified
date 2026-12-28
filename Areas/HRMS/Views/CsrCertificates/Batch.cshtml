@@ -1,0 +1,80 @@
+@using TSSC.Unified.ViewModel
+@model CertBatchVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Certificates - " + Model.BatchCode;
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok)
+  { <div class="alert alert-success alert-dismissible fade show">@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string err)
+  { <div class="alert alert-danger alert-dismissible fade show">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content">
+      <h3 class="nk-block-title page-title">Certificates - @Model.BatchCode</h3>
+      <p class="text-soft">@Model.ProjectName @(Model.TpName != null ? "| " + Model.TpName : "") | Course: @(Model.JobRole ?? "-")</p>
+    </div>
+    <div class="nk-block-head-content">
+      @if (Model.CanGenerate && Model.Pending > 0)
+      {
+          <form asp-action="GenerateAll" asp-route-id="@Model.BatchRecordId" method="post">
+            <button type="submit" class="btn btn-primary" onclick="return confirm('Generate @Model.Pending certificate(s)?');">Generate pending (@Model.Pending)</button>
+          </form>
+      }
+      @if (Model.IssuedCount > 0)
+      { <a asp-action="DownloadZip" asp-route-id="@Model.BatchRecordId" class="btn btn-outline-primary">Download all (ZIP)</a> }
+      <a asp-action="Index" class="btn btn-outline-light">Back</a>
+    </div>
+  </div></div>
+
+  <div class="card card-bordered"><div class="card-inner">
+    @if (!Model.Rows.Any())
+    { <div class="text-soft">No certificates to show.</div> }
+    else
+    {
+      <table class="datatable-init-export nowrap table" data-export-title="@Model.BatchCode Certificates">
+        <thead><tr><th>Candidate ID</th><th>Name</th><th>Passed on</th><th>Certificate no.</th><th>Status</th><th>Generated on</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Rows)
+        {
+            var issued = r.CertificateId != null && r.Status == "Issued";
+            <tr>
+              <td>@r.Key</td><td>@r.Name</td>
+              <td data-order="@r.PassDate.ToString("yyyyMMdd")">@r.PassDate.ToString("dd/MM/yyyy")</td>
+              <td>@r.CertificateNumber</td>
+              <td>
+                @if (r.CertificateId == null) { <span class="badge bg-warning">Not generated</span> }
+                else if (r.Status == "Issued") { <span class="badge bg-success">Issued</span> }
+                else { <span class="badge bg-danger">@r.Status</span> }
+              </td>
+              <td data-order="@(r.GeneratedOn?.ToString("yyyyMMddHHmm"))">@(r.GeneratedOn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))</td>
+              <td class="text-end">
+                @if (issued)
+                { <a asp-action="Download" asp-route-certificateId="@r.CertificateId" class="btn btn-sm btn-outline-primary">Download</a> }
+                @if (Model.CanGenerate)
+                {
+                    if (r.CertificateId == null)
+                    {
+                        <form asp-action="Generate" asp-route-id="@Model.BatchRecordId" method="post" class="d-inline">
+                          <input type="hidden" name="candidateId" value="@r.CandidateId" /><input type="hidden" name="regenerate" value="false" />
+                          <button type="submit" class="btn btn-sm btn-primary">Generate</button>
+                        </form>
+                    }
+                    else if (issued)
+                    {
+                        <form asp-action="Generate" asp-route-id="@Model.BatchRecordId" method="post" class="d-inline">
+                          <input type="hidden" name="candidateId" value="@r.CandidateId" /><input type="hidden" name="regenerate" value="true" />
+                          <button type="submit" class="btn btn-sm btn-outline-light" onclick="return confirm('Regenerate this certificate? The number and QR stay the same.');">Regenerate</button>
+                        </form>
+                    }
+                }
+              </td>
+            </tr>
+        }
+        </tbody>
+      </table>
+    }
+  </div></div>
+</div></div></div></div>

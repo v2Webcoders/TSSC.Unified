@@ -1,0 +1,53 @@
+@using TSSC.Unified.ViewModel
+@model List<FinancePaymentItemVM>
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Paid Batch Payments";
+    var scope = ViewData["Scope"] as string ?? "pending";
+    string Money(decimal v) => "₹ " + v.ToString("N2", new System.Globalization.CultureInfo("en-IN"));
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok)
+  { <div class="alert alert-success alert-dismissible fade show">@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string err)
+  { <div class="alert alert-danger alert-dismissible fade show">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+  <div class="nk-block-head nk-block-head-sm">
+    <h3 class="nk-block-title page-title">Paid Batch Payments</h3>
+    <p class="text-soft">Check each successful PayU payment against the PayU settlement, then verify it. Rejecting needs remarks.</p>
+    <ul class="nav nav-tabs mt-2">
+      <li class="nav-item"><a class="nav-link @(scope == "pending" ? "active" : "")" asp-action="Index" asp-route-scope="pending">Awaiting verification</a></li>
+      <li class="nav-item"><a class="nav-link @(scope == "verified" ? "active" : "")" asp-action="Index" asp-route-scope="verified">Verified</a></li>
+      <li class="nav-item"><a class="nav-link @(scope == "all" ? "active" : "")" asp-action="Index" asp-route-scope="all">All</a></li>
+    </ul>
+  </div>
+  <div class="card card-bordered"><div class="card-inner">
+    <table class="datatable-init-export nowrap table" data-export-title="Paid Batch Payments" data-auto-responsive="false">
+      <thead><tr><th>Batch</th><th>Project</th><th>Training partner</th><th>Candidates</th><th>Fee / candidate</th><th>Amount</th>
+        <th>Status</th><th>Transaction ID</th><th>PayU payment ID</th><th>Paid on</th><th>Remarks</th>@if (scope == "pending") { <th>Action</th> }</tr></thead>
+      <tbody>
+      @foreach (var i in Model)
+      {
+          var b = i.Status switch { "Verified" => "success", "Paid" => "info", "Rejected" => "danger", _ => "secondary" };
+          <tr>
+            <td>@i.BatchCode</td><td>@i.ProjectName</td><td>@i.TpName</td><td>@i.CandidateCount</td><td>@Money(i.FeePerCandidate)</td><td>@Money(i.Amount)</td>
+            <td><span class="badge bg-@b">@i.Status</span></td><td>@i.TransactionId</td><td>@i.GatewayPaymentId</td>
+            <td data-order="@(i.PaidOn?.ToString("yyyyMMddHHmm"))">@(i.PaidOn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))</td><td>@i.Remarks</td>
+            @if (scope == "pending")
+            {
+                <td>
+                  <form asp-action="Decide" method="post" class="d-flex gap-1">
+                    <input type="hidden" name="paymentId" value="@i.PaymentId" />
+                    <input type="text" name="remarks" class="form-control form-control-sm" style="min-width:160px" placeholder="Remarks (needed to reject)" maxlength="500" />
+                    <button type="submit" name="verify" value="true" class="btn btn-sm btn-success" onclick="return confirm('Verify this payment?');">Verify</button>
+                    <button type="submit" name="verify" value="false" class="btn btn-sm btn-outline-danger" onclick="return confirm('Reject this payment?');">Reject</button>
+                  </form>
+                </td>
+            }
+          </tr>
+      }
+      </tbody>
+    </table>
+  </div></div>
+</div></div></div></div>

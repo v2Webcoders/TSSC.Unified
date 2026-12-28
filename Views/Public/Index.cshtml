@@ -1,0 +1,48 @@
+@using TSSC.Unified.ViewModel
+@model CertVerifyVM
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Certificate Verification - TSSC</title>
+  <style>
+    body { margin:0; font-family: Arial, Helvetica, sans-serif; background:#f5f6fa; color:#364a63; }
+    .wrap { max-width: 520px; margin: 40px auto; padding: 0 16px; }
+    .brand { text-align:center; color:#6576ff; font-size:15px; margin-bottom:16px; }
+    .card { background:#fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.08); padding:28px; }
+    .status { text-align:center; font-size:20px; font-weight:bold; margin-bottom:18px; }
+    .ok { color:#1ee0ac; } .bad { color:#e85347; }
+    dl { margin:0; } dt { font-size:12px; color:#8094ae; text-transform:uppercase; margin-top:14px; }
+    dd { margin:2px 0 0; font-size:16px; color:#364a63; }
+    .foot { text-align:center; font-size:12px; color:#8094ae; margin-top:18px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">Telecom Sector Skill Council</div>
+    <div class="card">
+      @if (!Model.Found)
+      {
+          <div class="status bad">Certificate not found</div>
+          <p style="text-align:center">This verification link is not valid. Please check the QR code and try again.</p>
+      }
+      else
+      {
+          <div class="status @(Model.Valid ? "ok" : "bad")">@(Model.Valid ? "Certificate verified" : "Certificate revoked")</div>
+          <dl>
+            <dt>Name</dt><dd>@Model.Name</dd>
+            <dt>Course</dt><dd>@Model.Course</dd>
+            <dt>Certificate number</dt><dd>@Model.Number</dd>
+            <dt>Date</dt><dd>@Model.Date?.ToString("dd MMMM yyyy")</dd>
+          </dl>
+      }
+    </div>
+    <div class="foot">Issued by Telecom Sector Skill Council</div>
+  </div>
+</body>
+</html>

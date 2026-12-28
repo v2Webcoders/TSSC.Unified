@@ -1,0 +1,57 @@
+﻿@using TSSC.Unified.Areas.TP.Controllers
+@using static TSSC.Unified.Areas.TP.Controllers.TPProjectController
+@model List<TPProjectRow>
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+@{
+	Layout = "_Layout";
+	ViewData["Title"] = "My Projects";
+}
+
+<div class="nk-block-head">
+	<h3 class="nk-block-title page-title">My Projects</h3>
+</div>
+
+<div class="card card-bordered">
+	<div class="card-inner">
+		<div class="table-responsive">
+			<table class="datatable-init-export table table-tranx table_custom table-bordered">
+				<thead>
+					<tr>
+						<th>#</th>
+						<th>Project</th>
+						<th>Project Type</th>
+						<th>Target</th>
+						<th>Start</th>
+						<th>End</th>
+						<th class="text-end">Action</th>
+					</tr>
+				</thead>
+				<tbody>
+					@for (var i = 0; i < Model.Count; i++)
+					{
+						var p = Model[i];
+						<tr>
+							<td>@(i + 1)</td>
+							<td><strong>@p.ProjectName</strong></td>
+							<td>@p.TemplateType</td>
+							<td>@p.Target</td>
+							<td>@p.StartDate.ToString("dd-MMM-yyyy")</td>
+							<td>@p.EndDate.ToString("dd-MMM-yyyy")</td>
+							<td class="text-end">
+								@if (p.TemplateType != null && p.TemplateType=="CSR")
+								{
+									<a asp-area="TP" asp-controller="Batch" asp-action="Create" asp-route-projectId="@p.ProjectId" class="btn btn-sm btn-primary">Create Batch</a>
+								}
+								else
+								{
+									<span class="text-soft small">Batches are created by the TSSC team</span>
+								}
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
+</div>

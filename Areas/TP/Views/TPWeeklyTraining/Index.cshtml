@@ -1,0 +1,135 @@
+@using TSSC.Unified.ViewModel
+@model WeeklyIndexVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Weekly Training Submission";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+
+  @if (TempData["SuccessMessage"] is string ok)
+  { <div class="alert alert-success alert-dismissible fade show">@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string err)
+  { <div class="alert alert-danger alert-dismissible fade show">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content">
+      <h3 class="nk-block-title page-title">Weekly Training Submission - @Model.BatchCode</h3>
+      <p class="text-soft">@Model.ProjectName | @Model.StartDate.ToString("dd/MM/yyyy") to @Model.EndDate.ToString("dd/MM/yyyy") | @Model.CandidateCount candidate(s)
+        @if (Model.OverallAttendancePct.HasValue) { <text> | Attendance @Model.OverallAttendancePct%</text> }</p>
+    </div>
+    <div class="nk-block-head-content"><a asp-controller="Batch" asp-action="Index" class="btn btn-outline-light">Back to Batches</a></div>
+  </div></div>
+
+  @if (Model.IsCompleted)
+  {
+      <div class="alert alert-success">
+        <strong>Training Completed</strong> on @Model.CompletedOn!.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm").
+        Weekly submissions are now locked.
+        @if (!string.IsNullOrWhiteSpace(Model.CompletionRemarks))
+        { <div class="mt-1"><strong>Completed with missing weeks.</strong> Reason: @Model.CompletionRemarks</div> }
+      </div>
+  }
+  <div class="alert alert-info">
+    Submit attendance, photos and video links for each week. A missed week can be submitted later, even after the batch ends.
+    Submitting a week again replaces what you supply again (attendance file, photos or links).
+  </div>
+
+  <div class="card card-bordered"><div class="card-inner">
+    <table class="table nowrap">
+      <thead><tr>
+        <th>Week</th><th>Dates</th><th>Attendance</th><th>Photos</th><th>Video links</th><th>Status</th><th>Last updated</th><th></th>
+      </tr></thead>
+      <tbody>
+      @foreach (var w in Model.Weeks)
+      {
+          <tr>
+            <td>Week @w.WeekNo</td>
+            <td>@w.Start.ToString("dd/MM/yyyy") - @w.End.ToString("dd/MM/yyyy")</td>
+            <td>
+              @if (w.HasAttendance)
+              { <a asp-action="AttendanceFile" asp-route-submissionId="@w.SubmissionId">Download</a>
+                <span class="text-soft">(@(w.AttendancePct)%)</span> }
+              else { <span class="text-soft">-</span> }
+            </td>
+            <td>@w.PhotoCount</td>
+            <td>@w.VideoCount</td>
+            <td>
+              @if (!w.IsOpen) { <span class="badge bg-light text-dark">Not started</span> }
+              else if (w.IsComplete) { <span class="badge bg-success">Complete</span> }
+              else if (w.SubmissionId.HasValue) { <span class="badge bg-warning">Incomplete</span> }
+              else { <span class="badge bg-danger">Pending</span> }
+            </td>
+            <td>@(w.UpdatedOn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm"))</td>
+            <td>
+              @if (w.IsOpen)
+              { <a asp-action="Week" asp-route-id="@Model.BatchRecordId" asp-route-week="@w.WeekNo" class="btn btn-sm btn-primary">@(w.SubmissionId.HasValue ? "Update" : "Submit")</a> }
+            </td>
+          </tr>
+      }
+      </tbody>
+    </table>
+    <div class="form-note">Complete = attendance file and at least one photo. Video links are optional.</div>
+  </div></div>
+
+  @if (!Model.IsCompleted)
+  {
+      <div class="card card-bordered mt-3"><div class="card-inner">
+        <h6>Training completion</h6>
+        @if (Model.CanComplete)
+        {
+            <form asp-action="Complete" asp-route-id="@Model.BatchRecordId" method="post"
+                  onsubmit="return confirm('Mark training as completed? Weekly submissions will be locked.');">
+              @Html.AntiForgeryToken()
+              @if (Model.MissingWeeks.Any())
+              {
+                  <div class="alert alert-warning">
+                    These weeks are incomplete (attendance and at least one photo are needed):
+                    <strong>@string.Join(", ", Model.MissingWeeks.Select(n => "Week " + n))</strong>.
+                    You can still complete the training, but you must give a reason. The missing weeks will be visible to TSSC.
+                  </div>
+                  <div class="mb-2">
+                    <label class="form-label">Reason for completing with missing weeks</label>
+                    <textarea name="reason" rows="3" maxlength="500" class="form-control" required></textarea>
+                  </div>
+              }
+              else
+              {
+                  <p class="text-soft">All weeks are submitted. Marking training as completed locks the weekly submissions.</p>
+              }
+              <button type="submit" class="btn btn-success">Mark Training Completed</button>
+            </form>
+        }
+        else
+        {
+            <p class="text-soft mb-0">@Model.CompleteBlockedReason</p>
+        }
+      </div></div>
+  }
+
+  @if (Model.Eligibility.Any(e => e.HasData))
+  {
+      <div class="card card-bordered mt-3"><div class="card-inner">
+        <h6>Candidate attendance (assessment eligibility: @TSSC.Unified.Services.WeeklyTrainingHelper.EligibilityThreshold% or more)</h6>
+        <table class="datatable-init-export nowrap table table-bordered" data-export-title="@Model.BatchCode Attendance Eligibility" data-auto-responsive="false">
+          <thead><tr><th>Candidate ID</th><th>Name</th><th>Days marked</th><th>Days present</th><th>Attendance %</th><th>Status</th></tr></thead>
+          <tbody>
+          @foreach (var e in Model.Eligibility)
+          {
+              <tr>
+                <td>@e.SourceCandidateId</td><td>@e.CandidateName</td>
+                <td>@e.MarkedDays</td><td>@e.PresentDays</td>
+                <td data-order="@(e.Pct ?? 0)">@(e.Pct.HasValue ? e.Pct + "%" : "-")</td>
+                <td>
+                  @if (!e.HasData) { <span class="badge bg-light text-dark">No attendance</span> }
+                  else if (e.Eligible) { <span class="badge bg-success">Eligible</span> }
+                  else { <span class="badge bg-danger">Insufficient attendance</span> }
+                </td>
+              </tr>
+          }
+          </tbody>
+        </table>
+        <div class="form-note">Candidates below the threshold need additional training before they can be assessed.</div>
+      </div></div>
+  }
+</div></div></div></div>

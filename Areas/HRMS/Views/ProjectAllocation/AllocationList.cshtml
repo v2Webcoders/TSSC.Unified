@@ -1,0 +1,87 @@
+﻿@using static TSSC.Unified.Areas.HRMS.Controllers.ProjectAllocationController
+@model List<AllocationRow>
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Project Allocations";
+}
+
+<div class="nk-block-head">
+    <div class="nk-block-between">
+        <div class="nk-block-head-content">
+            <h3 class="nk-block-title page-title">Project Allocations</h3>
+        </div>
+        <div class="nk-block-head-content">
+            <a asp-action="Create" asp-controller="ProjectAllocation" asp-area="HRMS"
+               class="btn btn-primary">
+                <em class="icon ni ni-plus"></em>
+                <span>Allocate Project</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-icon">
+        <em class="icon ni ni-check-circle"></em> @TempData["SuccessMessage"]
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-icon">
+        <em class="icon ni ni-cross-circle"></em> @TempData["ErrorMessage"]
+    </div>
+}
+
+<div class="card card-bordered">
+    <div class="card-inner">
+        <div class="table-responsive">
+            <table class="datatable-init-export table table-tranx table_custom table-bordered">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Project</th>
+                        <th>Training Partner</th>
+                        <th>Target</th>
+                        <th>Start</th>
+                        <th>End</th>
+                        <th>Status</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Count; i++)
+                    {
+                        var a = Model[i];
+                        <tr>
+                            <td>@(i + 1)</td>
+                            <td><strong>@a.ProjectName</strong></td>
+                            <td>@a.TpName</td>
+                            <td>@a.Target</td>
+                            <td>@a.StartDate.ToString("dd-MMM-yyyy")</td>
+                            <td>@a.EndDate.ToString("dd-MMM-yyyy")</td>
+                            <td>
+                                <span class="badge @(a.IsActive ? "bg-success" : "bg-danger")">
+                                    @(a.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <form asp-action="SetStatus" asp-controller="ProjectAllocation"
+                                      asp-area="HRMS" asp-route-id="@a.Id"
+                                      asp-route-active="@(!a.IsActive)"
+                                      method="post" class="d-inline">
+                                    <button type="submit"
+                                            class="btn btn-sm @(a.IsActive ? "btn-danger" : "btn-outline-success")"
+                                            onclick="return confirm('Are you sure?');">
+                                        @(a.IsActive ? "Deactivate" : "Activate")
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

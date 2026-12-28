@@ -1,0 +1,98 @@
+@using TSSC.Unified.Services
+@using TSSC.Unified.Models
+@model List<WeekInfo>
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    var batch = (Batch)ViewBag.Batch;
+    var subs = (List<BatchWeeklySubmission>)ViewBag.Subs;
+    var elig = (List<TSSC.Unified.ViewModel.WeeklyEligibilityRowVM>)ViewBag.Eligibility;
+    ViewData["Title"] = "Weekly Submissions";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content">
+      <h3 class="nk-block-title page-title">@batch.BatchId - Weekly Submissions</h3>
+      <p class="text-soft">@ViewBag.ProjectName | @ViewBag.TpName | @batch.StartDate.ToString("dd/MM/yyyy") to @batch.EndDate.ToString("dd/MM/yyyy")</p>
+    </div>
+    <div class="nk-block-head-content"><a asp-action="Index" class="btn btn-outline-light">Back</a></div>
+  </div></div>
+
+  @if (batch.TrainingCompletedOn.HasValue)
+  {
+      var missingWeeks = Model.Where(w => !subs.Any(x => x.WeekNo == w.WeekNo && x.AttendanceFilePath != null && x.Media.Any(m => m.MediaType == "Photo")))
+                              .Select(w => "Week " + w.WeekNo).ToList();
+      <div class="alert alert-@(missingWeeks.Any() ? "warning" : "success")">
+        <strong>Training Completed</strong> on @batch.TrainingCompletedOn.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+        @if (missingWeeks.Any())
+        {
+            <div class="mt-1"><strong>Completed with missing weeks:</strong> @string.Join(", ", missingWeeks)</div>
+            <div><strong>TP's reason:</strong> @(string.IsNullOrWhiteSpace(batch.TrainingCompletionRemarks) ? "-" : batch.TrainingCompletionRemarks)</div>
+        }
+      </div>
+  }
+  else
+  { <div class="alert alert-light border">Training in progress.</div> }
+
+  @if (elig.Any(e => e.HasData))
+  {
+      <div class="card card-bordered mb-3"><div class="card-inner">
+        <h6>Candidate attendance (eligibility: @TSSC.Unified.Services.WeeklyTrainingHelper.EligibilityThreshold% or more)</h6>
+        <table class="datatable-init-export nowrap table table-bordered" data-export-title="@batch.BatchId Attendance Eligibility" data-auto-responsive="false">
+          <thead><tr><th>Candidate ID</th><th>Name</th><th>Days marked</th><th>Days present</th><th>Attendance %</th><th>Status</th></tr></thead>
+          <tbody>
+          @foreach (var e in elig)
+          {
+              <tr>
+                <td>@e.SourceCandidateId</td><td>@e.CandidateName</td><td>@e.MarkedDays</td><td>@e.PresentDays</td>
+                <td data-order="@(e.Pct ?? 0)">@(e.Pct.HasValue ? e.Pct + "%" : "-")</td>
+                <td>
+                  @if (!e.HasData) { <span class="badge bg-light text-dark">No attendance</span> }
+                  else if (e.Eligible) { <span class="badge bg-success">Eligible</span> }
+                  else { <span class="badge bg-danger">Insufficient attendance</span> }
+                </td>
+              </tr>
+          }
+          </tbody>
+        </table>
+      </div></div>
+  }
+
+  @foreach (var w in Model)
+  {
+      var s = subs.FirstOrDefault(x => x.WeekNo == w.WeekNo);
+      var photos = s?.Media.Where(m => m.MediaType == "Photo").ToList() ?? new();
+      var videos = s?.Media.Where(m => m.MediaType == "Video").ToList() ?? new();
+      <div class="card card-bordered mb-3"><div class="card-inner">
+        <div class="d-flex justify-content-between">
+          <h6>Week @w.WeekNo <span class="text-soft">(@w.Start.ToString("dd/MM/yyyy") - @w.End.ToString("dd/MM/yyyy"))</span></h6>
+          @if (s == null) { <span class="badge bg-@(w.IsOpen ? "danger" : "light text-dark")">@(w.IsOpen ? "Not submitted" : "Not started")</span> }
+          else if (s.AttendanceFilePath != null && photos.Any()) { <span class="badge bg-success">Complete</span> }
+          else { <span class="badge bg-warning">Incomplete</span> }
+        </div>
+        @if (s != null)
+        {
+            <div class="mb-2">
+              Attendance:
+              @if (s.AttendanceFilePath != null)
+              { <a asp-action="AttendanceFile" asp-route-submissionId="@s.Id">Download</a>
+                <span class="text-soft">(@s.AttendancePresentMarks present of @s.AttendanceTotalMarks marks)</span> }
+              else { <span class="text-soft">not uploaded</span> }
+              <span class="text-soft ms-3">Updated @((s.UpdatedOn ?? s.SubmittedOn).ToLocalTime().ToString("dd/MM/yyyy HH:mm"))</span>
+            </div>
+            <div class="mb-2">
+              Photos (@photos.Count):
+              <div class="d-flex flex-wrap gap-2 mt-1">
+              @foreach (var p in photos)
+              { <a asp-action="Photo" asp-route-mediaId="@p.Id" target="_blank"><img src="@Url.Action("Photo", new { mediaId = p.Id })" style="height:70px;border-radius:4px" /></a> }
+              </div>
+            </div>
+            <div>
+              Videos (@videos.Count):
+              @foreach (var v in videos)
+              { <a href="@v.Url" target="_blank" rel="noopener noreferrer" class="me-2">Open link</a> }
+            </div>
+        }
+      </div></div>
+  }
+</div></div></div></div>

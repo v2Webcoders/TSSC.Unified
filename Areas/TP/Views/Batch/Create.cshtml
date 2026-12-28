@@ -12,6 +12,8 @@
     var isCSR = string.Equals(
         Model.TemplateType, "CSR",
         StringComparison.OrdinalIgnoreCase);
+    var projectName = Model.Projects?
+    .FirstOrDefault(p => p.Value == Model.ProjectId.ToString())?.Text;
 }
 
 <div class="nk-content">
@@ -34,7 +36,7 @@
                             </div>
                         </div>
 
-                        <div class="nk-block-head-content">
+                        @* <div class="nk-block-head-content">
                             <a asp-area="TP"
                                asp-controller="Batch"
                                asp-action="SelectTemplate"
@@ -42,7 +44,7 @@
                                 <em class="icon ni ni-arrow-left"></em>
                                 <span>Change Template</span>
                             </a>
-                        </div>
+                        </div> *@
                     </div>
                 </div>
 
@@ -51,16 +53,14 @@
                         <div class="card-inner">
 
                             <div class="alert alert-info">
-                                <h6 class="alert-heading">
-                                    @(isCSR ? "CSR Batch" : "Paid Batch")
-                                </h6>
+                                <h5 class="alert-heading mb-1">@(projectName ?? "Project not found")</h5>
                                 <p class="mb-0">
+                                    <strong>@(isCSR ? "CSR Batch" : "Paid Batch")</strong>:
                                     @(isCSR
                                         ? "Use the CSR Excel template. All CSR-required columns must be completed."
                                         : "Use the Paid Excel template. Candidate details and training information should match the prescribed columns.")
                                 </p>
                             </div>
-
                             @if (!ViewData.ModelState.IsValid)
                             {
                                 <div asp-validation-summary="ModelOnly"
@@ -81,7 +81,7 @@
                                 <input type="hidden"
                                        asp-for="TemplateType"
                                        value="@(isCSR ? "CSR" : "Paid")" />
-
+                                <input type="hidden" asp-for="ProjectId" />
                                 <div class="row g-4">
 
                                     <!-- Batch ID -->
@@ -120,23 +120,22 @@
                                     </div>
 
                                     <!-- Project -->
-                                    <div class="col-md-6">
+                                    @* <div class="col-md-6">
                                         <div class="form-group">
-                                            <label asp-for="ProjectId"
-                                                   class="form-label">
+                                            <label asp-for="ProjectId" class="form-label">
                                                 Project Name
                                                 <span class="text-danger">*</span>
                                             </label>
                                             <select asp-for="ProjectId"
                                                     asp-items="Model.Projects"
                                                     class="form-select"
-                                                    id="ProjectId">
+                                                    disabled>
                                                 <option value="">Select Project</option>
                                             </select>
-                                            <span asp-validation-for="ProjectId"
-                                                  class="text-danger"></span>
+                                            <input type="hidden" name="ProjectId" value="@Model.ProjectId" />
+                                            <span asp-validation-for="ProjectId" class="text-danger"></span>
                                         </div>
-                                    </div>
+                                    </div> *@
 
                                     <!-- Job Role -->
                                     <div class="col-md-6">
@@ -480,7 +479,7 @@
 
             // Load training centers when scheme, project, or job role changes.
             const schemeSelect = document.getElementById("SchemeId");
-            const projectSelect = document.getElementById("ProjectId");
+            const projectInput = document.getElementById("ProjectId");
             const jobRoleSelect = document.getElementById("JobRoleId");
             const centerSelect = document.getElementById("TrainingCenterId");
 
@@ -489,7 +488,7 @@
 
             async function loadCenters() {
                 const schemeId = schemeSelect.value;
-                const projectId = projectSelect.value;
+                const projectId = projectInput.value;
                 const jobRoleId = jobRoleSelect.value;
 
                 centerSelect.innerHTML =
@@ -530,7 +529,6 @@
             }
 
             schemeSelect.addEventListener("change", loadCenters);
-            projectSelect.addEventListener("change", loadCenters);
             jobRoleSelect.addEventListener("change", loadCenters);
 
                     const trainerSelect = document.getElementById("TrainerRegistrationId");

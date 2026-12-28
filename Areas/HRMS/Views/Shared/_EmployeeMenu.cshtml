@@ -758,36 +758,142 @@
 
 	</li>
 
+	
 
-
-	@if (User.IsInRole("MonitoringTeam"))
+	@if (User.IsInRole("CSRTeam") || User.IsInRole("COETeam") ||
+			User.IsInRole("PaidProgramsTeam") || User.IsInRole("PaidTrainingOps"))
 	{
 		<li class="nk-menu-heading">
 			<div class="nk-menu-heading-content">
-				<span class="nk-menu-heading-text">
-					<em class="icon ni ni-clipboard-check"></em>
-					Training Monitoring
-				</span>
+				<span class="nk-menu-heading-text">CSR &amp; PAID PROGRAMS</span>
 			</div>
 		</li>
+	}
 
+	@* ===== Common: Project Allocation ===== *@
+	@if (User.IsInRole("CSRTeam") || User.IsInRole("PaidProgramsTeam"))
+	{
+		<li class="nk-menu-item has-sub">
+			<a href="#" class="nk-menu-link nk-menu-toggle">
+				<span class="nk-menu-icon"><em class="icon ni ni-briefcase"></em></span>
+				<span class="nk-menu-text">Project Allocation</span>
+			</a>
+			<ul class="nk-menu-sub">
+				<li class="nk-menu-item">
+					<a href="/HRMS/ProjectAllocation/Create" class="nk-menu-link">
+						<span class="nk-menu-text">Allocate Project to TP</span>
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a href="/HRMS/ProjectAllocation/AllocationList" class="nk-menu-link">
+						<span class="nk-menu-text">Allocation List</span>
+					</a>
+				</li>
+			</ul>
+		</li>
+	}
+
+	@* ===== Paid Programs ===== *@
+	@if (User.IsInRole("PaidTrainingOps"))
+	{
+		<li class="nk-menu-item has-sub">
+			<a href="#" class="nk-menu-link nk-menu-toggle">
+				<span class="nk-menu-icon"><em class="icon ni ni-users"></em></span>
+				<span class="nk-menu-text">Paid Programs</span>
+			</a>
+			<ul class="nk-menu-sub">
+				<li class="nk-menu-item">
+					<a href="/HRMS/PaidBatchPlanning/Index" class="nk-menu-link">
+						<span class="nk-menu-text">Paid Training Batches</span>
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a href="/HRMS/PaidBatchPlanning/Create" class="nk-menu-link">
+						<span class="nk-menu-text">Create Batch</span>
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a href="/HRMS/PaidCandidateApproval/Index" class="nk-menu-link">
+						<span class="nk-menu-text">Candidate Approval</span>
+					</a>
+				</li>
+				<li class="nk-menu-item"><a href="/HRMS/PaidProjectFees/Index" class="nk-menu-link"><span class="nk-menu-text">Project Assessment Fees</span></a></li>
+
+			</ul>
+		</li>
+	}
+
+	@* ===== CSR Programs ===== *@
+	@if (User.IsInRole("CSRTeam") || User.IsInRole("COETeam"))
+	{
+		<li class="nk-menu-item has-sub">
+			<a href="#" class="nk-menu-link nk-menu-toggle">
+				<span class="nk-menu-icon"><em class="icon ni ni-camera"></em></span>
+				<span class="nk-menu-text">CSR Programs</span>
+			</a>
+			<ul class="nk-menu-sub">
+				<li class="nk-menu-item">
+					<a href="/HRMS/CsrTrainingProgress/Index" class="nk-menu-link">
+						<span class="nk-menu-text">CSR Training Progress</span>
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a href="/HRMS/CsrCertificates/Index" class="nk-menu-link"><span class="nk-menu-text">Certificates</span></a>
+				</li>
+
+			</ul>
+		</li>
+	}
+	@if (User.IsInRole("AssessmentTeam"))
+	{
+		<li class="nk-menu-heading">
+			<h6 class="overline-title text-primary-alt">Assessment</h6>
+		</li>
+		<li class="nk-menu-item has-sub">
+			<a href="#" class="nk-menu-link nk-menu-toggle">
+				<span class="nk-menu-icon"><em class="icon ni ni-calendar-check"></em></span>
+				<span class="nk-menu-text">CSR Assessment</span>
+			</a>
+			<ul class="nk-menu-sub">
+				<li class="nk-menu-item">
+					<a href="/HRMS/CsrAssessmentSchedule/Index" class="nk-menu-link">
+						<span class="nk-menu-text">Schedule Assessment</span>
+					</a>
+				</li>
+				<li class="nk-menu-item">
+					<a href="/HRMS/CsrAssessmentMarks/Index" class="nk-menu-link">
+						<span class="nk-menu-text">Upload Marks</span>
+					</a>
+				</li>
+			</ul>
+		</li>
+	}
+
+	
+	@if (User.IsInRole("CertificationTeam"))
+	{
+		<li class="nk-menu-heading"><h6 class="overline-title text-primary-alt">Certification</h6></li>
 		<li class="nk-menu-item">
-			<a asp-area="HRMS"
-			   asp-controller="TrainingMonitoring"
-			   asp-action="BatchList"
-			   class="nk-menu-link">
-
-				<span class="nk-menu-icon">
-					<em class="icon ni ni-list-check"></em>
-				</span>
-
-				<span class="nk-menu-text">
-					Batch Monitoring
-				</span>
+			<a href="/HRMS/CsrCertificates/Index" class="nk-menu-link">
+				<span class="nk-menu-icon"><em class="icon ni ni-award"></em></span>
+				<span class="nk-menu-text">CSR Certificates</span>
 			</a>
 		</li>
 	}
-	
+
+
+	@if (User.IsInRole("FinanceTeam"))
+	{
+		<li class="nk-menu-heading"><h6 class="overline-title text-primary-alt">Finance</h6></li>
+		<li class="nk-menu-item">
+			<a href="/HRMS/PaidPayments/Index" class="nk-menu-link">
+				<span class="nk-menu-icon"><em class="icon ni ni-wallet"></em></span>
+				<span class="nk-menu-text">Paid Batch Payments</span>
+			</a>
+		</li>
+	}
+
+
 	@if (isCEO)
 	{
 		<li class="nk-menu-heading">

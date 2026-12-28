@@ -158,6 +158,16 @@ namespace TSSC.Unified.Models
         public ICollection<BatchCandidate> Candidates { get; set; }
             = new List<BatchCandidate>();
 
+        public DateTime? TrainingCompletedOn { get; set; }
+        [StringLength(450)] public string? TrainingCompletedByUserId { get; set; }
+        [StringLength(500)] public string? TrainingCompletionRemarks { get; set; }
+
+        [Column(TypeName = "date")] public DateTime? AssessmentScheduledDate { get; set; }
+        public TimeSpan? AssessmentStartTime { get; set; }
+        [StringLength(20)] public string? AssessmentMode { get; set; }
+        [StringLength(500)] public string? AssessmentScheduleRemarks { get; set; }
+        [StringLength(450)] public string? AssessmentScheduledByUserId { get; set; }
+        public DateTime? AssessmentScheduledOn { get; set; }
 
 
     }

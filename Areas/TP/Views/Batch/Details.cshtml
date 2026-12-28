@@ -11,6 +11,13 @@
     <div class="container-fluid">
         <div class="nk-content-inner">
             <div class="nk-content-body">
+                @if (TempData["ErrorMessage"] is string err)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <em class="icon ni ni-alert-circle"></em> @err
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                }
                 @if (TempData["SuccessMessage"] is string ok)
                 {
                     <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -34,7 +41,7 @@
                             </div>
 
                             <!-- Status, Remarks and Date/Time in Same Line -->
-                            <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+                            <div class="d-flex flex-wrap align-items-center gap-4 mt-3">
 
                                 @if (string.Equals(Model.Status, "Rejected", StringComparison.OrdinalIgnoreCase))
                                 {
@@ -86,10 +93,28 @@
 
                             </div>
                         </div>
+                        @if (Model.TemplateType == "Paid" && Model.Status == "Approved" && !Model.TrainingCompletedOn.HasValue)
+                        {
+                            <form asp-action="CompletePaidTraining" asp-route-id="@Model.Id" method="post"
+                                  onsubmit="return confirm('Mark training as completed? Attendance can no longer be changed.');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-success">
+                                    <em class="icon ni ni-check-circle"></em><span>Mark Training Completed</span>
+                                </button>
+                            </form>
+                        }
+                        @if (Model.TemplateType == "Paid" && Model.TrainingCompletedOn.HasValue)
+                        {
+                            <a asp-area="TP" asp-controller="TPBatchPayment" asp-action="Index" asp-route-id="@Model.Id" class="btn btn-primary">Assessment Fee Payment</a>
+                        }
 
+                        @if (Model.TrainingCompletedOn.HasValue)
+                        {
+                            <span class="badge bg-success align-self-center">Training Completed</span>
+                        }
                         <!-- Right: Header Actions -->
                         <div class="nk-block-head-content d-flex flex-wrap gap-2">
-                            <a asp-action="Index"
+                            <a asp-action="Index" asp-area="TP"
                                class="btn btn-outline-light">
                                 <em class="icon ni ni-arrow-left"></em>
                                 <span>Back to Batches</span>
@@ -103,8 +128,12 @@
                                 <span>Edit Batch</span>
                             </a>
                             }
-                            @if (Model.TemplateType == "CSR" || Model.TemplateType == "Paid")
+                            @if (Model.TemplateType == "CSR")
                             {
+                                <a asp-area="TP" asp-controller="TPWeeklyTraining" asp-action="Index" asp-route-id="@Model.Id"
+                                   class="btn btn-outline-primary">
+                                    <em class="icon ni ni-calendar-check"></em><span>Weekly Training</span>
+                                </a>
                                 <a asp-action="Reupload" asp-route-id="@Model.Id" class="btn btn-outline-primary">
                                     <em class="icon ni ni-upload"></em><span>Replace Candidates</span>
                                 </a>
@@ -172,6 +201,19 @@
                                             </span>
                                         }
 
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label text-soft">Training</label>
+                                    <div>
+                                        @if (Model.TrainingCompletedOn.HasValue)
+                                        {
+                                            <span class="badge bg-success">Completed on @Model.TrainingCompletedOn.Value.ToLocalTime().ToString("dd MMM yyyy")</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Not completed</span>
+                                        }
                                     </div>
                                 </div>
 
@@ -253,7 +295,65 @@
                         </div>
                     </div>
                 </div>
+                @* ---- Paid: assessment fee payment ---- *@
+                @if (Model.TemplateType == "Paid" && Model.TrainingCompletedOn.HasValue && User.IsInRole("TrainingPartner"))
+                {
+                    <div class="nk-block">
+                        <div class="card card-bordered">
+                            <div class="card-inner d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h5 class="title mb-1">Assessment Fee Payment</h5>
+                                    @if (Model.PaymentState == "Verified")
+                                    {
+                                        <span class="badge bg-success">Payment verified</span>
+                                    }
+                                    else if (Model.PaymentState == "Paid")
+                                    {
+                                        <span class="badge bg-info">Paid - Finance verification pending</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning">Payment due</span>
+                                    }
+                                </div>
+                                <a asp-area="TP" asp-controller="TPBatchPayment" asp-action="Index" asp-route-id="@Model.Id" class="btn btn-@(Model.PaymentState == null ? "primary" : "outline-primary")">
+                                    @(Model.PaymentState == null ? "Pay Now" : "View payment")
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
 
+                @* ---- Assessment schedule (CSR and Paid) ---- *@
+                @if (Model.AssessmentScheduledDate.HasValue)
+                {
+                    <div class="nk-block">
+                        <div class="card card-bordered">
+                            <div class="card-inner">
+                                <h5 class="title">Assessment</h5>
+                                <div class="row g-3">
+                                    <div class="col-md-3"><div class="text-soft">Agency</div>@(Model.AssessmentAgencyName ?? "N/A")</div>
+                                    <div class="col-md-3"><div class="text-soft">Date</div>@Model.AssessmentScheduledDate.Value.ToString("dd MMM yyyy")</div>
+                                    <div class="col-md-3"><div class="text-soft">Time</div>@(Model.AssessmentStartTime.HasValue ? DateTime.Today.Add(Model.AssessmentStartTime.Value).ToString("hh:mm tt") : "To be confirmed")</div>
+                                    <div class="col-md-3"><div class="text-soft">Mode</div>@Model.AssessmentMode</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                @* ---- CSR: certificates ---- *@
+                @if (Model.TemplateType == "CSR" && Model.CertificatesIssued > 0 && User.IsInRole("TrainingPartner"))
+                {
+                    <div class="nk-block">
+                        <div class="card card-bordered">
+                            <div class="card-inner d-flex justify-content-between align-items-center">
+                                <div><h5 class="title mb-1">Certificates</h5><span class="badge bg-success">@Model.CertificatesIssued issued</span></div>
+                                <a asp-area="TP" asp-controller="TPCertificates" asp-action="Batch" asp-route-id="@Model.Id" class="btn btn-outline-primary">View and download</a>
+                            </div>
+                        </div>
+                    </div>
+                }
 
                 <!-- Enrolled Candidates -->
                 @{
@@ -318,6 +418,7 @@
                                                 }
                                                 <th>Remarks</th>
                                                 <th>Status</th>
+                                                <th>Document</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -362,6 +463,17 @@
                                                     }
                                                     <td>@c.Remarks</td>
                                                     <td><span class="badge @(string.Equals(c.Status, "Enrolled", StringComparison.OrdinalIgnoreCase) ? "bg-success" : "bg-secondary")">@c.Status</span></td>
+                                                    <td class="text-nowrap">
+                                                        @if (c.HasDocument && c.RegistrationId.HasValue)
+                                                        {
+                                                            <a asp-area="TP" asp-controller="TPPaidRegistration" asp-action="ViewDocument"
+                                                                 asp-route-registrationId="@c.RegistrationId" target="_blank" title="@c.DocumentName">View</a>
+                                                        }
+                                                        else if (isPaid)
+                                                        {
+                                                            <span class="text-soft">-</span>
+                                                        }
+                                                    </td>
                                                 </tr>
                                             }
                                         </tbody>
@@ -403,8 +515,22 @@
                 @{
                     var dlArea = "TP"; var dlController = "Batch";
                 }   @* HRMS page: "HRMS" / "TrainingMonitoring" *@
-
-                @if (!string.Equals(Model.TemplateType, "Government", StringComparison.OrdinalIgnoreCase))
+                @if (string.Equals(Model.TemplateType, "CSR", StringComparison.OrdinalIgnoreCase))
+                {
+                    <div class="nk-block">
+                        <div class="card card-bordered">
+                            <div class="card-inner d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h5 class="title mb-1">Weekly Training</h5>
+                                    <p class="text-soft mb-0">Attendance, photos and videos are submitted week by week.</p>
+                                </div>
+                                <a asp-area="TP" asp-controller="TPWeeklyTraining" asp-action="Index" asp-route-id="@Model.Id"
+                                   class="btn btn-primary">Open weekly submissions</a>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else if (string.Equals(Model.TemplateType, "Paid", StringComparison.OrdinalIgnoreCase))
                 {
                     <div class="nk-block">
                         <div class="card card-bordered">
@@ -431,10 +557,12 @@
                                                         <td>@a.UploadedOn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
                                                         <td>@a.UploadedBy</td>
                                                         <td>@a.MarkedRows</td>
-                                                        <td>@if (a.IsCurrent)
+                                                        <td>
+                                                            @if (a.IsCurrent)
                                                             {
                                                                 <span class="badge bg-success">Current</span>
-                                                            }</td>
+                                                            }
+                                                        </td>
                                                     </tr>
                                                 }
                                             </tbody>
@@ -445,6 +573,7 @@
                         </div>
                     </div>
                 }
+                
             </div>
         </div>
     </div>

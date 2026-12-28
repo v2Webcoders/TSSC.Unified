@@ -364,8 +364,20 @@ public class CandidateImportService : ICandidateImportService
         return result;
     }
 
-    public Task<(bool Allowed, string? Reason)> CanReplaceCandidatesAsync(int batchRecordId, CancellationToken ct = default)
-        => Task.FromResult((true, (string?)null));   // extend when certificate/assessment tables exist
+    public async Task<(bool Allowed, string? Reason)> CanReplaceCandidatesAsync(
+    int batchRecordId, CancellationToken ct = default)
+    {
+        if (await _context.BatchAttendanceUploads
+                .AnyAsync(x => x.BatchRecordId == batchRecordId, ct))
+            return (false, "Attendance has already been uploaded for this batch, so candidates cannot be replaced.");
+
+        if (await _context.BatchWeeklySubmissions
+                .AnyAsync(s => s.BatchRecordId == batchRecordId && s.AttendanceFilePath != null, ct))
+            return (false, "Weekly attendance has already been submitted for this batch, so candidates cannot be replaced.");
+
+        // extend when certificate/assessment tables exist
+        return (true, null);
+    }
 
     // ---------------------------------------------------------------- helpers
     private static string Norm(string s) =>

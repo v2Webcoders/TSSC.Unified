@@ -187,7 +187,9 @@ public class AttendanceImportService : IAttendanceImportService
         ws.Range(2, 4, last, 4).Style.NumberFormat.Format = "dd/MM/yyyy";
         ws.Range(2, 6, last, 7).Style.NumberFormat.Format = "hh:mm";
         var dv = ws.Range(2, 5, last, 5).CreateDataValidation();
-        dv.List(string.Join(",", AttendanceTemplate.Statuses), true); dv.IgnoreBlanks = true;
+        dv.List("\"" + string.Join(",", AttendanceTemplate.Statuses) + "\"", true);
+        dv.IgnoreBlanks = true;
+        dv.InCellDropdown = true;
         ws.Columns().Width = 20; ws.Column(3).Width = 32; ws.Column(8).Width = 40;
         ws.SheetView.FreezeRows(1);
 

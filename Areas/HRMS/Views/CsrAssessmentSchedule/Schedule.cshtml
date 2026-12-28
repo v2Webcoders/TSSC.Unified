@@ -1,0 +1,103 @@
+@using TSSC.Unified.ViewModel
+@model AssessmentScheduleVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Schedule Assessment";
+    var eligible = Model.Candidates.Count(c => c.Eligible);
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content">
+      <h3 class="nk-block-title page-title">@(Model.IsRescheduling ? "Reschedule" : "Schedule") Assessment - @Model.BatchCode</h3>
+      <p class="text-soft">@Model.ProjectName | @Model.TpName | @Model.CenterName | @Model.JobRoleName</p>
+    </div>
+    <div class="nk-block-head-content"><a asp-action="Index" class="btn btn-outline-light">Back</a></div>
+  </div></div>
+
+  @if (!Model.TrainingCompletedOn.HasValue)
+  { <div class="alert alert-warning">Training for this batch is not marked as completed yet. You can still schedule the assessment.</div> }
+
+  <form asp-action="Schedule" asp-route-id="@Model.BatchRecordId" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="card card-bordered mb-3"><div class="card-inner"><div class="row g-3">
+      <div class="col-md-4">
+        <label asp-for="AgencyId" class="form-label">Assessment agency *</label>
+        <select asp-for="AgencyId" class="form-select">
+          <option value="">-- Select agency --</option>
+                                        @foreach (var a in Model.Agencies.Where(x => x.IsActive || x.Id == Model.AgencyId))
+                                        { <option value="@a.Id" selected="@(Model.AgencyId == a.Id)">@a.Name</option> }
+        </select>
+        <span asp-validation-for="AgencyId" class="text-danger"></span>
+      </div>
+      <div class="col-md-3">
+        <label asp-for="AssessmentDate" class="form-label">Assessment date *</label>
+        <input asp-for="AssessmentDate" type="date" class="form-control"
+               value="@(Model.AssessmentDate?.ToString("yyyy-MM-dd"))" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="AssessmentDate" class="text-danger"></span>
+      </div>
+      <div class="col-md-2">
+        <label asp-for="StartTime" class="form-label">Start time</label>
+        <input asp-for="StartTime" type="time" class="form-control" />
+        <span asp-validation-for="StartTime" class="text-danger"></span>
+      </div>
+      <div class="col-md-3">
+        <label asp-for="Mode" class="form-label">Mode *</label>
+        <select asp-for="Mode" class="form-select">
+          <option value="Offline">Offline</option>
+          <option value="Online">Online</option>
+        </select>
+        <span asp-validation-for="Mode" class="text-danger"></span>
+      </div>
+      <div class="col-12">
+        <label asp-for="Remarks" class="form-label">Remarks</label>
+        <textarea asp-for="Remarks" rows="2" maxlength="500" class="form-control"></textarea>
+      </div>
+      <div class="col-12">
+        <button type="submit" class="btn btn-primary">@(Model.IsRescheduling ? "Reschedule assessment" : "Schedule assessment")</button>
+        <span class="text-soft ms-2">An email is sent to the agency and to you.</span>
+      </div>
+    </div></div></div>
+  </form>
+
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <h6>Candidates (@eligible eligible of @Model.Candidates.Count)</h6>
+    <p class="text-soft">Enrolled (approved) candidates are eligible. Candidates who dropped out or are not approved are not.</p>
+    <table class="datatable-init-export nowrap table table-bordered" data-export-title="@Model.BatchCode Candidates" data-auto-responsive="false">
+      <thead><tr><th>Candidate ID</th><th>Name</th><th>Mobile</th><th>Status</th><th>Eligible</th></tr></thead>
+      <tbody>
+      @foreach (var c in Model.Candidates)
+      {
+          <tr>
+            <td>@c.SourceCandidateId</td><td>@c.CandidateName</td><td>@c.Mobile</td><td>@c.Status</td>
+            <td>@if (c.Eligible) { <span class="badge bg-success">Yes</span> } else { <span class="badge bg-danger">No</span> }</td>
+          </tr>
+      }
+      </tbody>
+    </table>
+  </div></div>
+
+  @if (Model.History.Any())
+  {
+      <div class="card card-bordered"><div class="card-inner">
+        <h6>Schedule history</h6>
+        <table class="table table-sm table-bordered mb-0">
+          <thead><tr><th>Scheduled on</th><th>Agency</th><th>Date</th><th>Time</th><th>Mode</th><th>Remarks</th></tr></thead>
+          <tbody>
+          @foreach (var h in Model.History)
+          {
+              <tr>
+                <td>@h.ScheduledOn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@h.AgencyName</td>
+                <td>@h.AssessmentDate.ToString("dd/MM/yyyy")</td>
+                <td>@(h.StartTime.HasValue ? h.StartTime.Value.ToString(@"hh\:mm") : "-")</td>
+                <td>@h.Mode</td><td>@h.Remarks</td>
+              </tr>
+          }
+          </tbody>
+        </table>
+      </div></div>
+  }
+</div></div></div></div>

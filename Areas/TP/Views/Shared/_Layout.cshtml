@@ -33,6 +33,36 @@
 	bool affiliated = tpRegistration?.CertificateIssuance_Status == "Approved";
 	bool hasPaid = tpRegistration?.InvoiceId != null;
 }
+<style>
+	.nk-menu-item + .nk-menu-heading {
+		padding-top: 1.0rem !important;
+	}
+
+	.nk-menu-heading-text {
+		color: #8FA8C2 !important;
+		font-size: 12px;
+		font-weight: 625 !important;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+	}
+
+	.nk-menu-heading-content {
+		padding-bottom: 5px;
+		border-bottom: 1px solid #1688B5;
+	}
+
+	.attendance-attention-dot {
+		position: absolute;
+		right: 34px;
+		top: 50%;
+		transform: translateY(-50%);
+		width: 8px;
+		height: 8px;
+		background: #e85347;
+		border-radius: 50%;
+	}
+</style>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -93,27 +123,24 @@
 											</span>
 										</a>
 									</li>
-									
 
+									@* ===== AFFILIATION ===== *@
+									
+									<li class="nk-menu-heading">
+										<div class="nk-menu-heading-content">
+											<span class="nk-menu-heading-text">AFFILIATION</span>
+										</div>
+									</li>
 									<li class="nk-menu-item">
-										<a asp-area="TP"
-										   asp-controller="Registration"
-										   asp-action="Details"
-										   asp-route-id="@tpRegistration?.Id"
-										   class="nk-menu-link">
-											<span class="nk-menu-icon">
-												<em class="icon ni ni-building"></em>
-											</span>
-											<span class="nk-menu-text">
-												@(affiliated ? "Application Details" : "My Application")
-											</span>
+										<a asp-area="TP" asp-controller="Registration" asp-action="Details"
+										   asp-route-id="@tpRegistration?.Id" class="nk-menu-link">
+											<span class="nk-menu-icon"><em class="icon ni ni-building"></em></span>
+											<span class="nk-menu-text">@(affiliated ? "Application Details" : "My Application")</span>
 										</a>
 									</li>
 
-
 									@if (affiliated)
 									{
-										<!-- Certificate -->
 										<li class="nk-menu-item">
 											<a asp-area="TP" asp-controller="Registration" asp-action="DownloadCertificate"
 											   asp-route-id="@tpRegistration?.Id" class="nk-menu-link">
@@ -125,7 +152,6 @@
 
 									@if (hasPaid)
 									{
-										<!-- Invoice -->
 										<li class="nk-menu-item">
 											<a asp-area="TP" asp-controller="Registration" asp-action="DownloadInvoice"
 											   asp-route-id="@tpRegistration?.Id" class="nk-menu-link">
@@ -135,25 +161,51 @@
 										</li>
 									}
 
-									<li class="nk-menu-item has-sub">
-										<a href="#" class="nk-menu-link nk-menu-toggle">
-											<span class="nk-menu-icon"><em class="icon ni ni-layers"></em></span>
-											<span class="nk-menu-text">Batches</span>
-										</a>
+									@* ===== PROJECTS ===== *@
+									@if (User.IsInRole("TrainingPartner"))
+									{
+										<li class="nk-menu-heading">
+											<div class="nk-menu-heading-content">
+												<span class="nk-menu-heading-text">PROJECTS</span>
+											</div>
+										</li>
 
-										<ul class="nk-menu-sub">
-											<li class="nk-menu-item">
-												<a asp-area="TP" asp-controller="Batch" asp-action="Index" class="nk-menu-link">
-													<span class="nk-menu-text">All Batches</span>
-												</a>
-											</li>
-											<li class="nk-menu-item">
-												<a asp-area="TP" asp-controller="Batch" asp-action="SelectTemplate" class="nk-menu-link">
-													<span class="nk-menu-text">Create Batch</span>
-												</a>
-											</li>
-										</ul>
-									</li>
+										<li class="nk-menu-item">
+											<a asp-area="TP" asp-controller="TPProject" asp-action="Index" class="nk-menu-link">
+												<span class="nk-menu-icon"><em class="icon ni ni-briefcase"></em></span>
+												<span class="nk-menu-text">My Projects</span>
+											</a>
+										</li>
+
+										<li class="nk-menu-item">
+											<a asp-area="TP" asp-controller="TPPaidRegistration" asp-action="Index" class="nk-menu-link">
+												<span class="nk-menu-icon"><em class="icon ni ni-user-add"></em></span>
+												<span class="nk-menu-text">Register Paid Candidates</span>
+											</a>
+										</li>
+
+										<li class="nk-menu-item has-sub">
+											<a href="#" class="nk-menu-link nk-menu-toggle">
+												<span class="nk-menu-icon"><em class="icon ni ni-layers"></em></span>
+												<span class="nk-menu-text">Batches</span>
+											</a>
+											<ul class="nk-menu-sub">
+												<li class="nk-menu-item">
+													<a asp-area="TP" asp-controller="Batch" asp-action="Index" class="nk-menu-link">
+														<span class="nk-menu-text">All Batches</span>
+													</a>
+												</li>
+											</ul>
+										</li>
+										<li class="nk-menu-item">
+											<a href="/TP/TPCertificates/Index" class="nk-menu-link">
+												<span class="nk-menu-icon"><em class="icon ni ni-award"></em></span>
+												<span class="nk-menu-text">Certificates</span>
+											</a>
+										</li>
+
+									}
+									
 
 								</ul>
 

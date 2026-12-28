@@ -334,6 +334,7 @@ namespace TSSC.Unified.ViewModel
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
 
+
         public string? Status { get; set; }
         //public string? TemplateType { get; set; }
 
@@ -356,6 +357,19 @@ namespace TSSC.Unified.ViewModel
         public int? MonitoringId { get; set; }
         public DateTime? MonitoringDateTime { get; set; }
         public string? MonitoringStatus { get; set; }
+        public DateTime? TrainingCompletedOn { get; set; }
+       
+        // assessment schedule (Step 8)
+        public string? AssessmentAgencyName { get; set; }
+        public DateTime? AssessmentScheduledDate { get; set; }
+        public TimeSpan? AssessmentStartTime { get; set; }
+        public string? AssessmentMode { get; set; }
+
+        // Paid payment (Step 11): null = none yet, "Paid" = awaiting Finance, "Verified"
+        public string? PaymentState { get; set; }
+
+        // CSR certificates (Step 10)
+        public int CertificatesIssued { get; set; }
     }
 
     public class BatchCandidateDetailsVM
@@ -401,6 +415,10 @@ namespace TSSC.Unified.ViewModel
         // CSR
         public string? ConsentOrRecordReference { get; set; }
         public string? Remarks { get; set; }
+
+        public int? RegistrationId { get; set; }
+        public bool HasDocument { get; set; }
+        public string? DocumentName { get; set; }
     }
 
 

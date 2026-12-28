@@ -1,0 +1,63 @@
+@using TSSC.Unified.ViewModel
+@model WeeklyWeekVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = $"Week {Model.WeekNo}";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content">
+      <h3 class="nk-block-title page-title">@Model.BatchCode - Week @Model.WeekNo</h3>
+      <p class="text-soft">@Model.Start.ToString("dd/MM/yyyy") to @Model.End.ToString("dd/MM/yyyy")</p>
+    </div>
+    <div class="nk-block-head-content"><a asp-action="Index" asp-route-id="@Model.BatchRecordId" class="btn btn-outline-light">Back to weeks</a></div>
+  </div></div>
+
+  @if (Model.Errors.Any())
+  {
+      <div class="alert alert-danger">
+        <strong>Nothing was saved. Please fix:</strong>
+        <ul class="mb-0 mt-1">
+        @foreach (var e in Model.Errors)
+        { <li>@(string.IsNullOrEmpty(e.Column) ? "" : e.Column + ": ")@e.Message</li> }
+        </ul>
+      </div>
+  }
+
+  <form asp-action="Week" asp-route-id="@Model.BatchRecordId" asp-route-week="@Model.WeekNo"
+        method="post" enctype="multipart/form-data">
+    @Html.AntiForgeryToken()
+
+    <div class="card card-bordered mb-3"><div class="card-inner">
+      <h6>1. Attendance (Excel)</h6>
+      <p class="text-soft mb-2">Download the template for this week, mark Present / Absent / Leave, and upload it.</p>
+      <a asp-action="DownloadTemplate" asp-route-id="@Model.BatchRecordId" asp-route-week="@Model.WeekNo" class="btn btn-sm btn-outline-primary mb-2">Download template for week @Model.WeekNo</a>
+      @if (Model.AttendanceFileName != null)
+      { <div class="mb-2">Current file: <strong>@Model.AttendanceFileName</strong> (@Model.AttendancePresent present of @Model.AttendanceTotal marks). Uploading again replaces it.</div> }
+      <input type="file" name="attendance" accept=".xlsx" class="form-control" />
+    </div></div>
+
+    <div class="card card-bordered mb-3"><div class="card-inner">
+      <h6>2. Photos</h6>
+      <p class="text-soft mb-2">JPG or PNG, up to @TSSC.Unified.Services.WeeklyTrainingHelper.MaxPhotos photos, 5 MB each. Choosing new photos replaces all existing photos for this week.</p>
+      @if (Model.Photos.Any())
+      {
+          <div class="d-flex flex-wrap gap-2 mb-2">
+          @foreach (var p in Model.Photos)
+          { <a asp-action="Photo" asp-route-mediaId="@p.Id" target="_blank"><img src="@Url.Action("Photo", new { mediaId = p.Id })" alt="@p.OriginalName" style="height:80px;border-radius:4px" /></a> }
+          </div>
+      }
+      <input type="file" name="photos" accept=".jpg,.jpeg,.png" multiple class="form-control" />
+    </div></div>
+
+    <div class="card card-bordered mb-3"><div class="card-inner">
+      <h6>3. Video links (optional)</h6>
+      <p class="text-soft mb-2">One link per line (Google Drive, YouTube, etc.), up to @TSSC.Unified.Services.WeeklyTrainingHelper.MaxVideoLinks. Saving links replaces the existing ones. Make sure the link is viewable by TSSC.</p>
+      <textarea name="videoLinks" rows="3" class="form-control" maxlength="1600">@Model.VideoLinksText</textarea>
+    </div></div>
+
+    <button type="submit" class="btn btn-primary">Save week @Model.WeekNo</button>
+  </form>
+</div></div></div></div>

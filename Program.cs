@@ -12,6 +12,7 @@ using TSSC.Unified.Services;
 using Microsoft.AspNetCore.Http.Features;
 using TSSC.Unified.Services.Leave;
 using TSSC.Unified.Data;
+using TSSC.Unified.Helpers;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -97,6 +98,11 @@ builder.Services.AddScoped<IExcelTemplateService, ExcelTemplateService>();
 builder.Services.AddScoped<ICandidateImportService, CandidateImportService>();
 builder.Services.AddScoped<IGovernmentBatchImportService, GovernmentBatchImportService>();
 builder.Services.AddScoped<IAttendanceImportService, AttendanceImportService>();
+builder.Services.AddScoped<ProjectHelper>();
+builder.Services.AddScoped<IPaidRegistrationService, PaidRegistrationService>();
+builder.Services.AddScoped<TSSC.Unified.Services.CertificateService>();
+builder.Services.AddHttpClient<TSSC.Unified.Services.PayUService>();
+builder.Services.AddScoped<TSSC.Unified.Services.BatchPaymentService>();
 builder.Services.AddMemoryCache();
 
 var app = builder.Build();

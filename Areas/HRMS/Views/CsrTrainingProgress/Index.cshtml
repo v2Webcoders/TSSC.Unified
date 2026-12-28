@@ -1,0 +1,33 @@
+@using TSSC.Unified.ViewModel
+@model List<WeeklyBatchListItemVM>
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "CSR Training Progress";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  <div class="nk-block-head nk-block-head-sm">
+    <h3 class="nk-block-title page-title">CSR Training Progress</h3>
+    <p class="text-soft">Weekly attendance, photos and videos submitted by training partners.</p>
+  </div>
+  <div class="card card-bordered"><div class="card-inner">
+    <table class="datatable-init-export nowrap table" data-export-title="CSR Training Progress">
+      <thead><tr><th>Batch</th><th>Project</th><th>Training partner</th><th>Start</th><th>End</th><th>Training</th><th>Weeks complete</th><th>Attendance %</th><th></th></tr></thead>
+      <tbody>
+      @foreach (var b in Model)
+      {
+          <tr>
+            <td>@b.BatchCode</td><td>@b.ProjectName</td><td>@b.TpName</td>
+            <td data-order="@b.StartDate.ToString("yyyyMMdd")">@b.StartDate.ToString("dd/MM/yyyy")</td>
+            <td data-order="@b.EndDate.ToString("yyyyMMdd")">@b.EndDate.ToString("dd/MM/yyyy")</td>
+            <td>@if (b.CompletedOn.HasValue && b.CompleteWeeks < b.TotalWeeks) { <span class="badge bg-warning text-dark">Completed - @(b.TotalWeeks - b.CompleteWeeks) week(s) missing</span> }
+              else if (b.CompletedOn.HasValue) { <span class="badge bg-success">Completed</span> } else { <span class="badge bg-light text-dark">Ongoing</span> }</td>
+            <td>@b.CompleteWeeks / @b.TotalWeeks</td>
+            <td>@(b.AttendancePct.HasValue ? b.AttendancePct + "%" : "-")</td>
+            <td><a asp-action="Details" asp-route-id="@b.BatchRecordId" class="btn btn-sm btn-outline-primary">View</a></td>
+          </tr>
+      }
+      </tbody>
+    </table>
+  </div></div>
+</div></div></div></div>

@@ -1,0 +1,99 @@
+﻿@using TSSC.Unified.ViewModel
+@model IEnumerable<PaidBatchRowVM>
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout"; ViewData["Title"] = "Paid Batches"; string D(DateTime d) => d.ToString("dd-MM-yyyy");
+}
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">Paid Training Batches</h3>
+                            <div class="nk-block-des text-soft"><p>Training calendar: batches created for Paid projects.</p></div>
+                        </div>
+                        <div class="nk-block-head-content"><a asp-action="Create" class="btn btn-primary"><em class="icon ni ni-plus"></em><span>Create Batch</span></a></div>
+                    </div>
+                </div>
+                @if (TempData["SuccessMessage"] is string ok)
+                {
+                    <div class="alert alert-success alert-dismissible fade show">@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                }
+                <div class="nk-block">
+                    <div class="card card-bordered">
+                        <div class="card-inner">
+                            @if (!Model.Any())
+                            {
+                                <div class="text-center py-5 text-soft">No Paid batches yet.</div>
+                            }
+                            else
+                            {
+                                <div class="table-responsive">
+                                    <table class="datatable-init-export table table-tranx table_custom table-bordered">
+                                        <thead class="table-light"><tr><th>Batch ID</th><th>Project</th><th>Training Partner</th><th>Centre</th><th>Job Role</th><th>Trainer</th><th>Duration</th><th>Size</th><th>Candidates</th><th>Status</th><th>Training</th><th>Payment</th><th>Action</th></tr></thead>
+                                        <tbody>
+                                            @foreach (var b in Model)
+                                            {
+                                                <tr>
+                                                    <td><span class="fw-bold text-primary">@b.BatchId</span></td>
+                                                    <td>@b.ProjectName</td>
+                                                    <td>@b.TpName</td>
+                                                    <td>@b.CenterName</td>
+                                                    <td>@b.JobRoleName</td>
+                                                    <td>@b.TrainerName</td>
+                                                    <td data-order="@b.StartDate.ToString("yyyyMMdd")">@D(b.StartDate)<br /><span class="small text-soft">to @D(b.EndDate)</span></td>
+                                                    <td>@(b.BatchSize?.ToString() ?? "-")</td>
+                                                    <td>@b.CandidateCount</td>
+                                                    <td><span class="badge bg-success">@b.Status</span></td>
+                                                    <td>
+                                                        @if (b.TrainingCompletedOn.HasValue)
+                                                        {
+                                                            <span class="badge bg-success">Completed</span>
+                                                            <div class="small text-soft">@b.TrainingCompletedOn.Value.ToLocalTime().ToString("dd/MM/yyyy")</div>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-secondary">Ongoing</span>
+                                                        }
+                                                    </td>
+                                                    @{
+                                                        var states = ViewBag.PaymentStates as Dictionary<int, string> ?? new();
+                                                        states.TryGetValue(b.Id, out var pay);        // item = the batch row; use its record Id property
+                                                    }
+                                                    <td>
+                                                        @if (pay == "Verified")
+                                                        {
+                                                            <span class="badge bg-success">Payment verified</span>
+                                                        }
+                                                        else if (pay == "Paid")
+                                                        {
+                                                            <span class="badge bg-info">Paid - Finance verification pending</span>
+                                                        }
+                                                        else if (b.TrainingCompletedOn.HasValue)
+                                                        {
+                                                            <span class="badge bg-warning">Payment due</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="text-soft">-</span>
+                                                        }
+                                                    </td>
+                                                    <td>
+                                                        <a asp-area="HRMS" asp-controller="PaidBatchPlanning" asp-action="Details" asp-route-id="@b.Id"
+                                                           class="btn btn-sm btn-outline-primary">View Details</a>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

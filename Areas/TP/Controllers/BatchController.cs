@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Identity;
 using QUIZAPP.Models;
 using QUIZAPP.Services;
 using TSSC.Unified.Services;
+using TSSC.Unified.Helpers;
 
 namespace TSSC.Unified.Areas.TP.Controllers
 {
@@ -29,6 +30,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
         private readonly ICandidateImportService _importService;
         private const decimal AttendanceThreshold = 75m;
         private readonly IAttendanceImportService _attendance;
+        private readonly ProjectHelper _projectHelper;
         private string AttendanceRoot => Path.Combine(_environment.ContentRootPath, "App_Data", "batch-attendance");
 
         public BatchController(
@@ -38,7 +40,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
             RoleManager<IdentityRole> roleManager,
             IConfiguration configuration,
             IWebHostEnvironment environment,
-            IExcelTemplateService templateService, ICandidateImportService importService, IAttendanceImportService attendance)
+            IExcelTemplateService templateService, ICandidateImportService importService, IAttendanceImportService attendance, ProjectHelper projectHelper)
         {
             _context = context;
             _emailService = emailService;
@@ -49,6 +51,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
             _templateService = templateService;
             _importService = importService;
             _attendance = attendance;
+            _projectHelper = projectHelper;
         }
 
         // This assumes a numeric TPId claim is present after TP login.
@@ -86,15 +89,15 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 .ToListAsync();
 
             // Project dropdown
-            vm.Projects = await _context.Project
+            vm.Projects = await _context.AdminProjects
                 .AsNoTracking()
-                .Where(x => x.IsActive)
+                .Where(x => x.IsActive && x.ProjectApprovalStatus == "Approved")
                 .OrderBy(x => x.ProjectName)
                 .Select(x => new SelectListItem
                 {
-                    Value = x.Id.ToString(),
+                    Value = x.ProjectId.ToString(),
                     Text = x.ProjectName,
-                    Selected = x.Id == vm.ProjectId
+                    Selected = x.ProjectId == vm.ProjectId
                 })
                 .ToListAsync();
 
@@ -155,15 +158,57 @@ namespace TSSC.Unified.Areas.TP.Controllers
             }
         }
 
+        private async Task<string?> GetTemplateTypeAsync(int projectId)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            var typeId = await _context.ProjectAllocation
+                .Where(a => a.IsActive && a.ProjectId == projectId
+                         && a.Tp.ApplicationUserId == userId)
+                .Select(a => (int?)a.Project.ProjectTypeId)
+                .FirstOrDefaultAsync();
+
+            return typeId switch
+            {
+                1 => "CSR",
+                2 => "Paid",
+                3 or 4 or 5 => "Government",
+                _ => null
+            };
+        }
+        //[HttpGet]
+        //public async Task<IActionResult> Create(string templateType = "Paid")
+        //{
+        //    if (templateType != "Paid" && templateType != "CSR")
+        //        return RedirectToAction(nameof(SelectTemplate));
+
+        //    var model = new BatchVM
+        //    {
+        //        TemplateType = templateType,
+        //        StartDate = DateTime.Today,
+        //        EndDate = DateTime.Today
+        //    };
+
+        //    await LoadDropdownsAsync(model);
+        //    return View(model);
+        //}
 
         [HttpGet]
-        public async Task<IActionResult> Create(string templateType = "Paid")
+        public async Task<IActionResult> Create(int projectId)
         {
-            if (templateType != "Paid" && templateType != "CSR")
-                return RedirectToAction(nameof(SelectTemplate));
+            var templateType = await GetTemplateTypeAsync(projectId);
+            if (templateType is null) return NotFound();
+
+            if (templateType == "Government")
+                return RedirectToAction(nameof(CreateGovernment), new { projectId });
+
+            // keeps the URL in the form Create?projectId=5&templateType=CSR
+            if (Request.Query["templateType"] != templateType)
+                return RedirectToAction(nameof(Create), new { projectId, templateType });
 
             var model = new BatchVM
             {
+                ProjectId = projectId,
                 TemplateType = templateType,
                 StartDate = DateTime.Today,
                 EndDate = DateTime.Today
@@ -174,8 +219,6 @@ namespace TSSC.Unified.Areas.TP.Controllers
         }
 
 
-
-
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(BatchVM vm)
@@ -184,14 +227,12 @@ namespace TSSC.Unified.Areas.TP.Controllers
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (!tpId.HasValue || string.IsNullOrEmpty(userId)) return Forbid();
 
-            // 1. Template type (whitelist)
-            var templateType = vm.TemplateType?.Trim();
-            if (string.IsNullOrWhiteSpace(templateType) ||
-                !(templateType.Equals("Paid", StringComparison.OrdinalIgnoreCase) ||
-                  templateType.Equals("CSR", StringComparison.OrdinalIgnoreCase)))
-                ModelState.AddModelError(nameof(vm.TemplateType), "Select either the Paid or CSR template.");
-            else
-                templateType = templateType.Equals("CSR", StringComparison.OrdinalIgnoreCase) ? "CSR" : "Paid";
+            // 1.The allocation decides the project and the template type, never the form
+            var access = await _projectHelper.GetProjectAccessAsync(vm.ProjectId ?? 0);
+            if (access == null) return Forbid();
+            var templateType = access.TemplateType;
+            vm.TemplateType = templateType;
+            vm.ProjectId = access.ProjectId;
 
             // 2. Batch ID (unique globally)
             var batchId = vm.BatchId?.Trim();
@@ -209,16 +250,13 @@ namespace TSSC.Unified.Areas.TP.Controllers
             if (!await _context.Scheme.AnyAsync(x => x.SchemeId == vm.SchemeId && x.IsActive))
                 ModelState.AddModelError(nameof(vm.SchemeId), "Select a valid active scheme.");
 
-            if (!await _context.Project.AnyAsync(x => x.Id == vm.ProjectId))
-                ModelState.AddModelError(nameof(vm.ProjectId), "Select a valid project.");
-
             if (!await _context.JobRoles.AnyAsync(x =>
                     x.Id == vm.JobRoleId && x.IsActive && x.Status == "Approved"))
                 ModelState.AddModelError(nameof(vm.JobRoleId), "Select a valid approved job role.");
 
             if (!await _context.TrainingCenter.AnyAsync(x =>
-                    x.Id == vm.TrainingCenterId && x.Status == "Approved" &&
-                    x.SchemeId == vm.SchemeId && x.ProjectId == vm.ProjectId && x.JobRoleId == vm.JobRoleId))
+        x.Id == vm.TrainingCenterId && x.Status == "Approved" && x.CreatedBy == tpId.ToString() &&
+        x.SchemeId == vm.SchemeId && x.ProjectId == access.ProjectId && x.JobRoleId == vm.JobRoleId))
                 ModelState.AddModelError(nameof(vm.TrainingCenterId),
                     "Select one of your approved training centers for this scheme, project and job role.");
 
@@ -248,7 +286,14 @@ namespace TSSC.Unified.Areas.TP.Controllers
                         0, 0, parse.Errors.Count, "Failed", parse.Errors);
                 }
             }
-
+            if (parse is { Success: true } && access.Target > 0)
+            {
+                var used = await _context.BatchCandidates
+                    .CountAsync(bc => bc.Batch!.ProjectId == access.ProjectId && bc.Batch.TPId == tpId.Value);
+                if (used + parse.Rows.Count > access.Target)
+                    ModelState.AddModelError(nameof(vm.CandidateFile),
+                        $"This upload would bring the project to {used + parse.Rows.Count} candidates, above its target of {access.Target} ({used} already enrolled).");
+            }
             if (!ModelState.IsValid)
             {
                 await LoadDropdownsAsync(vm);
@@ -265,7 +310,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     BatchId = batchId!,
                     TemplateType = templateType!,                       // was missing before
                     SchemeId = vm.SchemeId,
-                    ProjectId = vm.ProjectId,
+                    ProjectId = access.ProjectId,
                     TrainingCenterId = vm.TrainingCenterId,
                     JobRoleId = vm.JobRoleId,
                     TrainerRegistrationId = vm.TrainerRegistrationId,
@@ -309,8 +354,9 @@ namespace TSSC.Unified.Areas.TP.Controllers
             {
                 await tx.RollbackAsync();
                 _context.ChangeTracker.Clear();
-                ModelState.AddModelError(string.Empty,
-                    "The batch could not be created due to a processing error. Please try again.");
+                ModelState.AddModelError(string.Empty, await _context.Batches.AnyAsync(x => x.BatchId == batchId)
+                    ? "This Batch ID already exists."
+                    : "The batch could not be created due to a processing error. Please try again.");
                 await LoadDropdownsAsync(vm);
                 return View(vm);
             }
@@ -393,8 +439,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
                     CandidateCount = x.Candidates.Count(),
 
-                    ProjectName = _context.Project
-                        .Where(p => p.Id == x.ProjectId)
+                    ProjectName = _context.AdminProjects
+                        .Where(p => p.ProjectId == x.ProjectId)
                         .Select(p => p.ProjectName)
                         .FirstOrDefault(),
 
@@ -491,14 +537,21 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 EndDate = batch.EndDate,
                 Status = batch.Status,
                 CreatedOn = batch.CreatedOn,
-
+                TrainingCompletedOn = batch.TrainingCompletedOn,
+                AssessmentScheduledDate = batch.AssessmentScheduledDate,
+                AssessmentStartTime = batch.AssessmentStartTime,
+                AssessmentMode = batch.AssessmentMode,
+                AssessmentAgencyName = await _context.AssessmentAgency
+    .Where(a => a.Id == batch.AssessmentAgencyRefId)
+    .Select(a => a.AgencyName)
+    .FirstOrDefaultAsync(),
                 SchemeName = await _context.Scheme
                     .Where(x => x.SchemeId == batch.SchemeId)
                     .Select(x => x.SchemeName)
                     .FirstOrDefaultAsync(),
 
-                ProjectName = await _context.Project
-                    .Where(x => x.Id == batch.ProjectId)
+                ProjectName = await _context.AdminProjects
+                    .Where(x => x.ProjectId == batch.ProjectId)
                     .Select(x => x.ProjectName)
                     .FirstOrDefaultAsync(),
 
@@ -519,6 +572,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
                 TotalCandidates = await _context.BatchCandidates
                     .CountAsync(x => x.BatchRecordId == batch.Id)
+
             };
 
             model.Candidates = await _context.BatchCandidates
@@ -556,7 +610,15 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     EmployerName = x.EmployerName,
                     PlacementDate = x.PlacementDate,
                     ConsentOrRecordReference = x.ConsentOrRecordReference,
-                    Remarks = x.Remarks
+                    Remarks = x.Remarks,
+                    RegistrationId = _context.ProjectCandidateRegistrations
+    .Where(r => r.BatchRecordId == batch.Id && r.CandidateId == x.CandidateId)
+    .Select(r => (int?)r.Id).FirstOrDefault(),
+                    HasDocument = _context.ProjectCandidateRegistrations
+    .Any(r => r.BatchRecordId == batch.Id && r.CandidateId == x.CandidateId && r.DocumentPath != null),
+                    DocumentName = _context.ProjectCandidateRegistrations
+    .Where(r => r.BatchRecordId == batch.Id && r.CandidateId == x.CandidateId)
+    .Select(r => r.DocumentOriginalName).FirstOrDefault(),
                 })
                 .ToListAsync();
 
@@ -571,6 +633,19 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 model.AttendanceUploads = await _context.BatchAttendanceUploads.AsNoTracking()
                     .Where(u => u.BatchRecordId == batch.Id)
                     .OrderByDescending(u => u.UploadedOn).Take(10).ToListAsync();
+            if (batch.TemplateType == "Paid")
+            {
+                // the unique index allows only one Paid/Verified payment per batch
+                model.PaymentState = await _context.BatchPayments.AsNoTracking()
+                    .Where(p => p.BatchRecordId == batch.Id && (p.Status == "Paid" || p.Status == "Verified"))
+                    .Select(p => p.Status)
+                    .FirstOrDefaultAsync();
+            }
+            else if (batch.TemplateType == "CSR")
+            {
+                model.CertificatesIssued = await _context.BatchCertificates.AsNoTracking()
+                    .CountAsync(c => c.BatchRecordId == batch.Id && c.Status == "Issued");
+            }
             return View(model);
         }
 
@@ -1099,8 +1174,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
             }
 
             // 5. Validate Project
-            var projectExists = await _context.Project.AnyAsync(p =>
-                p.Id == vm.ProjectId && p.IsActive);
+            var projectExists = await _context.AdminProjects.AnyAsync(p =>
+                p.ProjectId == vm.ProjectId && p.IsActive && p.ProjectApprovalStatus == "Approved");
 
             if (!projectExists)
             {
@@ -1585,15 +1660,15 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 })
                 .ToListAsync();
 
-            vm.Projects = await _context.Project
-                .AsNoTracking()
-                .OrderBy(p => p.ProjectName)
-                .Select(p => new SelectListItem
-                {
-                    Value = p.Id.ToString(),
-                    Text = p.ProjectName
-                })
-                .ToListAsync();
+            vm.Projects = await _context.AdminProjects
+    .AsNoTracking()
+    .OrderBy(p => p.ProjectName)
+    .Select(p => new SelectListItem
+    {
+        Value = p.ProjectId.ToString(),
+        Text = p.ProjectName
+    })
+    .ToListAsync();
 
             vm.TrainingCenters = await _context.TrainingCenter
                 .AsNoTracking()
@@ -1969,7 +2044,10 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 CanUpload = reason == null,
                 CanMarkReady = reason == null && hasAttendance,
                 SchemeName = await _context.Scheme.Where(x => x.SchemeId == batch.SchemeId).Select(x => x.SchemeName).FirstOrDefaultAsync(),
-                ProjectName = await _context.Project.Where(x => x.Id == batch.ProjectId).Select(x => x.ProjectName).FirstOrDefaultAsync(),
+                ProjectName = await _context.AdminProjects
+                .Where(x => x.ProjectId == batch.ProjectId)
+                .Select(x => x.ProjectName)
+                .FirstOrDefaultAsync(),
                 CenterName = await _context.TrainingCenter.Where(x => x.Id == batch.TrainingCenterId).Select(x => x.TrainingCenterName).FirstOrDefaultAsync(),
                 JobRoleName = await _context.JobRoles.Where(x => x.Id == batch.JobRoleId).Select(x => x.JobRoleTitle).FirstOrDefaultAsync(),
                 TrainerName = await _context.TrainerRegistration.Where(x => x.Id == batch.TrainerRegistrationId).Select(x => x.CandidateName).FirstOrDefaultAsync(),
@@ -2033,7 +2111,11 @@ namespace TSSC.Unified.Areas.TP.Controllers
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var batch = await OwnedBatchAsync(model.BatchRecordId, false);
             if (batch == null || string.IsNullOrEmpty(userId)) return NotFound();
-
+            if (batch.TrainingCompletedOn.HasValue)
+            {
+                TempData["Error"] = "Training is completed. Attendance can no longer be changed.";
+                return RedirectToAction(nameof(UploadAttendance), new { id = model.BatchRecordId });
+            }
             var enrolled = (await _context.BatchCandidates.AsNoTracking()
                     .Where(bc => bc.BatchRecordId == batch.Id && bc.SourceCandidateId != null)
                     .Select(bc => new { bc.Id, Key = bc.SourceCandidateId!, Name = bc.Candidate!.CandidateName }).ToListAsync())
@@ -2119,8 +2201,12 @@ namespace TSSC.Unified.Areas.TP.Controllers
         [HttpGet]
         public async Task<IActionResult> DownloadAttendanceTemplate(int id)
         {
+
             var batch = await OwnedBatchAsync(id, false);
             if (batch == null) return NotFound();
+            if (batch.TemplateType == "CSR")
+                return RedirectToAction("Index", "TPWeeklyTraining", new { area = "TP", id = batch.Id });
+
             var people = (await _context.BatchCandidates.AsNoTracking()
                     .Where(bc => bc.BatchRecordId == id && bc.SourceCandidateId != null)
                     .Select(bc => new { Key = bc.SourceCandidateId!, Name = bc.Candidate!.CandidateName }).ToListAsync())
@@ -2170,6 +2256,40 @@ namespace TSSC.Unified.Areas.TP.Controllers
             var full = AttendanceFiles.Resolve(_environment, upload.FilePath);
             if (full == null) return NotFound();
             return PhysicalFile(full, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", upload.FileName);
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> CompletePaidTraining(int id)
+        {
+            var batch = await OwnedBatchAsync(id, true);          // tracked entity, owned by this TP
+            if (batch == null) return NotFound();
+
+            if (batch.TemplateType != "Paid" || batch.Status != "Approved")
+                return NotFound();
+
+            string? error = null;
+            if (batch.TrainingCompletedOn.HasValue)
+                error = "Training is already marked as completed.";
+            else if (DateTime.Today < batch.EndDate.Date)
+                error = $"Training can be marked complete on or after {batch.EndDate:dd/MM/yyyy}.";
+            else if (!await _context.BatchCandidates.AnyAsync(x => x.BatchRecordId == id))
+                error = "This batch has no candidates.";
+            else if (!await _context.BatchAttendanceUploads.AnyAsync(x => x.BatchRecordId == id))
+                error = "Upload the attendance file first. It is the batch completion record.";
+
+            if (error != null)
+            {
+                TempData["ErrorMessage"] = error;
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            batch.TrainingCompletedOn = DateTime.UtcNow;
+            batch.TrainingCompletedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            batch.UpdatedOn = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Training marked as completed.";
+            return RedirectToAction(nameof(Details), new { id });
         }
     }
 }

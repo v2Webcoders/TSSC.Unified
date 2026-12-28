@@ -1,0 +1,141 @@
+@using TSSC.Unified.ViewModel
+@model PaidCandidateApprovalVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Paid Candidate Approval";
+    var canAct = Model.Status == "Registered" || Model.Status == "Approved";
+}
+
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+
+  @if (TempData["SuccessMessage"] is string ok)
+  { <div class="alert alert-success alert-dismissible fade show">@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string err)
+  { <div class="alert alert-danger alert-dismissible fade show">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+  <div class="nk-block-head nk-block-head-sm">
+    <h3 class="nk-block-title page-title">Paid Candidate Approval</h3>
+    <p>Approve or reject candidates registered by training partners, and assign them to batches.</p>
+  </div>
+
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <form method="get" class="row g-3 align-items-end">
+      <input type="hidden" name="status" value="@Model.Status" />
+      <div class="col-md-5">
+        <label class="form-label">Project</label>
+        <select name="projectId" class="form-select" onchange="this.form.tpId.value='';this.form.submit()">
+          <option value="">-- Select project --</option>
+          @foreach (var p in Model.Projects)
+          { <option value="@p.ProjectId" selected="@(Model.ProjectId == p.ProjectId)">@p.ProjectName</option> }
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">Training partner</label>
+        <select name="tpId" class="form-select" onchange="this.form.submit()">
+          <option value="">-- Select training partner --</option>
+          @foreach (var t in Model.Tps)
+          { <option value="@t.TpId" selected="@(Model.TpId == t.TpId)">@t.TpName</option> }
+        </select>
+      </div>
+    </form>
+  </div></div>
+
+  @if (Model.ProjectId.HasValue && Model.TpId.HasValue)
+  {
+      <ul class="nav nav-tabs mb-3">
+        @foreach (var (s, n) in new[] { ("Registered", Model.Registered), ("Approved", Model.Approved), ("Rejected", Model.Rejected), ("Assigned", Model.Assigned) })
+        {
+            <li class="nav-item">
+              <a class="nav-link @(Model.Status == s ? "active" : "")"
+                 asp-action="Index" asp-route-projectId="@Model.ProjectId" asp-route-tpId="@Model.TpId" asp-route-status="@s">
+                 @s <span class="badge bg-light text-dark">@n</span></a>
+            </li>
+        }
+      </ul>
+
+      <form method="post" id="actionForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="projectId" value="@Model.ProjectId" />
+        <input type="hidden" name="tpId" value="@Model.TpId" />
+        <input type="hidden" name="status" value="@Model.Status" />
+
+        @if (canAct)
+        {
+            <div class="card card-bordered mb-3"><div class="card-inner">
+              <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                  <label class="form-label">Remarks (required to reject)</label>
+                  <input type="text" name="remarks" maxlength="500" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label">Batch</label>
+                  <select name="batchRecordId" class="form-select">
+                    <option value="0">-- Select batch --</option>
+                    @foreach (var b in Model.Batches)
+                    { <option value="@b.Id">@b.BatchId (@b.StartDate.ToString("dd/MM/yyyy") - @b.EndDate.ToString("dd/MM/yyyy"), @b.SeatsText)</option> }
+                  </select>
+                </div>
+                <div class="col-md-5">
+                  @if (Model.Status == "Registered")
+                  { <button type="submit" formaction="@Url.Action("Approve")" class="btn btn-success">Approve</button> }
+                  <button type="submit" formaction="@Url.Action("Assign")" class="btn btn-primary">@(Model.Status == "Registered" ? "Approve & assign to batch" : "Assign to batch")</button>
+                  <button type="submit" formaction="@Url.Action("Reject")" class="btn btn-danger"
+                          onclick="return confirm('Reject the selected candidates?');">Reject</button>
+                </div>
+              </div>
+              @if (!Model.Batches.Any())
+              { <div class="form-note mt-2">No approved Paid batch exists for this training partner and project yet. Create one under Paid Training Batches.</div> }
+            </div></div>
+        }
+
+        <div class="card card-bordered"><div class="card-inner">
+          <table class="datatable-init-export nowrap table" data-export-title="Paid Candidates - @Model.Status">
+            <thead><tr>
+              @if (canAct) { <th><input type="checkbox" id="chkAll" /></th> }
+              <th>Candidate ID</th><th>Name</th><th>Mobile</th><th>Email</th><th>Gender</th><th>DOB</th>
+              <th>Qualification</th><th>State</th><th>District</th><th>Program ID</th><th>TP remarks</th>
+                                            <th>Registered</th>
+                                            <th>Review remarks</th>
+                                            <th>Batch</th>
+                                            <th>Document</th>
+            </tr></thead>
+            <tbody>
+            @foreach (var r in Model.Rows)
+            {
+                <tr>
+                  @if (canAct) { <td><input type="checkbox" name="ids" value="@r.RegistrationId" class="chkRow" /></td> }
+                  <td>@r.SourceCandidateId</td><td>@r.CandidateName</td><td>@r.Mobile</td><td>@r.Email</td>
+                  <td>@r.Gender</td><td>@(r.DOB?.ToString("dd/MM/yyyy"))</td>
+                  <td>@r.Qualification</td><td>@r.State</td><td>@r.District</td><td>@r.ProgramId</td><td>@r.TpRemarks</td>
+                                                <td>@r.RegisteredOn.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                                                <td>@r.ReviewRemarks</td>
+                                                <td>@r.BatchId</td>
+                                                <td>
+                                                    @if (r.HasDocument)
+                                                    {
+                                                        <a asp-action="ViewDocument" asp-route-registrationId="@r.RegistrationId" target="_blank">View</a>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="text-soft">Missing</span>
+                                                    }
+                                                </td>
+
+
+                </tr>
+            }
+            </tbody>
+          </table>
+        </div></div>
+      </form>
+
+      @section Scripts {
+        <script>
+          document.getElementById('chkAll')?.addEventListener('change', function () {
+            document.querySelectorAll('.chkRow').forEach(c => c.checked = this.checked);
+          });
+        </script>
+      }
+  }
+</div></div></div></div>

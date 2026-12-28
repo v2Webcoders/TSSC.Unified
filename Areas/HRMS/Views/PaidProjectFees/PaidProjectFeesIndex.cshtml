@@ -1,0 +1,40 @@
+@using TSSC.Unified.ViewModel
+@model List<ProjectFeeRowVM>
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Paid Project Fees";
+    string Money(decimal? v) => v.HasValue ? "₹ " + v.Value.ToString("N2", new System.Globalization.CultureInfo("en-IN")) : "-";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok)
+  { <div class="alert alert-success alert-dismissible fade show">@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string err)
+  { <div class="alert alert-danger alert-dismissible fade show">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+  <div class="nk-block-head nk-block-head-sm">
+    <h3 class="nk-block-title page-title">Paid Project Fees</h3>
+    <p class="text-soft">Assessment fee per candidate for each Paid project. The Training Partner pays fee x enrolled candidates after the batch training is completed.</p>
+  </div>
+  <div class="card card-bordered"><div class="card-inner">
+    <table class="table">
+      <thead><tr><th>Project</th><th>Target</th><th>Approved budget</th><th>Assessment fee per candidate</th><th></th></tr></thead>
+      <tbody>
+      @foreach (var p in Model)
+      {
+          <tr>
+            <td>@p.ProjectName</td><td>@p.Target</td><td>@Money(p.ProjectCost)</td>
+            <td colspan="2">
+              <form asp-action="Save" method="post" class="d-flex gap-2 align-items-center">
+                <input type="hidden" name="projectId" value="@p.ProjectId" />
+                <input type="number" name="fee" step="0.01" min="1" max="1000000" class="form-control form-control-sm" style="max-width:160px"
+                       value="@(p.FeePerCandidate?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" placeholder="Not set" required />
+                <button type="submit" class="btn btn-sm btn-primary">Save</button>
+              </form>
+            </td>
+          </tr>
+      }
+      </tbody>
+    </table>
+  </div></div>
+</div></div></div></div>

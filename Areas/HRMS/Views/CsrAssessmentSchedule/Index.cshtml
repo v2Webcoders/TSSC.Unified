@@ -1,0 +1,46 @@
+@using TSSC.Unified.ViewModel
+@model AssessmentQueueVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "CSR Assessment Scheduling";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+
+  @if (TempData["SuccessMessage"] is string ok)
+  { <div class="alert alert-success alert-dismissible fade show">@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+  <div class="nk-block-head nk-block-head-sm">
+    <h3 class="nk-block-title page-title">CSR Assessment Scheduling</h3>
+    <p class="text-soft">Schedule assessments for CSR batches whose training is completed.</p>
+  </div>
+
+  <ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(Model.Scope == "ready" ? "active" : "")" asp-action="Index" asp-route-scope="ready">Ready to schedule</a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Scope == "scheduled" ? "active" : "")" asp-action="Index" asp-route-scope="scheduled">Scheduled</a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Scope == "all" ? "active" : "")" asp-action="Index" asp-route-scope="all">All CSR batches</a></li>
+  </ul>
+
+  <div class="card card-bordered"><div class="card-inner">
+    <table class="datatable-init-export nowrap table" data-export-title="CSR Assessment Scheduling">
+      <thead><tr>
+        <th>Batch</th><th>Project</th><th>Training partner</th><th>Training dates</th><th>Training</th>
+        <th>Eligible candidates</th><th>Agency</th><th>Assessment date</th><th></th>
+      </tr></thead>
+      <tbody>
+      @foreach (var i in Model.Items)
+      {
+          <tr>
+            <td>@i.BatchCode</td><td>@i.ProjectName</td><td>@i.TpName</td>
+            <td data-order="@i.StartDate.ToString("yyyyMMdd")">@i.StartDate.ToString("dd/MM/yyyy") - @i.EndDate.ToString("dd/MM/yyyy")</td>
+            <td>@if (i.TrainingCompletedOn.HasValue) { <span class="badge bg-success">Completed</span> } else { <span class="badge bg-secondary">Ongoing</span> }</td>
+            <td>@i.EligibleCandidates</td>
+            <td>@i.AgencyName</td>
+            <td data-order="@(i.ScheduledDate?.ToString("yyyyMMdd"))">@(i.ScheduledDate?.ToString("dd/MM/yyyy"))</td>
+            <td><a asp-action="Schedule" asp-route-id="@i.BatchRecordId" class="btn btn-sm btn-@(i.IsScheduled ? "outline-primary" : "primary")">@(i.IsScheduled ? "Reschedule" : "Schedule")</a></td>
+          </tr>
+      }
+      </tbody>
+    </table>
+  </div></div>
+</div></div></div></div>

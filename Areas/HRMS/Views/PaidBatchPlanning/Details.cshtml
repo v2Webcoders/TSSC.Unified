@@ -1,0 +1,173 @@
+﻿@using TSSC.Unified.ViewModel
+@model PaidBatchDetailsVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Paid Batch Details";
+}
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">Batch @Model.BatchId</h3>
+                            <p class="text-soft">Paid training batch details and assigned candidates.</p>
+
+                        </div>
+                        <div class="nk-block-head-content">
+                            <a asp-action="Index" class="btn btn-outline-light">Back to Batches</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card card-bordered mb-3">
+                    <div class="card-inner">
+                        <div class="row g-3">
+                            <div class="col-md-4"><div class="text-soft">Project</div>@(Model.ProjectName ?? "N/A")</div>
+                            <div class="col-md-4"><div class="text-soft">Training Partner</div>@(Model.TpName ?? "N/A")</div>
+                            <div class="col-md-4"><div class="text-soft">Status</div><span class="badge bg-success">@Model.Status</span></div>
+                            <div class="col-md-4">
+                                <div class="text-soft">Training</div>
+                                @if (Model.TrainingCompletedOn.HasValue)
+                                {
+                                    <span class="badge bg-success">Completed on @Model.TrainingCompletedOn.Value.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Ongoing</span>
+                                }
+                            </div>
+                            <div class="col-md-4"><div class="text-soft">Scheme</div>@(Model.SchemeName ?? "N/A")</div>
+                            <div class="col-md-4"><div class="text-soft">Training Centre</div>@(Model.CenterName ?? "N/A")</div>
+                            <div class="col-md-4"><div class="text-soft">Job Role</div>@(Model.JobRoleName ?? "N/A")</div>
+                            <div class="col-md-4"><div class="text-soft">Trainer</div>@(Model.TrainerName ?? "N/A")</div>
+                            <div class="col-md-4"><div class="text-soft">Duration</div>@Model.StartDate.ToString("dd/MM/yyyy") to @Model.EndDate.ToString("dd/MM/yyyy")</div>
+                            <div class="col-md-4"><div class="text-soft">Candidates / Size</div>@Model.Candidates.Count / @(Model.BatchSize?.ToString() ?? "-")</div>
+                            <div class="col-md-4">
+                                <div class="text-soft">Assessment fee payment</div>
+                                @if (Model.PaymentState == "Verified")
+                                {
+                                    <span class="badge bg-success">Payment verified</span>
+                                }
+                                else if (Model.PaymentState == "Paid")
+                                {
+                                    <span class="badge bg-info">Paid - Finance verification pending</span>
+                                }
+                                else if (Model.TrainingCompletedOn.HasValue)
+                                {
+                                    <span class="badge bg-warning">Payment due</span>
+                                }
+                                else
+                                {
+                                    <span class="text-soft">Not due yet</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card card-bordered">
+                    <div class="card-inner">
+                        <h5 class="title">Assigned Candidates (@Model.Candidates.Count)</h5>
+                        @if (!Model.Candidates.Any())
+                        {
+                            <p class="text-soft mb-0">No candidates have been assigned to this batch yet.</p>
+                        }
+                        else
+                        {
+                            <table class="datatable-init-export nowrap table table-bordered" data-export-title="Batch @Model.BatchId Candidates" data-auto-responsive="false">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Candidate ID</th>
+                                        <th>Name</th>
+                                        <th>Mobile</th>
+                                        <th>Email</th>
+                                        <th>Gender</th>
+                                        <th>DOB</th>
+                                        <th>Qualification</th>
+                                        <th>State</th>
+                                        <th>District</th>
+                                        <th>Program ID</th>
+                                        <th>Status</th>
+                                        <th>Document</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @{
+                                        var n = 1;
+                                    }
+                                    @foreach (var c in Model.Candidates)
+                                    {
+                                        <tr>
+                                            <td>@(n++)</td>
+                                            <td>@c.SourceCandidateId</td>
+                                            <td>@c.CandidateName</td>
+                                            <td>@c.Mobile</td>
+                                            <td>@c.Email</td>
+                                            <td>@c.Gender</td>
+                                            <td>@(c.DOB?.ToString("dd/MM/yyyy"))</td>
+                                            <td>@c.Qualification</td>
+                                            <td>@c.State</td>
+                                            <td>@c.District</td>
+                                            <td>@c.ProgramId</td>
+                                            <td><span class="badge bg-success">@c.Status</span></td>
+                                            <td class="text-nowrap">
+                                                @if (c.HasDocument && c.RegistrationId.HasValue)
+                                                {
+                                                    <a asp-area="HRMS" asp-controller="PaidCandidateApproval" asp-action="ViewDocument"
+                                                       asp-route-registrationId="@c.RegistrationId" target="_blank" title="@c.DocumentName">View</a>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-soft">-</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    </div>
+                </div>
+                <div class="card card-bordered mt-3">
+                    <div class="card-inner">
+                        <h5 class="title">Attendance</h5>
+                        @if (!Model.AttendanceUploads.Any())
+                        {
+                            <p class="text-soft mb-0">No attendance file has been uploaded for this batch.</p>
+                        }
+                        else
+                        {
+                            <table class="table table-sm table-bordered mb-0">
+                                <thead><tr><th>File</th><th>Uploaded on</th><th>Uploaded by</th><th>Marked entries</th><th></th></tr></thead>
+                                <tbody>
+                                    @foreach (var a in Model.AttendanceUploads)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <a asp-area="HRMS" asp-controller="PaidBatchPlanning" asp-action="DownloadAttendanceFile" asp-route-id="@a.Id">
+                                                    <em class="icon ni ni-download"></em> @a.FileName
+                                                </a>
+                                            </td>
+                                            <td>@a.UploadedOn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                            <td>@a.UploadedBy</td>
+                                            <td>@a.MarkedRows</td>
+                                            <td>@if (a.IsCurrent)
+                                                {
+                                                    <span class="badge bg-success">Current</span>
+                                                }</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
