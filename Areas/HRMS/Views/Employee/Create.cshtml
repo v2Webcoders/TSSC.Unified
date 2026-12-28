@@ -27,7 +27,7 @@
 <div class="nk-block nk-block-lg">
 	<div class="card card-preview">
 
-		
+
 
 		<div class="card-inner">
 			@if (!ViewData.ModelState.IsValid)
@@ -181,7 +181,7 @@
 									</select>
 								</div>
 
-								
+
 								<div class="col-md-3">
 									<label class="form-label">Notice Period</label>
 									<select asp-for="NoticePeriod" class="form-select">
@@ -231,7 +231,7 @@
 										<input asp-for="OfficialEmail" class="form-control" />
 									}
 								</div>
-								
+
 								@* <div class="col-md-6">
 									<label class="form-label">Alternate Mobile</label>
 									<input asp-for="AlternateMobile" class="form-control" />
@@ -250,7 +250,7 @@
 									<input asp-for="Username" class="form-control bg-gray " />
 								</div>
 
-								
+
 								@if (Model.EmployeeId == 0)
 								{
 									<div class="col-md-4">
@@ -270,32 +270,43 @@
 								}
 								@if (Model.EmployeeId > 0)
 								{
-									<div class="col-md-4">
-										<label class="form-label">Role</label>
-
-										<select asp-for="RoleId"
-												asp-items="ViewBag.Roles"
-												class="form-select"
-												disabled>
-										</select>
-
-										<input type="hidden" asp-for="RoleId" />
+									<div class="col-12">
+										<label class="form-label d-block">Roles</label>
+										<span data-roles-for="@Model.EmployeeId">
+											@foreach (var role in Model.Roles)
+											{
+												<span class="badge bg-primary me-1 mb-1">@role</span>
+											}
+										</span>
+										@if (User.IsInRole("HR") || User.IsInRole("Admin"))
+										{
+											<button type="button" class="btn btn-sm btn-outline-primary ms-2"
+													data-bs-toggle="modal" data-bs-target="#manageRolesModal"
+													data-id="@Model.EmployeeId">
+												Manage Roles
+											</button>
+										}
 									</div>
 								}
 								else
 								{
-									<div class="col-md-4">
-										<label class="form-label">
-											Role <span class="text-danger">*</span>
-										</label>
-
-										<select asp-for="RoleId"
-												asp-items="ViewBag.Roles"
-												class="form-select">
-											<option value="">Select Role</option>
-										</select>
-
-
+									<div class="col-12">
+										<label class="form-label">Roles <span class="text-danger">*</span></label>
+										<div class="row gy-2">
+											@foreach (string role in ViewBag.Roles)
+											{
+												var isBase = role == "Employee";
+												<div class="col-md-3">
+													<div class="custom-control custom-checkbox">
+														<input type="checkbox" class="custom-control-input"
+															   id="role_@role" name="Roles" value="@role"
+															   checked="@(isBase || Model.Roles.Contains(role))"
+															   disabled="@isBase" />
+														<label class="custom-control-label" for="role_@role">@role</label>
+													</div>
+												</div>
+											}
+										</div>
 									</div>
 								}
 								<!-- ================= Status ================= -->
@@ -348,6 +359,12 @@
 		</div>
 	</div>
 </div>
+
+@if (Model.EmployeeId > 0)
+{
+	<partial name="_ManageRolesModal" />
+}
+
 <script>
 	function previewPhoto(input) {
 		if (input.files && input.files[0]) {

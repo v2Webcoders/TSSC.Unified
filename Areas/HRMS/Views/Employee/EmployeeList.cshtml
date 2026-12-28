@@ -81,7 +81,13 @@
 								<td>@item.DepartmentName</td>
 
 								<td>@item.DesignationName</td>
-								<td>@item.RoleName</td>
+								@* 2. Replace the Role cell in your row loop (item = current employee) *@
+								<td data-roles-for="@item.EmployeeId" style="min-width:200px;">
+									@foreach (var role in item.Roles)
+									{
+										<span class="badge rounded-pill bg-outline-primary me-1">@role</span>
+									}
+								</td>
 								<td>@item.MobileNo</td>
 
 								<td>@item.OfficialEmail</td>
@@ -109,7 +115,11 @@
 								<td>
 
 									<div class="btn-group" role="group">
-
+										<button type="button" class="btn btn-sm btn-outline-primary"
+												data-bs-toggle="modal" data-bs-target="#manageRolesModal"
+												data-id="@item.EmployeeId">
+											Manage Roles
+										</button>
 										<a asp-action="ViewEmployee"
 										   asp-route-id="@item.EmployeeId"
 										   class="btn btn-sm btn-outline-info" data-bs-toggle="tooltip" data-bs-placement="top"
@@ -225,7 +235,7 @@
 
 	</div>
 </div>
-
+<partial name="_ManageRolesModal" />
 <script>
 	let resetTargetEmployeeId = null;
 

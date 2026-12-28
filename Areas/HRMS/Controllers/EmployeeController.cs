@@ -21,6 +21,7 @@ using System.Configuration;
 using Microsoft.VisualStudio.Web.CodeGenerators.Mvc.Templates.BlazorIdentity.Pages.Manage;
 using Microsoft.Extensions.Configuration;
 using DocumentFormat.OpenXml.Spreadsheet;
+using TSSC.Unified.Services;
 //using MimeKit;
 //using MailKit.Net.Smtp;
 
@@ -40,20 +41,31 @@ namespace QUIZAPP.Areas.HRMS.Controllers
         private readonly IWebHostEnvironment _environment;
         private readonly EmailService _emailService;
         private readonly IConfiguration _configuration;
+        private readonly IEmployeeRoleService _employeeRoleService;
+        private readonly IMenuCountService _menuCountService;
+
         public EmployeeController(
             ILogger<EmployeeController> logger,
             AppdbContext context,
             UserManager<AppUser> userManager,
-            RoleManager<IdentityRole> roleManager, IWebHostEnvironment environment, EmailService emailService, IConfiguration configuration)
+            RoleManager<IdentityRole> roleManager,
+            IWebHostEnvironment environment,
+            EmailService emailService,
+            IConfiguration configuration,
+            IEmployeeRoleService employeeRoleService,
+            IMenuCountService menuCountService)
         {
             _logger = logger;
             _context = context;
-            _userManager = userManager; 
+            _userManager = userManager;
             _roleManager = roleManager;
             _environment = environment;
             _emailService = emailService;
             _configuration = configuration;
+            _employeeRoleService = employeeRoleService;
+            _menuCountService = menuCountService;
         }
+
         [HttpGet]
         [Authorize(Roles = "HR")]
         public async Task<IActionResult> Create(int? id)
@@ -122,23 +134,9 @@ namespace QUIZAPP.Areas.HRMS.Controllers
             };
 
 
-            // Get current role of user
+            // All roles of the user (shown read-only on Edit)
             if (user != null)
-            {
-                var roles = await _userManager.GetRolesAsync(user);
-
-                if (roles.Any())
-                {
-                    string roleName = roles.First();
-
-                    var role = await _roleManager.FindByNameAsync(roleName);
-
-                    if (role != null)
-                    {
-                        model.RoleId = role.Id;   // if RoleId is string
-                    }
-                }
-            }
+                model.Roles = (await _userManager.GetRolesAsync(user)).OrderBy(x => x).ToList();
 
             return View(model);
         }
@@ -198,6 +196,8 @@ namespace QUIZAPP.Areas.HRMS.Controllers
 
                 AppUser? appUser = null;
 
+                model.Roles = EmployeeRoles.Normalize(model.Roles);
+
                 try
                 {
                     if (await _userManager.FindByNameAsync(model.Username) != null)
@@ -207,10 +207,9 @@ namespace QUIZAPP.Areas.HRMS.Controllers
                     }
 
                     if (string.IsNullOrWhiteSpace(model.Username) ||
-                        string.IsNullOrWhiteSpace(model.Password) ||
-                        string.IsNullOrWhiteSpace(model.RoleId))
+                        string.IsNullOrWhiteSpace(model.Password))
                     {
-                        ModelState.AddModelError("", "Username, Password and Role are required.");
+                        ModelState.AddModelError("", "Username and Password are required.");
                         return View(model);
                     }
 
@@ -233,10 +232,14 @@ namespace QUIZAPP.Areas.HRMS.Controllers
                         return View(model);
                     }
 
-                    var role = await _context.Roles.FindAsync(model.RoleId);
+                    if (model.Roles.Any(r => !EmployeeRoles.IsAssignable(r)))
+                        throw new InvalidOperationException("Invalid employee role selected.");
 
-                    if (role != null)
-                        await _userManager.AddToRoleAsync(appUser, role.Name);
+                    var roleResult = await _userManager.AddToRolesAsync(appUser, model.Roles);
+
+                    if (!roleResult.Succeeded)
+                        throw new InvalidOperationException(
+                            string.Join(" ", roleResult.Errors.Select(e => e.Description)));
 
                     var employee = new Employee
                     {
@@ -312,12 +315,12 @@ namespace QUIZAPP.Areas.HRMS.Controllers
                         );
                         string baseUrl = $"{Request.Scheme}://{Request.Host}";
                         var replacements = new Dictionary<string, string>
-                        {
-                            { "BaseUrl",  baseUrl },
-                            { "Name", employee.FirstName+ " " + employee.LastName },
-                            { "UserName", model.Username },
-                            { "Password", model.Password }
-                        };
+                   {
+                       { "BaseUrl",  baseUrl },
+                       { "Name", employee.FirstName+ " " + employee.LastName },
+                       { "UserName", model.Username },
+                       { "Password", model.Password }
+                   };
 
                         string result1 = await _emailService.SendEmailAsync(
                             employee.OfficialEmail,
@@ -400,10 +403,12 @@ namespace QUIZAPP.Areas.HRMS.Controllers
             "EmployeeId",
             "DisplayName");
 
-            ViewBag.Roles = new SelectList(
-                await _context.Roles.Where(x => x.Name != "Admin").OrderBy(x => x.Name).ToListAsync(),
-                "Id",
-                "Name");
+            // Only allowed roles that actually exist in AspNetRoles
+            var existingRoles = await _context.Roles.Select(x => x.Name!).ToListAsync();
+            ViewBag.Roles = EmployeeRoles.Assignable
+                .Where(r => existingRoles.Contains(r, StringComparer.OrdinalIgnoreCase))
+                .ToList();
+
             ViewBag.Branches = new SelectList(
         await _context.Branch
             .Where(x => x.IsActive)
@@ -441,31 +446,87 @@ namespace QUIZAPP.Areas.HRMS.Controllers
          DesignationName = des.DesignationName,
          IsActive = e.IsActive,
          Username = e.ApplicationUser.UserName,
-         ProfileStatus=e.ProfileStatus,
+         ProfileStatus = e.ProfileStatus,
          ApplicationUserId = e.ApplicationUserId
      }).ToListAsync();
 
-            // Get Identity Role for each employee
+            // All roles for all listed users in one query
+            var userRoles = await (
+                from ur in _context.UserRoles
+                join r in _context.Roles on ur.RoleId equals r.Id
+                select new { ur.UserId, r.Name }).ToListAsync();
+
+            var rolesByUser = userRoles.ToLookup(x => x.UserId, x => x.Name!);
+
             foreach (var employee in employees)
             {
-                if (!string.IsNullOrEmpty(employee.ApplicationUserId))
-                {
-                    var user = await _userManager.FindByIdAsync(employee.ApplicationUserId);
+                if (string.IsNullOrEmpty(employee.ApplicationUserId)) continue;
 
-                    if (user != null)
-                    {
-                        var roles = await _userManager.GetRolesAsync(user);
-
-                        employee.RoleName = roles.First();
-                    }
-                }
+                employee.Roles = rolesByUser[employee.ApplicationUserId].OrderBy(x => x).ToList();
+                employee.RoleName = string.Join(", ", employee.Roles);
             }
-
 
             return View(employees);
         }
+        [HttpGet]
+        [Authorize(Roles = "HR,Admin")]
+        public async Task<IActionResult> ManageRoles(int id)
+        {
+            var employee = await _context.Employee.FindAsync(id);
+            if (employee == null) return NotFound();
 
-        
+            var user = await _userManager.FindByIdAsync(employee.ApplicationUserId);
+            if (user == null) return NotFound();
+
+            var assigned = await _userManager.GetRolesAsync(user);
+            var existing = await _context.Roles.Select(x => x.Name!).ToListAsync();
+
+            string? locked = null;
+            if (assigned.Contains("Admin"))
+                locked = "Roles of the Admin account cannot be changed here.";
+            else if (user.Id == _userManager.GetUserId(User))
+                locked = "You cannot change your own roles.";
+
+            return Json(new
+            {
+                name = $"{employee.FirstName} {employee.LastName} ({employee.EmployeeCode})",
+                locked,
+                baseRole = EmployeeRoles.Base,
+                assigned,
+                all = EmployeeRoles.Assignable
+                    .Where(r => existing.Contains(r, StringComparer.OrdinalIgnoreCase))
+            });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "HR,Admin")]
+        public async Task<IActionResult> ManageRoles(int id, List<string> roles)
+        {
+            var employee = await _context.Employee.FindAsync(id);
+            if (employee == null) return NotFound();
+
+            var user = await _userManager.FindByIdAsync(employee.ApplicationUserId);
+            if (user == null) return NotFound();
+
+            if (user.Id == _userManager.GetUserId(User))
+                return Json(new { success = false, message = "You cannot change your own roles." });
+
+            var result = await _employeeRoleService.UpdateAsync(user, roles);
+
+            if (!result.Succeeded)
+                return Json(new { success = false, message = string.Join(" ", result.Errors.Select(e => e.Description)) });
+
+            employee.ModifiedBy = User.Identity!.Name;
+            employee.ModifiedDate = DateTime.Now;
+            await _context.SaveChangesAsync();
+
+            _menuCountService.Invalidate(employee.EmployeeId);
+
+            var updated = await _userManager.GetRolesAsync(user);
+            return Json(new { success = true, roles = updated.OrderBy(x => x) });
+        }
+
 
         [HttpGet]
         public async Task<IActionResult> ViewEmployee(int id)
@@ -803,7 +864,7 @@ namespace QUIZAPP.Areas.HRMS.Controllers
 
             ModelState.Remove(nameof(EmployeeVM.Username));
             ModelState.Remove(nameof(EmployeeVM.Password));
-            ModelState.Remove(nameof(EmployeeVM.RoleId));
+            //ModelState.Remove(nameof(EmployeeVM.RoleId));
 
             ModelState.Remove(nameof(EmployeeVM.IsActive));
 
@@ -1489,6 +1550,7 @@ namespace QUIZAPP.Areas.HRMS.Controllers
             }
         }
 
+        // Replace your existing Edit GET and Edit POST with these two methods.
         [HttpGet]
         [Authorize(Roles = "HR")]
         public async Task<IActionResult> Edit(int id)
@@ -1526,7 +1588,7 @@ namespace QUIZAPP.Areas.HRMS.Controllers
                 JoiningDate = employee.JoiningDate,
                 EmployeeType = employee.EmployeeType,
                 EmploymentStatus = employee.EmploymentStatus,
-                ProfileStatus=employee.ProfileStatus,
+                ProfileStatus = employee.ProfileStatus,
                 OfficialEmail = employee.OfficialEmail,
                 PersonalEmail = employee.PersonalEmail,
                 MobileNo = employee.MobileNo,
@@ -1555,39 +1617,42 @@ namespace QUIZAPP.Areas.HRMS.Controllers
 
                 Username = user?.UserName,
                 IsActive = employee.IsActive,
-                ResignationDate=employee.ResignationDate,
-                RelievingDate=employee.RelievingDate
+                ResignationDate = employee.ResignationDate,
+                RelievingDate = employee.RelievingDate
             };
 
-            // Get current role
+            // All roles of the user (shown read-only, changed only through Manage Roles)
             if (user != null)
-            {
-                var roles = await _userManager.GetRolesAsync(user);
-
-                if (roles.Any())
-                {
-                    var roleName = roles.First();
-
-                    var role = await _roleManager.FindByNameAsync(roleName);
-
-                    if (role != null)
-                    {
-                        model.RoleId = role.Id;
-                    }
-                }
-            }
+                model.Roles = (await _userManager.GetRolesAsync(user)).OrderBy(x => x).ToList();
 
             return View(model);
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         [Authorize(Roles = "HR")]
         public async Task<IActionResult> Edit(EmployeeVM model, string submitAction)
         {
             await LoadDropDowns();
 
+            var emp = await _context.Employee.FindAsync(model.EmployeeId);
+
+            if (emp == null)
+                return NotFound();
+
             if (!ModelState.IsValid)
             {
+                var account = await _userManager.FindByIdAsync(emp.ApplicationUserId);
+
+                if (account != null)
+                {
+                    model.Roles = (await _userManager.GetRolesAsync(account)).OrderBy(x => x).ToList();
+                    model.Username = account.UserName;
+                }
+
+                model.PhotoPath = emp.PhotoPath;
+                model.ProfileStatus = emp.ProfileStatus;
+
                 foreach (var item in ModelState)
                 {
                     if (item.Value.Errors.Count > 0)
@@ -1624,245 +1689,6 @@ namespace QUIZAPP.Areas.HRMS.Controllers
 
                 photoPath = "/uploads/employees/" + fileName;
             }
-            //===========================
-            // CREATE
-            //===========================
-
-            if (model.EmployeeId == 0)
-            {
-                using var transaction = await _context.Database.BeginTransactionAsync();
-
-                AppUser? appUser = null;
-
-                try
-                {
-                    if (await _userManager.FindByNameAsync(model.Username) != null)
-                    {
-                        ModelState.AddModelError("Username", "Username already exists.");
-                        return View(model);
-                    }
-
-                    if (string.IsNullOrWhiteSpace(model.Username) ||
-                        string.IsNullOrWhiteSpace(model.Password) ||
-                        string.IsNullOrWhiteSpace(model.RoleId))
-                    {
-                        ModelState.AddModelError("", "Username, Password and Role are required.");
-                        return View(model);
-                    }
-
-                    appUser = new AppUser
-                    {
-                        UserName = model.Username,
-                        Email = model.OfficialEmail,
-                        PhoneNumber = model.MobileNo,
-                        EmailConfirmed = true,
-                        Password = model.Password
-                    };
-
-                    var result = await _userManager.CreateAsync(appUser, model.Password);
-
-                    if (!result.Succeeded)
-                    {
-                        foreach (var error in result.Errors)
-                            ModelState.AddModelError(error.Code, error.Description);
-
-                        return View(model);
-                    }
-
-                    var role = await _context.Roles.FindAsync(model.RoleId);
-
-                    if (role != null)
-                        await _userManager.AddToRoleAsync(appUser, role.Name);
-
-                    var employee = new Employee
-                    {
-                        ApplicationUserId = appUser.Id,
-
-                        EmployeeCode = model.EmployeeCode,
-                        FirstName = model.FirstName,
-                        LastName = model.LastName,
-                        Gender = model.Gender,
-                        DOB = model.DOB,
-                        BloodGroup = model.BloodGroup,
-                        MaritalStatus = model.MaritalStatus,
-
-                        Prefix = model.Prefix,
-                        BranchId = model.BranchId,
-                        SubBranchId = model.SubBranchId,
-                        NoticePeriod = model.NoticePeriod,
-
-                        DepartmentId = model.DepartmentId.Value,
-                        DesignationId = model.DesignationId.Value,
-                        ReportingManagerId = model.ReportingManagerId,
-                        JoiningDate = model.JoiningDate.Value,
-                        EmployeeType = model.EmployeeType,
-                        EmploymentStatus = model.EmploymentStatus,
-
-                        OfficialEmail = model.OfficialEmail,
-                        PersonalEmail = model.PersonalEmail,
-                        MobileNo = model.MobileNo,
-                        AlternateMobile = model.AlternateMobile,
-
-                        CurrentAddress = model.CurrentAddress,
-                        PermanentAddress = model.PermanentAddress,
-
-                        AadhaarNo = model.AadhaarNo,
-                        PANNo = model.PANNo,
-                        PassportNo = model.PassportNo,
-                        UANNo = model.UANNo,
-                        PFNo = model.PFNo,
-                        ESICNo = model.ESICNo,
-
-                        BankName = model.BankName,
-                        AccountNo = model.AccountNo,
-                        IFSCCode = model.IFSCCode,
-
-                        CTC = model.CTC,
-                        BasicSalary = model.BasicSalary,
-                        HRA = model.HRA,
-                        SpecialAllowance = model.SpecialAllowance,
-
-                        IsActive = model.IsActive,
-                        CreatedBy = User.Identity!.Name,
-                        CreatedDate = DateTime.Now,
-                        PhotoPath = photoPath
-                    };
-
-                    _context.Employee.Add(employee);
-
-                    await _context.SaveChangesAsync();
-
-                    //// Initialize Leave Balance from active Leave Policies
-                    //var leavePolicies = await _context.LeavePolicy
-                    //    .Where(x => x.IsActive
-                    //        && x.EffectiveFrom <= DateTime.Today
-                    //        && (x.EffectiveTo == null ||
-                    //            x.EffectiveTo >= DateTime.Today))
-                    //    .ToListAsync();
-
-                    //foreach (var policy in leavePolicies)
-                    //{
-                    //    var leaveBalance = new EmployeeLeaveBalance
-                    //    {
-                    //        EmployeeId = employee.EmployeeId,
-                    //        LeaveTypeId = policy.LeaveTypeId,
-                    //        OpeningBalance = policy.NoOfDays,
-                    //        UsedLeaves = 0,
-                    //        Adjustment = 0,
-                    //        LastUpdated = DateTime.Now
-                    //    };
-
-                    //    _context.EmployeeLeaveBalance.Add(leaveBalance);
-                    //}
-
-                    await _context.SaveChangesAsync();
-
-                    await transaction.CommitAsync();
-
-                    TempData["msg"] = "Employee created successfully.";
-
-                    return RedirectToAction(nameof(EmployeeList));
-                }
-                catch (Exception ex)
-                {
-                    await transaction.RollbackAsync();
-
-                    // Remove Identity user if it was already created
-                    if (appUser != null)
-                    {
-                        var user = await _userManager.FindByIdAsync(appUser.Id);
-
-                        if (user != null)
-                            await _userManager.DeleteAsync(user);
-                    }
-
-                    ModelState.AddModelError("", ex.Message);
-
-                    return View(model);
-                }
-            }
-
-            //===========================
-            // UPDATE
-            //===========================
-
-            var emp = await _context.Employee.FindAsync(model.EmployeeId);
-
-            if (emp == null)
-                return NotFound();
-
-            // ============================
-            // UPDATE USER ROLE
-            // ============================
-
-            if (string.IsNullOrWhiteSpace(model.RoleId))
-            {
-                ModelState.AddModelError("RoleId", "Please select a role.");
-                await LoadDropDowns();
-                return View(model);
-            }
-
-            if (string.IsNullOrWhiteSpace(emp.ApplicationUserId))
-            {
-                ModelState.AddModelError("", "Employee does not have an associated user account.");
-                await LoadDropDowns();
-                return View(model);
-            }
-
-            var appUser1 = await _userManager.FindByIdAsync(emp.ApplicationUserId);
-
-            if (appUser1 == null)
-            {
-                ModelState.AddModelError("", "Associated user account was not found.");
-                await LoadDropDowns();
-                return View(model);
-            }
-
-            var newRole = await _context.Roles.FindAsync(model.RoleId);
-
-            if (newRole == null)
-            {
-                ModelState.AddModelError("RoleId", "Selected role was not found.");
-                await LoadDropDowns();
-                return View(model);
-            }
-
-            // Get current Identity roles
-            var currentRoles = await _userManager.GetRolesAsync(appUser1);
-
-            // Remove existing roles
-            if (currentRoles.Any())
-            {
-                var removeResult = await _userManager.RemoveFromRolesAsync(
-                    appUser1,
-                    currentRoles
-                );
-
-                if (!removeResult.Succeeded)
-                {
-                    foreach (var error in removeResult.Errors)
-                        ModelState.AddModelError("", error.Description);
-
-                    await LoadDropDowns();
-                    return View(model);
-                }
-            }
-
-            // Add selected role
-            var addRoleResult = await _userManager.AddToRoleAsync(
-                appUser1,
-                newRole.Name
-            );
-
-            if (!addRoleResult.Succeeded)
-            {
-                foreach (var error in addRoleResult.Errors)
-                    ModelState.AddModelError("", error.Description);
-
-                await LoadDropDowns();
-                return View(model);
-            }
-
             // New Fields
             emp.Prefix = model.Prefix;
             emp.BranchId = model.BranchId;
@@ -1936,7 +1762,7 @@ namespace QUIZAPP.Areas.HRMS.Controllers
             //}
 
             _context.Employee.Update(emp);
-           
+
             //if (submitAction == "activate" )
             //{
             //    var today = DateTime.Today;
@@ -2003,6 +1829,7 @@ namespace QUIZAPP.Areas.HRMS.Controllers
 
             return RedirectToAction(nameof(EmployeeList));
         }
+
 
         [HttpGet]
         [Authorize]
