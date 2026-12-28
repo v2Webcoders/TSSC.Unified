@@ -240,7 +240,7 @@
 
 
                                         <!-- EDIT -->
-                                        @if (item.Status == "Pending")
+                                        @if (item.Status == "Pending" || item.Status=="Draft")
                                         {
                                             <a asp-area="HRMS"
                                                asp-controller="JobRoles"
@@ -252,6 +252,27 @@
                                                 <em class="icon ni ni-edit"></em>
 
                                             </a>
+                                        }
+                                        @if (item.Status == "Pending" && item.IsActive)
+                                        {
+                                            <form asp-area="HRMS"
+                                                  asp-controller="JobRoles"
+                                                  asp-action="Delete"
+                                                  method="post"
+                                                  style="display:inline;"
+                                                  onsubmit="return confirm('Are you sure you want to remove this Job Role?');">
+
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@item.Id" />
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-danger"
+                                                        title="Delete">
+
+                                                    <em class="icon ni ni-trash"></em>
+
+                                                </button>
+                                            </form>
                                         }
 
                                     </div>

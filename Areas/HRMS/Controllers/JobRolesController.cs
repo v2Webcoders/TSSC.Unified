@@ -53,7 +53,9 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
             var jobRoles = await _context.JobRoles
                 .Include(x => x.Documents)
-                .Where(x => x.CreatedBy == employee.EmployeeId && x.IsActive)
+                .Where(
+                //x => x.CreatedBy == employee.EmployeeId &&
+                x=>x.IsActive)
                 .OrderByDescending(x => x.Id)
                 .ToListAsync();
 
@@ -235,9 +237,35 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
                     CreatedBy = employeeId,
                     CreatedDate = DateTime.Now,
-                    JobRoleCategory = model.JobRoleCategory
+                    JobRoleCategory = model.JobRoleCategory,
+                    Occupation = model.Occupation
                 };
+                if (model.SubSectorId == -1)
+                {
+                    if (string.IsNullOrWhiteSpace(model.NewSubSectorName))
+                    {
+                        ModelState.AddModelError(
+                            "NewSubSectorName",
+                            "Please enter Sub Sector Name."
+                        );
 
+                        // Reload your existing dropdowns here.
+                        return View(model);
+                    }
+
+                    var newSubSector = new SubSector
+                    {
+                        SubSectorName = model.NewSubSectorName.Trim()
+                    };
+
+                    _context.SubSectors.Add(newSubSector);
+
+                    await _context.SaveChangesAsync();
+
+                    model.SubSectorId = newSubSector.Id;
+                }
+
+                model.Credits = model.QPHours.GetValueOrDefault() / 30m;
                 _context.JobRoles.Add(jobRole);
                 await _context.SaveChangesAsync();
                 if (model.Documents != null &&
@@ -279,7 +307,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
                 TempData["msg"] =
                     "Job Role added successfully.";
-
+                TempData["ClearJobRoleUploads"] = true;
                 return RedirectToAction(nameof(Index1));
             }
             catch (Exception ex)
@@ -345,7 +373,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 .Include(x => x.Documents)
                 .FirstOrDefaultAsync(x =>
                     x.Id == id &&
-                    x.CreatedBy == employee.EmployeeId &&
+                   // x.CreatedBy == employee.EmployeeId &&
                     x.IsActive);
 
             if (jobRole == null)
@@ -361,15 +389,31 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     "Rejected",
                     StringComparison.OrdinalIgnoreCase);
 
-            if (!isPending && !isRejectedReopen)
+            //if (!isPending && !isRejectedReopen)
+            //{
+            //    TempData["msg"] =
+            //        "This Job Role cannot be edited after manager status update.";
+
+            //    return RedirectToAction(nameof(Index1));
+            //}
+
+            bool isApproved = string.Equals(
+    jobRole.Status,
+    "Approved",
+    StringComparison.OrdinalIgnoreCase);
+
+            bool isDraft = string.Equals(
+    jobRole.Status,
+    "Draft",
+    StringComparison.OrdinalIgnoreCase);
+
+            if (!isPending && !isRejectedReopen && !isApproved && !isDraft)
             {
                 TempData["msg"] =
-                    "This Job Role cannot be edited after manager status update.";
+                    "This Job Role cannot be edited in its current status.";
 
                 return RedirectToAction(nameof(Index1));
             }
-
-
             var model = new JobRoleViewModel
             {
                 Id = jobRole.Id,
@@ -383,6 +427,9 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 QPHours = jobRole.QPHours,
                 ValidFrom = jobRole.ValidFrom,
                 ValidTo = jobRole.ValidTo,
+                Credits = jobRole.Credits,
+                JobRoleCategory=jobRole.JobRoleCategory,
+                Occupation = jobRole.Occupation,
                 Documents = jobRole.Documents?
                 .Select(d => new JobRoleDocumentViewModel
                 {
@@ -395,7 +442,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 ?? new List<JobRoleDocumentViewModel>()
             };
             ViewBag.IsReopen = isRejectedReopen;
-
+            ViewBag.IsDraft = isDraft;
 
             await LoadSubSectors();
 
@@ -419,7 +466,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             var jobRole = await _context.JobRoles
                 .FirstOrDefaultAsync(x =>
                     x.Id == model.Id &&
-                    x.CreatedBy == employee.EmployeeId &&
+                    //x.CreatedBy == employee.EmployeeId &&
                     x.IsActive);
 
             if (jobRole == null)
@@ -435,13 +482,36 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     "Rejected",
                     StringComparison.OrdinalIgnoreCase);
 
-            
-            if (!isPending && !isRejectedReopen)
+
+            //if (!isPending && !isRejectedReopen)
+            //{
+            //    TempData["msg"] =
+            //        "This Job Role cannot be edited after manager status update.";
+
+            //    return RedirectToAction(nameof(Index1));
+            //}
+            bool isApproved = string.Equals(
+    jobRole.Status,
+    "Approved",
+    StringComparison.OrdinalIgnoreCase);
+            bool isDraft = string.Equals(
+    jobRole.Status,
+    "Draft",
+    StringComparison.OrdinalIgnoreCase);
+
+            if (!isPending && !isRejectedReopen && !isApproved && !isDraft)
             {
                 TempData["msg"] =
-                    "This Job Role cannot be edited after manager status update.";
+                    "This Job Role cannot be edited in its current status.";
 
                 return RedirectToAction(nameof(Index1));
+            }
+            if (model.SubSectorId == -1 &&
+    string.IsNullOrWhiteSpace(model.NewSubSectorName))
+            {
+                ModelState.AddModelError(
+                    "NewSubSectorName",
+                    "Please enter Sub Sector Name.");
             }
             if (!ModelState.IsValid)
             {
@@ -467,28 +537,62 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     x.QPCode == model.QPCode &&
                     x.Id != model.Id);
 
-            if (exists)
-            {
-                ModelState.AddModelError(
-                    nameof(model.QPCode),
-                    "QP Code already exists.");
+            //if (exists)
+            //{
+            //    ModelState.AddModelError(
+            //        nameof(model.QPCode),
+            //        "QP Code already exists.");
 
-                await LoadSubSectors();
+            //    await LoadSubSectors();
 
-                ViewBag.IsReopen = isRejectedReopen;
+            //    ViewBag.IsReopen = isRejectedReopen;
 
-                return View("Add", model);
-            }
-            jobRole.QPCode = model.QPCode;
-            jobRole.JobRoleTitle = model.JobRoleTitle;
+            //    return View("Add", model);
+            //}
+            //jobRole.QPCode = model.QPCode;
+            //jobRole.JobRoleTitle = model.JobRoleTitle;
             jobRole.Description = model.Description;
-            jobRole.SubSectorId = model.SubSectorId;
+            //jobRole.SubSectorId = model.SubSectorId;
+            // Handle Other SubSector
+            if (model.SubSectorId == -1)
+            {
+                var subSectorName = model.NewSubSectorName.Trim();
+
+                // Check whether SubSector already exists
+                var existingSubSector = await _context.SubSectors
+                    .FirstOrDefaultAsync(x =>
+                        x.SubSectorName.ToLower() == subSectorName.ToLower());
+
+                if (existingSubSector != null)
+                {
+                    jobRole.SubSectorId = existingSubSector.Id;
+                }
+                else
+                {
+                    var newSubSector = new SubSector
+                    {
+                        SubSectorName = subSectorName
+                    };
+
+                    _context.SubSectors.Add(newSubSector);
+
+                    await _context.SaveChangesAsync();
+
+                    jobRole.SubSectorId = newSubSector.Id;
+                }
+            }
+            else
+            {
+                jobRole.SubSectorId = model.SubSectorId;
+            }
             jobRole.QPVersion = model.QPVersion;
             jobRole.NSQFLevel = model.NSQFLevel;
             jobRole.EducationQualification = model.EducationQualification;
             jobRole.QPHours = model.QPHours;
-            jobRole.ValidFrom = model.ValidFrom;
+            //jobRole.ValidFrom = model.ValidFrom;
             jobRole.ValidTo = model.ValidTo;
+            jobRole.Credits = model.QPHours.GetValueOrDefault() / 30m;
+            jobRole.Occupation = model.Occupation;
             // ================= DOCUMENT UPDATE =================
 
             if (model.Documents != null && model.Documents.Any())
@@ -563,7 +667,12 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     }
                 }
             }
-            if (isRejectedReopen)
+            if (isDraft)
+            {
+                jobRole.Status = "Pending";
+                jobRole.ReOpen = false;
+            }
+            if (isRejectedReopen || isApproved)
             {
                 jobRole.Status = "Pending";
                 jobRole.ReOpen = true;
@@ -574,17 +683,18 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
 
             await _context.SaveChangesAsync();
-            if (isRejectedReopen)
+            if (isDraft)
             {
-                TempData["msg"] =
-                    "Job Role updated and sent for approval.";
+                TempData["msg"] = "Draft submitted successfully for manager approval.";
+            }
+            else if (isRejectedReopen || isApproved)
+            {
+                TempData["msg"] = "Job Role updated and sent for manager approval.";
             }
             else
             {
-                TempData["msg"] =
-                    "Job Role updated successfully.";
+                TempData["msg"] = "Job Role updated successfully.";
             }
-
 
             return RedirectToAction(nameof(Index1));
         }
@@ -606,7 +716,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 .Include(x => x.Documents)
                 .Include(x => x.SubSector)
                 .Where(x =>
-                    x.CreatedBy == employee.EmployeeId &&
+                   // x.CreatedBy == employee.EmployeeId &&
                     x.Status == "Approved" &&
                     x.IsActive)
                 .OrderByDescending(x => x.Id)
@@ -618,6 +728,37 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
             return View("Approval", jobRoles);
         }
+        //[HttpGet]
+        //public async Task<IActionResult> Rejected()
+        //{
+        //    var currentUser = await _userManager.GetUserAsync(User);
+
+        //    if (currentUser == null)
+        //        return RedirectToAction("Login", "Account");
+
+        //    var employee = await _context.Employee
+        //        .FirstOrDefaultAsync(x =>
+        //            x.ApplicationUserId == currentUser.Id &&
+        //            x.IsActive);
+
+        //    if (employee == null)
+        //        return Unauthorized();
+
+        //    var jobRoles = await _context.JobRoles
+        //        .Include(x => x.Documents)
+        //        .Where(x =>
+        //            x.CreatedBy == employee.EmployeeId &&
+        //            x.Status == "Rejected" &&
+        //            x.IsActive)
+        //        .OrderByDescending(x => x.Id)
+        //        .ToListAsync();
+
+        //    ViewBag.Status = "Rejected";
+        //    ViewBag.IsEmployee = true;
+        //    ViewBag.ReturnTo = "Rejected";
+
+        //    return View("Approval", jobRoles);
+        //}
         [HttpGet]
         public async Task<IActionResult> Rejected()
         {
@@ -637,7 +778,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             var jobRoles = await _context.JobRoles
                 .Include(x => x.Documents)
                 .Where(x =>
-                    x.CreatedBy == employee.EmployeeId &&
+                  //  x.CreatedBy == employee.EmployeeId &&
                     x.Status == "Rejected" &&
                     x.IsActive)
                 .OrderByDescending(x => x.Id)
@@ -757,31 +898,75 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             return RedirectToAction(nameof(Approval));
         }
 
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> Reject(int id,string remark)
+        //{
+        //    var currentUser = await _userManager.GetUserAsync(User);
+
+        //    if (currentUser == null)
+        //    {
+        //        return RedirectToAction("Login", "Account");
+        //    }
+        //    var employee = await _context.Employee
+        //       .FirstOrDefaultAsync(x => x.ApplicationUserId == currentUser.Id);
+        //    var jobRole = await _context.JobRoles
+        //        .FirstOrDefaultAsync(x =>
+        //            x.Id == id &&
+        //            x.IsActive);
+
+        //    if (jobRole == null)
+        //        return NotFound();
+
+        //    // Only Pending Job Roles can be rejected
+        //    if (!string.Equals(
+        //            jobRole.Status,
+        //            "Pending",
+        //            StringComparison.OrdinalIgnoreCase))
+        //    {
+        //        TempData["error"] =
+        //            "This Job Role has already been processed.";
+
+        //        return RedirectToAction(nameof(Approval));
+        //    }
+
+        //    jobRole.Status = "Rejected";
+        //    jobRole.Remark = remark;
+        //    jobRole.ModifiedDate = DateTime.Now;
+        //    jobRole.ModifiedBy = employee.EmployeeId;
+
+        //    await _context.SaveChangesAsync();
+
+        //    TempData["msg"] =
+        //        "Job Role rejected successfully.";
+
+        //    return RedirectToAction(nameof(Approval));
+        //}
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Reject(int id,string remark)
+        public async Task<IActionResult> Reject(int id, string remark)
         {
             var currentUser = await _userManager.GetUserAsync(User);
 
             if (currentUser == null)
-            {
                 return RedirectToAction("Login", "Account");
-            }
+
             var employee = await _context.Employee
-               .FirstOrDefaultAsync(x => x.ApplicationUserId == currentUser.Id);
+                .FirstOrDefaultAsync(x =>
+                    x.ApplicationUserId == currentUser.Id);
+
+            if (employee == null)
+                return Unauthorized();
+
             var jobRole = await _context.JobRoles
                 .FirstOrDefaultAsync(x =>
-                    x.Id == id &&
-                    x.IsActive);
+                    x.Id == id && x.IsActive);
 
             if (jobRole == null)
                 return NotFound();
 
-            // Only Pending Job Roles can be rejected
-            if (!string.Equals(
-                    jobRole.Status,
-                    "Pending",
-                    StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(jobRole.Status, "Pending",
+                StringComparison.OrdinalIgnoreCase))
             {
                 TempData["error"] =
                     "This Job Role has already been processed.";
@@ -789,15 +974,23 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 return RedirectToAction(nameof(Approval));
             }
 
+            if (string.IsNullOrWhiteSpace(remark))
+            {
+                TempData["error"] =
+                    "Please enter rejection remarks.";
+
+                return RedirectToAction(nameof(Approval));
+            }
+
             jobRole.Status = "Rejected";
-            jobRole.Remark = remark;
+            jobRole.Remark = remark.Trim();
             jobRole.ModifiedDate = DateTime.Now;
             jobRole.ModifiedBy = employee.EmployeeId;
 
             await _context.SaveChangesAsync();
 
             TempData["msg"] =
-                "Job Role rejected successfully.";
+                "Job Role rejected and sent back to employee.";
 
             return RedirectToAction(nameof(Approval));
         }
@@ -1048,5 +1241,144 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 isReopen = true
             });
         }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var jobRole = await _context.JobRoles
+                .FirstOrDefaultAsync(x => x.Id == id && x.IsActive);
+
+            if (jobRole == null)
+                return NotFound();
+
+            // Do not allow deletion after manager approval
+            if (jobRole.Status != "Pending")
+            {
+                TempData["Error"] = "Only pending or unapproved Job Roles can be removed.";
+                return RedirectToAction("Index1");
+            }
+
+            jobRole.IsActive = false;
+            jobRole.ModifiedDate = DateTime.Now;
+
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Job Role removed successfully.";
+            return RedirectToAction("Index1");
+        }
+
+
+
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SaveDraft(JobRoleViewModel model)
+        {
+            ModelState.Clear();
+
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+                return Unauthorized();
+
+            var employee = await _context.Employee
+                .FirstOrDefaultAsync(x => x.ApplicationUserId == user.Id);
+
+            if (employee == null)
+                return NotFound();
+
+            JobRole jobRole;
+
+            if (model.Id > 0)
+            {
+                // Allow both Pending and Draft records to be updated
+                jobRole = await _context.JobRoles
+                    .FirstOrDefaultAsync(x =>
+                        x.Id == model.Id &&
+                        //x.CreatedBy == employee.EmployeeId &&
+                        (x.Status == "Draft" || x.Status == "Pending") &&
+                        x.IsActive);
+
+                if (jobRole == null)
+                    return NotFound();
+
+                // Change Pending to Draft
+                jobRole.Status = "Draft";
+            }
+            else
+            {
+                jobRole = new JobRole
+                {
+                    Status = "Draft",
+                    IsActive = true,
+                    CreatedBy = employee.EmployeeId,
+                    CreatedDate = DateTime.Now
+                };
+
+                _context.JobRoles.Add(jobRole);
+            }
+
+            jobRole.QPCode = model.QPCode;
+            jobRole.JobRoleTitle = model.JobRoleTitle;
+            jobRole.Description = model.Description;
+            jobRole.SubSectorId = model.SubSectorId;
+            jobRole.QPVersion = model.QPVersion;
+            jobRole.NSQFLevel = model.NSQFLevel;
+            jobRole.EducationQualification = model.EducationQualification;
+            jobRole.QPHours = model.QPHours;
+            jobRole.ValidFrom = model.ValidFrom;
+            jobRole.ValidTo = model.ValidTo;
+            jobRole.JobRoleCategory = model.JobRoleCategory;
+            jobRole.Credits = model.QPHours.HasValue
+                ? model.QPHours.Value / 30m
+                : 0;
+            jobRole.Occupation = model.Occupation;
+
+            jobRole.ModifiedBy = employee.EmployeeId;
+            jobRole.ModifiedDate = DateTime.Now;
+
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Job Role saved as Draft successfully.";
+
+            var jobRoles = await _context.JobRoles
+                .Where(x => 
+                //x.CreatedBy == employee.EmployeeId &&
+                x.Status == "Draft"
+                            && x.IsActive)
+                .OrderByDescending(x => x.CreatedDate)
+                .ToListAsync();
+
+            return View("Approval", jobRoles);
+        }
+
+
+        [HttpGet]
+        public async Task<IActionResult> Draft()
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+                return Unauthorized();
+
+            var employee = await _context.Employee
+                .FirstOrDefaultAsync(x => x.ApplicationUserId == user.Id);
+
+            if (employee == null)
+                return NotFound();
+
+            var jobRoles = await _context.JobRoles
+                .Where(x => 
+               // x.CreatedBy == employee.EmployeeId &&
+                x.Status == "Draft"
+                            && x.IsActive)
+                .OrderByDescending(x => x.CreatedDate)
+                .ToListAsync();
+
+            return View("Approval", jobRoles);
+        }
+
     }
 }

@@ -56,6 +56,10 @@ namespace TSSC.Unified.Models
 
         public bool? ReOpen { get; set; } = false;
         public string? JobRoleCategory { get; set; }
+
+        public decimal Credits { get; set; }
+        public string? Occupation { get; set; }
+        public bool IsDraft { get; set; } = false;
         // Navigation Property
         public virtual ICollection<JobRoleDocument> Documents { get; set; }
             = new List<JobRoleDocument>();

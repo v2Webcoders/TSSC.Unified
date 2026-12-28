@@ -130,10 +130,13 @@
 
                         </label>
 
+                       @*  <input asp-for="QPCode"
+                               class="form-control"
+                               placeholder="Enter QP Code" /> *@
                         <input asp-for="QPCode"
                                class="form-control"
-                               placeholder="Enter QP Code" />
-
+                               placeholder="Enter QP Code"
+                               readonly="@(isEdit ? "readonly" : null)" />
                         <span asp-validation-for="QPCode"
                               class="text-danger">
                         </span>
@@ -153,10 +156,13 @@
 
                         </label>
 
+                       @*  <input asp-for="JobRoleTitle"
+                               class="form-control"
+                               placeholder="Enter Job Role Title" /> *@
                         <input asp-for="JobRoleTitle"
                                class="form-control"
-                               placeholder="Enter Job Role Title" />
-
+                               placeholder="Enter Job Role Title"
+                               readonly="@(isEdit ? "readonly" : null)" />
                         <span asp-validation-for="JobRoleTitle"
                               class="text-danger">
                         </span>
@@ -166,7 +172,7 @@
 
                     <!-- Sub Sector -->
 
-                    <div class="col-md-4">
+                    @* <div class="col-md-4">
 
                         <label asp-for="SubSectorId"
                                class="form-label">
@@ -188,6 +194,42 @@
                               class="text-danger">
                         </span>
 
+                    </div> *@
+                    <div class="col-md-4">
+                        <label asp-for="SubSectorId" class="form-label">
+                            Sub Sector
+                        </label>
+
+                        <select asp-for="SubSectorId"
+                                class="form-select"
+                                id="SubSectorId">
+
+                            <option value="">Select Sub Sector</option>
+
+                            @foreach (var item in ViewBag.SubSectors)
+                            {
+                                <option value="@item.Id">
+                                    @item.SubSectorName
+                                </option>
+                            }
+
+                            <option value="-1">Other</option>
+                        </select>
+
+                        <span asp-validation-for="SubSectorId"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-4" id="otherSubSectorDiv" style="display:none;">
+
+                        <label class="form-label">New Sub Sector Name</label>
+
+                        <input asp-for="NewSubSectorName"
+                               class="form-control"
+                               placeholder="Enter Sub Sector Name" />
+
+                        <span asp-validation-for="NewSubSectorName"
+                              class="text-danger"></span>
                     </div>
 
 
@@ -289,13 +331,16 @@
                                class="form-label">
 
                             Valid From
-
+                            <span class="text-danger">*</span>
                         </label>
 
+                        @* <input asp-for="ValidFrom"
+                               type="date"
+                               class="form-control" />*@
                         <input asp-for="ValidFrom"
                                type="date"
-                               class="form-control" />
-
+                               class="form-control"
+                               readonly="@(isEdit ? "readonly" : null)" />
                         <span asp-validation-for="ValidFrom"
                               class="text-danger">
                         </span>
@@ -311,7 +356,7 @@
                                class="form-label">
 
                             Valid To
-
+                            <span class="text-danger">*</span>
                         </label>
 
                         <input asp-for="ValidTo"
@@ -331,15 +376,59 @@
                                 Job Role Category <span class="text-danger">*</span>
                             </label>
 
-                            <select asp-for="JobRoleCategory" class="form-select">
+                           @*  <select asp-for="JobRoleCategory" class="form-select">
+                                <option value="">Select Category</option>
+                                <option value="Technical">Technical</option>
+                                <option value="Non-Technical">Non-Technical</option>
+                            </select> *@
+                            <select asp-for="JobRoleCategory"
+                                    class="form-select"
+                                    disabled="@(isEdit ? "disabled" : null)">
                                 <option value="">Select Category</option>
                                 <option value="Technical">Technical</option>
                                 <option value="Non-Technical">Non-Technical</option>
                             </select>
-
+                            @if (isEdit)
+                            {
+                                <input type="hidden" asp-for="JobRoleCategory" />
+                            }
                             <span asp-validation-for="JobRoleCategory"
                                   class="text-danger"></span>
 
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="form-label" asp-for="Credits">
+                                Credits
+                            </label>
+
+                            <input asp-for="Credits"
+                                   type="number"
+                                   class="form-control"
+                                   id="Credits"
+                                   step="0.01"
+                                   readonly />
+
+                            <span asp-validation-for="Credits"
+                                  class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label asp-for="Occupation" class="form-label">
+                                Occupation
+                            </label>
+
+                            <input asp-for="Occupation"
+                                   type="text"
+                                   class="form-control"
+                                   placeholder="Enter Occupation" />
+
+                            <span asp-validation-for="Occupation"
+                                  class="text-danger"></span>
                         </div>
                     </div>
                     <!-- Description -->
@@ -419,30 +508,32 @@
                                                         QP
                                                     </option>
 
+                                                    <option value="QF"
+                                                            selected="@(Model.Documents[i].DocumentType == "QF")">
+                                                        QF
+                                                    </option>
+                                                    <option value="MC"
+                                                            selected="@(Model.Documents[i].DocumentType == "MC")">
+                                                        MC
+                                                    </option>
+                                                    <option value="PH"
+                                                            selected="@(Model.Documents[i].DocumentType == "PH")">
+                                                        PH
+                                                    </option>
+                                                    <option value="FG"
+                                                            selected="@(Model.Documents[i].DocumentType == "FG")">
+                                                        FG
+                                                    </option>
+                                                    <option value="ToolList"
+                                                            selected="@(Model.Documents[i].DocumentType == "ToolList")">
+                                                        Tool List
+                                                    </option>
                                                     <option value="MockTest"
                                                             selected="@(Model.Documents[i].DocumentType == "MockTest")">
                                                         Mock Test
                                                     </option>
 
-                                                    <option value="MC"
-                                                            selected="@(Model.Documents[i].DocumentType == "MC")">
-                                                        MC
-                                                    </option>
-
-                                                    <option value="FG"
-                                                            selected="@(Model.Documents[i].DocumentType == "FG")">
-                                                        FG
-                                                    </option>
-
-                                                    <option value="PH"
-                                                            selected="@(Model.Documents[i].DocumentType == "PH")">
-                                                        PH
-                                                    </option>
-
-                                                    <option value="ToolList"
-                                                            selected="@(Model.Documents[i].DocumentType == "ToolList")">
-                                                        Tool List
-                                                    </option>
+                                                   
 
                                                 </select>
 
@@ -472,14 +563,104 @@
                                                         Hindi
                                                     </option>
 
-                                                   @*  <option value="Marathi"
+                                                    <option value="Bengali"
+                                                            selected="@(Model.Documents[i].Language == "Bengali")">
+                                                        Bengali
+                                                    </option>
+
+                                                    <option value="Tamil"
+                                                            selected="@(Model.Documents[i].Language == "Tamil")">
+                                                        Tamil
+                                                    </option>
+
+                                                    <option value="Telugu"
+                                                            selected="@(Model.Documents[i].Language == "Telugu")">
+                                                        Telugu
+                                                    </option>
+
+                                                    <option value="Marathi"
                                                             selected="@(Model.Documents[i].Language == "Marathi")">
                                                         Marathi
-                                                    </option> *@
+                                                    </option>
 
-                                                    <option value="RL"
-                                                            selected="@(Model.Documents[i].Language == "RL")">
-                                                        RL
+                                                    <option value="Gujarati"
+                                                            selected="@(Model.Documents[i].Language == "Gujarati")">
+                                                        Gujarati
+                                                    </option>
+
+                                                    <option value="Kannada"
+                                                            selected="@(Model.Documents[i].Language == "Kannada")">
+                                                        Kannada
+                                                    </option>
+
+                                                    <option value="Malayalam"
+                                                            selected="@(Model.Documents[i].Language == "Malayalam")">
+                                                        Malayalam
+                                                    </option>
+
+                                                    <option value="Punjabi"
+                                                            selected="@(Model.Documents[i].Language == "Punjabi")">
+                                                        Punjabi
+                                                    </option>
+
+                                                    <option value="Odia"
+                                                            selected="@(Model.Documents[i].Language == "Odia")">
+                                                        Odia
+                                                    </option>
+
+                                                    <option value="Assamese"
+                                                            selected="@(Model.Documents[i].Language == "Assamese")">
+                                                        Assamese
+                                                    </option>
+
+                                                    <option value="Urdu"
+                                                            selected="@(Model.Documents[i].Language == "Urdu")">
+                                                        Urdu
+                                                    </option>
+
+                                                    <option value="Kashmiri"
+                                                            selected="@(Model.Documents[i].Language == "Kashmiri")">
+                                                        Kashmiri
+                                                    </option>
+
+                                                    <option value="Sanskrit"
+                                                            selected="@(Model.Documents[i].Language == "Sanskrit")">
+                                                        Sanskrit
+                                                    </option>
+
+                                                    <option value="Sindhi"
+                                                            selected="@(Model.Documents[i].Language == "Sindhi")">
+                                                        Sindhi
+                                                    </option>
+
+                                                    <option value="Konkani"
+                                                            selected="@(Model.Documents[i].Language == "Konkani")">
+                                                        Konkani
+                                                    </option>
+
+                                                    <option value="Manipuri"
+                                                            selected="@(Model.Documents[i].Language == "Manipuri")">
+                                                        Manipuri
+                                                    </option>
+
+                                                    <option value="Nepali"
+                                                            selected="@(Model.Documents[i].Language == "Nepali")">
+                                                        Nepali
+                                                    </option>
+
+                                                    <option value="Bodo"
+                                                            selected="@(Model.Documents[i].Language == "Bodo")">
+                                                        Bodo
+                                                    </option>
+
+                                                    <option value="Dogri"
+                                                            selected="@(Model.Documents[i].Language == "Dogri")">
+                                                        Dogri
+                                                    </option>
+
+                                                    <option value="Santali"
+                                                            selected="@(Model.Documents[i].Language == "Santali")">
+                                                        Santali
                                                     </option>
 
                                                 </select>
@@ -512,7 +693,7 @@
 
                                                 <input type="file"
                                                        name="Documents[@i].File"
-                                                       class="form-control"
+                                                       class="form-control jobrole-file"
                                                        accept=".pdf,application/pdf" />
 
                                             </div>
@@ -557,11 +738,12 @@
                                                 </option>
 
                                                 <option value="QP">QP</option>
-                                                <option value="MockTest">Mock Test</option>
+                                                <option value="QF">QF</option>
                                                 <option value="MC">MC</option>
-                                                <option value="FG">FG</option>
                                                 <option value="PH">PH</option>
+                                                <option value="FG">FG</option>
                                                 <option value="ToolList">Tool List</option>
+                                                <option value="MockTest">Mock Test</option>
 
                                             </select>
 
@@ -588,14 +770,33 @@
                                                 <option value="Hindi">
                                                     Hindi
                                                 </option>
-
-                                                <option value="Marathi">
+                                                <option value="Bengali">Bengali</option>
+                                                <option value="Tamil">Tamil</option>
+                                                <option value="Telugu">Telugu</option>
+                                                <option value="Marathi">Marathi</option>
+                                                <option value="Gujarati">Gujarati</option>
+                                                <option value="Kannada">Kannada</option>
+                                                <option value="Malayalam">Malayalam</option>
+                                                <option value="Punjabi">Punjabi</option>
+                                                <option value="Odia">Odia</option>
+                                                <option value="Assamese">Assamese</option>
+                                                <option value="Urdu">Urdu</option>
+                                                <option value="Kashmiri">Kashmiri</option>
+                                                <option value="Sanskrit">Sanskrit</option>
+                                                <option value="Sindhi">Sindhi</option>
+                                                <option value="Konkani">Konkani</option>
+                                                <option value="Manipuri">Manipuri</option>
+                                                <option value="Nepali">Nepali</option>
+                                                <option value="Bodo">Bodo</option>
+                                                <option value="Dogri">Dogri</option>
+                                                <option value="Santali">Santali</option>
+                                               @*  <option value="Marathi">
                                                     Marathi
                                                 </option>
 
                                                 <option value="RL">
                                                     RL
-                                                </option>
+                                                </option> *@
 
                                             </select>
 
@@ -610,7 +811,7 @@
 
                                             <input type="file"
                                                    name="Documents[0].File"
-                                                   class="form-control"
+                                                   class="form-control jobrole-file"
                                                    accept=".pdf,application/pdf" />
 
                                         </div>
@@ -654,8 +855,13 @@
                             </span>
 
                         </button>
-
-
+                        <button type="submit"
+                                formaction="@Url.Action("SaveDraft", "JobRoles", new { area = "HRMS" })"
+                                formmethod="post"
+                                class="btn btn-sm btn-outline-secondary">
+                            <em class="icon ni ni-save"></em>
+                            Save as Draft
+                        </button>
                         <a asp-action="Index1"
                            asp-controller="JobRoles"
                            asp-area="HRMS"
@@ -728,25 +934,25 @@
                                 <option value="QP">
                                     QP
                                 </option>
-
-                                <option value="MockTest">
-                                    Mock Test
+                                <option value="QF">
+                                    QF
                                 </option>
+                               
 
                                 <option value="MC">
                                     MC
                                 </option>
-
+                                 <option value="PH">
+                                    PH
+                                </option>
                                 <option value="FG">
                                     FG
                                 </option>
-
-                                <option value="PH">
-                                    PH
-                                </option>
-
                                 <option value="ToolList">
                                     Tool List
+                                </option>
+                                 <option value="MockTest">
+                                    Mock Test
                                 </option>
 
                             </select>
@@ -776,13 +982,27 @@
                                     Hindi
                                 </option>
 
-                                <option value="Marathi">
-                                    Marathi
-                                </option>
-
-                                <option value="RL">
-                                    RL
-                                </option>
+                                      
+        <option value="Bengali">Bengali</option>
+        <option value="Tamil">Tamil</option>
+        <option value="Telugu">Telugu</option>
+        <option value="Marathi">Marathi</option>
+        <option value="Gujarati">Gujarati</option>
+        <option value="Kannada">Kannada</option>
+        <option value="Malayalam">Malayalam</option>
+        <option value="Punjabi">Punjabi</option>
+        <option value="Odia">Odia</option>
+        <option value="Assamese">Assamese</option>
+        <option value="Urdu">Urdu</option>
+        <option value="Kashmiri">Kashmiri</option>
+        <option value="Sanskrit">Sanskrit</option>
+        <option value="Sindhi">Sindhi</option>
+        <option value="Konkani">Konkani</option>
+        <option value="Manipuri">Manipuri</option>
+        <option value="Nepali">Nepali</option>
+        <option value="Bodo">Bodo</option>
+        <option value="Dogri">Dogri</option>
+        <option value="Santali">Santali</option>
 
                             </select>
 
@@ -798,7 +1018,7 @@
 
                             <input type="file"
                                    name="Documents[${documentIndex}].File"
-                                   class="form-control"
+                                   class="form-control jobrole-file"
                                    accept=".pdf,application/pdf" />
 
                         </div>
@@ -889,5 +1109,110 @@
         });
 
     </script>
+    <script>
+        function calculateCredits() {
+            var qpHours = parseFloat($('#QPHours').val()) || 0;
+
+            var credits = qpHours / 30;
+
+            $('#Credits').val(credits.toFixed(2));
+        }
+
+        $(document).ready(function () {
+
+            $('#QPHours').on('input change', calculateCredits);
+
+            calculateCredits();
+
+        });
+                $(document).ready(function () {
+
+            function toggleSubSector() {
+
+                if ($('#SubSectorId').val() === '-1') {
+
+                    $('#otherSubSectorDiv').show();
+
+                } else {
+
+                    $('#otherSubSectorDiv').hide();
+                    $('#NewSubSectorName').val('');
+
+                }
+            }
+
+            $('#SubSectorId').on('change', toggleSubSector);
+
+            toggleSubSector();
+
+        });
+    </script>
+
+    @* for file preserving *@
+    <script>
+                 document.addEventListener("DOMContentLoaded", function () {
+
+            const dbRequest = indexedDB.open("JobRoleUploads", 1);
+
+            dbRequest.onupgradeneeded = function (event) {
+                const db = event.target.result;
+
+                if (!db.objectStoreNames.contains("files")) {
+                    db.createObjectStore("files", { keyPath: "id" });
+                }
+            };
+
+            dbRequest.onsuccess = function () {
+
+                const db = dbRequest.result;
+
+                // Restore files after page reload
+                document.querySelectorAll(".jobrole-file").forEach(function (input) {
+
+                    const tx = db.transaction("files", "readonly");
+                    const request = tx.objectStore("files").get(input.name);
+
+                    request.onsuccess = function () {
+
+                        if (request.result && request.result.file) {
+
+                            const dataTransfer = new DataTransfer();
+                            dataTransfer.items.add(request.result.file);
+
+                            input.files = dataTransfer.files;
+                        }
+                    };
+                });
+
+                // Save selected files, including dynamically added rows
+                document.addEventListener("change", function (event) {
+
+                    if (!event.target.matches(".jobrole-file")) return;
+
+                    const input = event.target;
+                    const file = input.files[0];
+
+                    if (!file) return;
+
+                    const tx = db.transaction("files", "readwrite");
+
+                    tx.objectStore("files").put({
+                        id: input.name,
+                        file: file
+                    });
+
+                    tx.onerror = function () {
+                        console.error("File could not be saved in IndexedDB.");
+                    };
+                });
+            };
+
+            dbRequest.onerror = function () {
+                console.error("IndexedDB could not be opened.");
+            };
+
+        });
+    </script>
+   
 }
 

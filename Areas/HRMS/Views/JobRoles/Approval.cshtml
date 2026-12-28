@@ -17,6 +17,7 @@
     var returnTo = ViewBag.ReturnTo?.ToString() ?? "Approval";
     string pageTitle = status switch
     {
+        "Draft" => "Draft Job Roles",
         "Approved" => "Approved Job Roles",
         "Rejected" => "Rejected Job Roles",
         "ArchivePending" => "Pending Archive Approvals",
@@ -148,7 +149,43 @@
                                     <td>
 
                                         <div class="btn-group" role="group">
+                                            @if (ViewBag.IsEmployee == true)
+                                            {
+                                                @if (!string.IsNullOrEmpty(item.Remark))
+                                                {
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-outline-danger"
+                                                            title="Manager Remarks">
 
+                                                        <em class="icon ni ni-alert-circle"></em>
+                                                        <span class="ms-1">@item.Remark</span>
+
+                                                    </button>
+                                                }
+
+                                                <a asp-action="Edit"
+                                                   asp-controller="JobRoles"
+                                                   asp-area="HRMS"
+                                                   asp-route-id="@item.Id"
+                                                   asp-route-isReopen="true"
+                                                   class="btn btn-sm btn-outline-primary"
+                                                   title="Edit & Resubmit">
+                                                    <em class="icon ni ni-edit"></em>
+                                                    Edit & Resubmit
+                                                </a>
+                                            }
+                                            @if (item.Status == "Draft")
+                                            {
+                                                <a asp-area="HRMS"
+                                                   asp-controller="JobRoles"
+                                                   asp-action="Edit"
+                                                   asp-route-id="@item.Id"
+                                                   class="btn btn-sm btn-outline-primary"
+                                                   title="Edit Draft">
+
+                                                    <em class="icon ni ni-edit"></em>
+                                                </a>
+                                            }
                                             <!-- VIEW - Employee + Manager -->
                                             <a asp-area="HRMS"
                                                asp-controller="JobRoles"

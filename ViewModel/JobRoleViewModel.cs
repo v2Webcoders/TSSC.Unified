@@ -15,6 +15,7 @@ namespace TSSC.Unified.ViewModel
         public string Description { get; set; }
 
         public int? SubSectorId { get; set; }
+        public string? NewSubSectorName { get; set; }
 
         public string QPVersion { get; set; }
 
@@ -23,14 +24,16 @@ namespace TSSC.Unified.ViewModel
         public string EducationQualification { get; set; }
 
         public decimal? QPHours { get; set; }
-
+        [Required(ErrorMessage = "Please enter ValidFrom date.")]
         [DataType(DataType.Date)]
         public DateTime? ValidFrom { get; set; }
-
+        [Required(ErrorMessage = "Please enter ValidTo date.")]
         [DataType(DataType.Date)]
         public DateTime? ValidTo { get; set; }
         [Required(ErrorMessage = "Please select Job Role Category.")]
         public string? JobRoleCategory { get; set; }
+        public decimal Credits { get; set; }
+        public string? Occupation { get; set; }
         public List<JobRoleDocumentViewModel> Documents { get; set; }
             = new List<JobRoleDocumentViewModel>();
     }
