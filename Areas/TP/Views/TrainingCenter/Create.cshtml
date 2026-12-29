@@ -671,6 +671,60 @@
                                 </div>
                             </div>
 
+
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="form-label">Additional Images</label>
+
+                                    <div id="additionalImagesContainer">
+                                        <div class="input-group mb-2">
+                                            <input type="file"
+                                                   name="AdditionalImages"
+                                                   class="form-control"
+                                                   accept=".jpg,.jpeg,.png,.webp" />
+
+                                            <button type="button"
+                                                    class="btn btn-primary"
+                                                    onclick="addAdditionalImage()">
+                                                <i class="fa fa-plus"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <small class="text-muted">
+                                        JPG, JPEG, PNG, WEBP | Maximum 5 MB per image
+                                    </small>
+                                </div>
+                            </div>
+
+                            <script>
+                                function addAdditionalImage() {
+                                    const container = document.getElementById(
+                                        'additionalImagesContainer'
+                                    );
+
+                                    const div = document.createElement('div');
+                                    div.className = 'input-group mb-2';
+
+                                    div.innerHTML = `
+                                        <input type="file"
+                                               name="AdditionalImages"
+                                               class="form-control"
+                                               accept=".jpg,.jpeg,.png,.webp" />
+
+                                        <button type="button"
+                                                class="btn btn-danger"
+                                                onclick="this.parentElement.remove()">
+                                            <i class="fa fa-minus"></i>
+                                        </button>
+                                    `;
+
+                                    container.appendChild(div);
+                                }
+                            </script>
+
+
+
                         </div>
                     </div>
                 </div>

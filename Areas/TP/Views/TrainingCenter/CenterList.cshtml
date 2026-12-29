@@ -132,6 +132,7 @@
                         @* <th>Approval</th> *@
                         <th>Payment</th>
                         <th>Schedule for Inspection</th>
+                        <th>Finance Remark</th>
                         <th>Action</th>
                     </tr>
                 </thead>
@@ -270,6 +271,9 @@
                             @(item.InspectionDate.HasValue
                                                         ? item.InspectionDate.Value.ToString("dd-MM-yyyy hh:mm tt")
                                                         : "Not Scheduled")
+                        </td>
+                        <td>
+                            @(item.FinanceRemark ?? "-")
                         </td>
 
                                 <td>

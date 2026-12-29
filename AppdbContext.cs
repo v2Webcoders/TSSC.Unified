@@ -102,6 +102,7 @@ namespace QUIZAPP
         public DbSet<Scheme> Scheme { get; set; }
         public DbSet<Project> Project { get; set; }
         public DbSet<TrainingCenter> TrainingCenter { get; set; }
+        public DbSet<TrainingCenterImage> TrainingCenterImages { get; set; }
 
         // ------------------------- PROJECT MANAGEMENT MODULE---------------------------------------
 

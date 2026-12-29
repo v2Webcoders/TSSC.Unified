@@ -113,6 +113,11 @@ namespace TSSC.Unified.ViewModel
         public DateTime? CEODateApproveDate { get; set; }
         public bool EmailSent { get; set; } = false;
 
+        // Upload additional images
+        public List<IFormFile>? AdditionalImages { get; set; }
+
+        // Display saved additional images
+        public List<string> AdditionalImagePaths { get; set; } = new List<string>();
         public List<SelectListItem> JobRoles { get; set; } = new();
         public decimal? QPHours { get; set; }
         public int? SchemeId { get; set; }

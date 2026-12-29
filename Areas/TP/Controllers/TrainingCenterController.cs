@@ -1,14 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using QUIZAPP;
-using QUIZAPP.Models;
-using QUIZAPP.Services;
-using TSSC.Unified.ViewModel;
-
-using iText.IO.Font.Constants;
+﻿using iText.IO.Font.Constants;
 using iText.IO.Image;
 using iText.Kernel.Colors;
 using iText.Kernel.Font;
@@ -18,6 +8,16 @@ using iText.Kernel.Pdf.Canvas;
 using iText.Layout;
 using iText.Layout.Element;
 using iText.Layout.Properties;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using QUIZAPP;
+using QUIZAPP.Models;
+using QUIZAPP.Services;
+using TSSC.Unified.Models;
+using TSSC.Unified.ViewModel;
 namespace TSSC.Unified.Areas.TP.Controllers
 {
     [Area("TP")]
@@ -262,6 +262,35 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     return View(model);
                 }
 
+                //for additional images
+                // Validate additional images
+                if (model.AdditionalImages != null)
+                {
+                    foreach (var file in model.AdditionalImages)
+                    {
+                        if (file == null || file.Length == 0)
+                            continue;
+
+                        var extension = System.IO.Path.GetExtension(file.FileName);
+
+                        if (!allowedImageExtensions.Contains(extension))
+                        {
+                            ModelState.AddModelError(
+                                nameof(model.AdditionalImages),
+                                "Only JPG, JPEG, PNG and WEBP images are allowed.");
+                        }
+
+                        if (file.Length > 5 * 1024 * 1024)
+                        {
+                            ModelState.AddModelError(
+                                nameof(model.AdditionalImages),
+                                "Each additional image cannot exceed 5 MB.");
+                        }
+                    }
+                }
+                //for additional images
+
+
                 // 3. Upload files
                 var uploadFolder = System.IO.Path.Combine(
                     _environment.WebRootPath,
@@ -389,6 +418,40 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
                 await _context.SaveChangesAsync();
 
+                // Save additional images
+                if (model.AdditionalImages != null &&
+                    model.AdditionalImages.Any())
+                {
+                    var additionalImageRecords = new List<TrainingCenterImage>();
+
+                    foreach (var file in model.AdditionalImages)
+                    {
+                        if (file == null || file.Length == 0)
+                            continue;
+
+                        var imagePath = await SaveFileAsync(file);
+
+                        if (!string.IsNullOrEmpty(imagePath))
+                        {
+                            additionalImageRecords.Add(new TrainingCenterImage
+                            {
+                                TrainingCenterId = center.Id,
+                                ImagePath = imagePath,
+                                CreatedDate = DateTime.Now
+                            });
+                        }
+                    }
+
+                    if (additionalImageRecords.Any())
+                    {
+                        _context.TrainingCenterImages.AddRange(
+                            additionalImageRecords);
+
+                        await _context.SaveChangesAsync();
+                    }
+                }
+                // Save additional images
+
                 TempData["Success"] =
                     "Training Center submitted successfully for approval.";
 
@@ -458,7 +521,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     PaymentStatus = center.PaymentStatus,
                     InspectionDate = center.InspectionDate,
                     FinanceStatus = center.FinanceStatus,
-
+                    FinanceRemark=center.FinanceRemark,
                     RegionalHeadStatus = center.RegionalHeadStatus,
                     VerticalHeadStatus = center.VerticalHeadStatus,
                     BusinessHeadStatus = center.BusinessHeadStatus,
@@ -652,6 +715,11 @@ namespace TSSC.Unified.Areas.TP.Controllers
                     .Select(j => (decimal?)j.QPHours)
                     .FirstOrDefaultAsync()
             };
+            model.AdditionalImagePaths = await _context.TrainingCenterImages
+       .AsNoTracking()
+       .Where(x => x.TrainingCenterId == id)
+       .Select(x => x.ImagePath)
+       .ToListAsync();
 
             ViewBag.ApproachRoadPhotoPath = center.ApproachRoadPhotoPath;
             ViewBag.OutsideClassroomPhotoPath = center.OutsideClassroomPhotoPath;

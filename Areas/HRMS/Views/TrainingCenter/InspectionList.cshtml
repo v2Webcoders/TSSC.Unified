@@ -130,6 +130,10 @@
                         <th>Payment Status</th>
                         <th>Inspection Date</th>
                         <th>Inspection Status</th>
+                        
+                        <th>
+                            Finance Remark
+                        </th>
                         <th>Action</th>
                     </tr>
                 </thead>
@@ -276,7 +280,12 @@
                                         </span>
                                     }
                                 </td>
+                    <td>
+                        @(string.IsNullOrWhiteSpace(item.FinanceRemark)
+                                                ? "-"
+                                                : item.FinanceRemark)
 
+                                </td>
                                 <td>
                                     <a asp-area="HRMS"
                                        asp-controller="TrainingCenter"

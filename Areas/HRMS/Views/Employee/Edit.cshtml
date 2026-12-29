@@ -173,7 +173,7 @@
 									</div>
 								</div>
 
-								
+
 								<div class="col-md-3">
 									<label class="form-label">Department <span class="text-danger">*</span></label>
 									<select asp-for="DepartmentId" asp-items="ViewBag.Departments" class="form-select">
@@ -205,11 +205,11 @@
 									<select asp-for="EmployeeType" class="form-select">
 										<option value="">Select Employee Type</option>
 										<option>Permanent</option>
-										
+
 										<option>Contract</option>
-										
+
 										<option>Internship</option>
-										
+
 									</select>
 								</div>
 
@@ -219,9 +219,9 @@
 										<option value="">Select Status</option>
 										<option>Active</option>
 										<option>On Leave</option>
-									
+
 										<option>Relieved</option>
-										
+
 									</select>
 								</div>
 
@@ -229,7 +229,7 @@
 									<label class="form-label">Notice Period</label>
 									<select asp-for="NoticePeriod" class="form-select">
 										<option value="">Select</option>
-										
+
 										<option value="15">15 Days</option>
 										<option value="30">30 Days</option>
 										<option value="60">60 Days</option>
@@ -368,36 +368,23 @@
 										<span asp-validation-for="Password" class="text-danger"></span>
 									</div>
 								}
-								@if (Model.EmployeeId > 0)
-								{
-									<div class="col-md-4">
-										<label class="form-label">Role</label>
-
-										<select asp-for="RoleId"
-												asp-items="ViewBag.Roles"
-												class="form-select"
-												>
-										</select>
-
-										<input type="hidden" asp-for="RoleId" />
-									</div>
-								}
-								else
-								{
-									<div class="col-md-4">
-										<label class="form-label">
-											Role <span class="text-danger">*</span>
-										</label>
-
-										<select asp-for="RoleId"
-												asp-items="ViewBag.Roles"
-												class="form-select">
-											<option value="">Select Role</option>
-										</select>
-
-
-									</div>
-								}
+								<div class="col-md-8">
+									<label class="form-label d-block">Roles</label>
+									<span data-roles-for="@Model.EmployeeId">
+										@foreach (var role in Model.Roles)
+										{
+											<span class="badge bg-primary me-1 mb-1">@role</span>
+										}
+									</span>
+									@if (User.IsInRole("HR") || User.IsInRole("Admin"))
+									{
+										<button type="button" class="btn btn-sm btn-outline-primary ms-2"
+												data-bs-toggle="modal" data-bs-target="#manageRolesModal"
+												data-id="@Model.EmployeeId">
+											Manage Roles
+										</button>
+									}
+								</div>
 								<!-- ================= Status ================= -->
 
 								<div class="col-12 mt-4">
@@ -419,7 +406,7 @@
 								<div class="col-12 mt-4">
 									<input type="hidden" name="submitAction" id="submitAction" value="update" />
 									<button type="submit" class="btn btn-primary" onclick="document.getElementById('submitAction').value ='@(Model.ProfileStatus == "Submitted" ? "activate" : "update")'">
-										
+
 
 										@if (Model.EmployeeId > 0)
 										{
@@ -458,6 +445,8 @@
 		</div>
 	</div>
 </div>
+<partial name="_ManageRolesModal" />
+
 <script>
 	function previewPhoto(input) {
 		if (input.files && input.files[0]) {

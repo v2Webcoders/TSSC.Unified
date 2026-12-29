@@ -197,9 +197,16 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
             switch (tab)
             {
+                //case "Pending":
+                //    query = query.Where(x =>
+                //        x.InspectionStatus == "Pending" &&
+                //        x.RegionalHeadEmployeeId == null);
+                //    break;
                 case "Pending":
                     query = query.Where(x =>
-                        x.InspectionStatus == "Pending" &&
+                        (x.InspectionStatus == "Pending" ||
+                         x.InspectionStatus == "Scheduled" ||
+                         x.InspectionStatus == null) &&
                         x.RegionalHeadEmployeeId == null);
                     break;
 
@@ -233,6 +240,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     CompleteAddress = x.CompleteAddress,
                     PaymentStatus = x.PaymentStatus,
                     FinanceStatus = x.FinanceStatus,
+                    FinanceRemark=x.FinanceRemark,
                     InspectionDate = x.InspectionDate,
                     InspectionStatus = x.InspectionStatus,
                     InspectionCreatedDate = x.InspectionCreatedDate,
@@ -359,6 +367,11 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     .Select(j => (decimal?)j.QPHours)
                     .FirstOrDefaultAsync()
             };
+            model.AdditionalImagePaths = await _context.TrainingCenterImages
+    .AsNoTracking()
+    .Where(x => x.TrainingCenterId == id)
+    .Select(x => x.ImagePath)
+    .ToListAsync();
             ViewBag.ApproachRoadPhotoPath = center.ApproachRoadPhotoPath;
             ViewBag.OutsideClassroomPhotoPath = center.OutsideClassroomPhotoPath;
             ViewBag.InsideClassroomPhotoPath = center.InsideClassroomPhotoPath;
@@ -417,19 +430,19 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     return RedirectToAction(nameof(Information), new { id });
                 }
 
-                if (!Uri.TryCreate(
-                        inspectionLink,
-                        UriKind.Absolute,
-                        out var uri) ||
-                    (uri.Scheme != Uri.UriSchemeHttp &&
-                     uri.Scheme != Uri.UriSchemeHttps) ||
-                    inspectionLink.Length > 1000)
-                {
-                    TempData["Error"] =
-                        "Please enter a valid link starting with https:// or http://.";
+                //if (!Uri.TryCreate(
+                //        inspectionLink,
+                //        UriKind.Absolute,
+                //        out var uri) ||
+                //    (uri.Scheme != Uri.UriSchemeHttp &&
+                //     uri.Scheme != Uri.UriSchemeHttps) ||
+                //    inspectionLink.Length > 1000)
+                //{
+                //    TempData["Error"] =
+                //        "Please enter a valid link starting with https:// or http://.";
 
-                    return RedirectToAction(nameof(Information), new { id });
-                }
+                //    return RedirectToAction(nameof(Information), new { id });
+                //}
             }
             else
             {

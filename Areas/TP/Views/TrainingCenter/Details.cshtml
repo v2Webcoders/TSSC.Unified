@@ -14,15 +14,7 @@
                     <h5 class="nk-block-title">Training Center Details</h5>
                 </div>
 
-                <div class="nk-block-head-content">
-                    <a asp-area="TP"
-                       asp-controller="TrainingCenter"
-                       asp-action="Index"
-                       class="btn btn-outline-light">
-                        <em class="icon ni ni-arrow-left"></em>
-                        Back
-                    </a>
-                </div>
+                
             </div>
         </div>
 
@@ -325,13 +317,36 @@
                             </a>
                         </div>
                     }
+                    @if (Model.AdditionalImagePaths != null &&
+                                        Model.AdditionalImagePaths.Any())
+                    {
+                        <div class="col-md-12 mt-3">
+                            <label class="form-label">Additional Images</label>
+
+                            <div class="row g-3">
+                                @foreach (var image in Model.AdditionalImagePaths)
+                                {
+                                    <div class="col-md-4">
+                                        <a href="@Url.Content(image)" target="_blank">
+                                            <img src="@Url.Content(image)"
+                                                 class="img-thumbnail"
+                                                 style="width:100%; height:200px; object-fit:cover;" />
+                                        </a>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
 
                     @if (string.IsNullOrEmpty(ViewBag.ApproachRoadPhotoPath as string)
                                         && string.IsNullOrEmpty(ViewBag.OutsideClassroomPhotoPath as string)
                                         && string.IsNullOrEmpty(ViewBag.InsideClassroomPhotoPath as string)
                                         && string.IsNullOrEmpty(ViewBag.LabPhotoPath as string)
                                         && string.IsNullOrEmpty(ViewBag.CCTVPhotoPath as string)
-                                        && string.IsNullOrEmpty(ViewBag.CompanySealPath as string))
+                                        && string.IsNullOrEmpty(ViewBag.CompanySealPath as string)
+                                        && (Model.AdditionalImagePaths == null ||
+                                        !Model.AdditionalImagePaths.Any()))
+
                     {
                         <div class="col-md-12">
                             <p class="text-muted">No photos uploaded.</p>
@@ -394,9 +409,7 @@
 
         <!-- Back Button -->
         <div class="text-end mt-3">
-            <a asp-area="TP"
-               asp-controller="TrainingCenter"
-               asp-action="Index"
+            <a href="/TP/TrainingCenter/CenterList"
                class="btn btn-outline-light">
                 <em class="icon ni ni-arrow-left"></em>
                 Back to List

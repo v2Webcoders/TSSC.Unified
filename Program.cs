@@ -91,6 +91,7 @@ builder.Services.AddScoped<StandardsHeadApprovalService>();
 builder.Services.AddScoped<SampleEmployeeSeeder>();
 
 builder.Services.AddScoped<ITPNotifier, TPNotifier>();
+builder.Services.AddScoped<IEmployeeRoleService, EmployeeRoleService>();
 builder.Services.AddMemoryCache();
 
 var app = builder.Build();
