@@ -33,16 +33,16 @@ namespace TSSC.Unified.Models
         // Guest values used by Government batches.
 
         [StringLength(200)]
-        public string? GuestSchemeName { get; set; }
+        public string? ExternalSchemeName { get; set; }
 
         [StringLength(200)]
-        public string? GuestJobRoleName { get; set; }
+        public string? ExternalJobRoleName { get; set; }
 
         [StringLength(200)]
-        public string? GuestTPName { get; set; }
+        public string? ExternalTPName { get; set; }
 
         [StringLength(200)]
-        public string? GuestTCName { get; set; }
+        public string? ExternalTCName { get; set; }
 
         // Common batch dates.
 
@@ -169,7 +169,13 @@ namespace TSSC.Unified.Models
         [StringLength(450)] public string? AssessmentScheduledByUserId { get; set; }
         public DateTime? AssessmentScheduledOn { get; set; }
 
-
+        [StringLength(10)] public string? AssessmentRoute { get; set; }              // SIDH | Portal
+        public DateTime? AssessmentRequestedOn { get; set; }
+        [StringLength(450)] public string? AssessmentRequestedByUserId { get; set; }
+        [StringLength(500)] public string? AssessmentRequestRemarks { get; set; }
+        public DateTime? SidhConfirmedOn { get; set; }
+        [StringLength(450)] public string? SidhConfirmedByUserId { get; set; }
+        [StringLength(100)] public string? SidhReference { get; set; }
     }
 
     [Table("Candidates")]
@@ -205,6 +211,9 @@ namespace TSSC.Unified.Models
 
         [StringLength(50)]
         public string? SourceCandidateId { get; set; }
+
+        
+
 
         public ICollection<BatchCandidate> Enrollments { get; set; }
             = new List<BatchCandidate>();

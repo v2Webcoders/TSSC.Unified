@@ -1,0 +1,179 @@
+@model TSSC.Unified.Models.BatchInspectionReport
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Inspection Report";
+    var m = Model.BatchMonitoring;
+    string YN(bool v) => v ? "Yes" : "No";
+    string Badge(bool v) => v ? "bg-success" : "bg-danger";
+    var finalClass = Model.FinalStatus == "Completed" ? "bg-success" : Model.FinalStatus == "RequiresFollowUp" ? "bg-warning text-dark" : "bg-secondary";
+    var finalText = Model.FinalStatus == "RequiresFollowUp" ? "Requires follow-up" : Model.FinalStatus;
+    void Line(string label, string value, string? badge, string? remarks)
+    {
+        <tr><td>@label</td><td><span class="badge @badge">@value</span></td><td>@remarks</td></tr>
+    }
+}
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">Batch Inspection &amp; Verification Checklist</h3>
+                            <div class="nk-block-des text-soft">Batch <strong>@m.Batch.BatchId</strong> | Screening @m.MonitoringDateTime.ToString("dd MMM yyyy, hh:mm tt") | Submitted @Model.SubmittedOn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+                        </div>
+                        <div class="nk-block-head-content d-print-none">
+                            <a href="/HRMS/BatchMonitoring/BatchList" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em> Back</a>
+                            <button type="button" class="btn btn-primary" onclick="window.print()"><em class="icon ni ni-printer"></em> Print</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card card-bordered mb-3">
+                    <div class="card-inner">
+                        <h6 class="title mb-3">1. Centre details</h6>
+                        <div class="mb-3 p-3 rounded" style="background:#fff4ea; border-left:4px solid #e8731a;">
+                            <div class="small text-soft text-uppercase" style="letter-spacing:.04em;">Training centre</div>
+                            <div class="fw-bold" style="font-size:1.1rem; color:#a3304c;">@(ViewBag.CentreName ?? "-")</div>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-3"><div class="text-soft small">Centre ID</div><strong>@Model.CentreId</strong></div>
+                            <div class="col-md-3"><div class="text-soft small">State</div><strong>@Model.State</strong></div>
+                            <div class="col-md-3"><div class="text-soft small">SPOC name</div><strong>@Model.SpocName</strong></div>
+                            <div class="col-md-3"><div class="text-soft small">Contact number</div><strong>@Model.ContactNumber</strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card card-bordered mb-3">
+                    <div class="card-inner">
+                        <h6 class="title mb-3">2. Batch details</h6>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm text-center mb-0">
+                                <thead class="table-light"><tr><th>Batch ID</th><th>Total trainees</th><th>Present</th><th>Absent</th><th>Drop out</th></tr></thead>
+                                <tbody><tr><td>@m.Batch.BatchId</td><td>@Model.TotalTrainees</td><td>@Model.PresentCount</td><td>@Model.AbsentCount</td><td>@Model.DropOutCount</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card card-bordered mb-3">
+                    <div class="card-inner">
+                        <h6 class="title mb-3">3. Trainer details</h6>
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th style="width:40%">Verification point</th><th style="width:15%">Status</th><th>Remarks</th></tr></thead>
+                            <tbody>
+                                @{
+                                    Line("Trainer name verified", YN(Model.TrainerNameVerified), Badge(Model.TrainerNameVerified), Model.TrainerNameVerifiedRemarks);
+                                    Line("Trainer details available", YN(Model.TrainerDetailsAvailable), Badge(Model.TrainerDetailsAvailable), Model.TrainerDetailsAvailableRemarks);
+                                    Line("Trainer assigned to batch", YN(Model.TrainerAssignedToBatch), Badge(Model.TrainerAssignedToBatch), Model.TrainerAssignedToBatchRemarks);
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card card-bordered mb-3">
+                    <div class="card-inner">
+                        <h6 class="title mb-3">4. Document verification</h6>
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th style="width:40%">Documents / verification points</th><th style="width:15%">Status</th><th>Remarks</th></tr></thead>
+                            <tbody>
+                                @{
+                                    Line("Q/A to trainer conducted", YN(Model.QaTrainerDone), Badge(Model.QaTrainerDone), Model.QaTrainerDoneRemarks);
+                                    Line("Q/A to trainee conducted", YN(Model.QaTraineeDone), Badge(Model.QaTraineeDone), Model.QaTraineeDoneRemarks);
+                                    Line("Supporting documents (trainer certificate / ongoing batch photos)", Model.SupportingDocsStatus, Model.SupportingDocsStatus == "Available" ? "bg-success" : "bg-warning text-dark", Model.SupportingDocsStatusRemarks);
+                                    Line("Batch-related records (video)", Model.VideoRecordsStatus, Model.VideoRecordsStatus == "Available" ? "bg-success" : "bg-warning text-dark", Model.VideoRecordsStatusRemarks);
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card card-bordered mb-3">
+                    <div class="card-inner">
+                        <h6 class="title mb-3">5. Final inspection status</h6>
+                        <p><span class="badge @finalClass fs-6">@finalText</span></p>
+                        <div class="text-soft small">Observations / remarks</div>
+                        <div class="p-3 bg-lighter rounded" style="white-space:pre-wrap; overflow-wrap:anywhere;">@Model.Observations</div>
+                    </div>
+                </div>
+
+                <div class="card card-bordered mb-3">
+                    <div class="card-inner">
+                        <h6 class="title mb-3">6. Inspection sign-off</h6>
+                        <div class="row g-3">
+                            <div class="col-md-6"><div class="text-soft small">Inspected by</div><strong>@Model.InspectedBy</strong></div>
+                            <div class="col-md-6"><div class="text-soft small">Inspection date</div><strong>@Model.InspectionDate.ToString("dd/MM/yyyy")</strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                @{
+                    string Rel(string? p) => string.IsNullOrWhiteSpace(p) ? "" : p.Trim().TrimStart('/');
+                    bool Exists(string? p) { var r = Rel(p); if (r == "") return false; var root = Env.WebRootPath ?? System.IO.Path.Combine(Env.ContentRootPath, "wwwroot"); return System.IO.File.Exists(System.IO.Path.Combine(root, r.Replace('/', System.IO.Path.DirectorySeparatorChar))); }
+                    var photoUrl = Url.Content("~/" + Rel(Model.MonitoringPhotosPath));
+                    var docUrl = Url.Content("~/" + Rel(Model.SupportingDocumentPath));
+                }
+                <div class="card card-bordered mb-3">
+                    <div class="card-inner">
+                        <h6 class="title mb-3">7. Uploaded evidence</h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="text-soft small mb-1">Monitoring photo</div>
+                                @if (string.IsNullOrWhiteSpace(Model.MonitoringPhotosPath))
+                                {
+                                    <span class="badge bg-light text-dark">Not uploaded</span>
+                                }
+                                else if (!Exists(Model.MonitoringPhotosPath))
+                                {
+                                    <span class="badge bg-danger">File not found on server</span> <div class="small text-soft">@Model.MonitoringPhotosPath</div>
+                                }
+                                else
+                                {
+                                    <a href="@photoUrl" target="_blank" rel="noopener noreferrer"><img src="@photoUrl" alt="Monitoring photo" style="max-width:100%; max-height:260px; border:1px solid #d8dee8; border-radius:4px;" /></a>
+                                    <div class="mt-2 d-print-none">
+                                        <a href="@photoUrl" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary"><em class="icon ni ni-img"></em> Open photo</a>
+                                        <a href="@photoUrl" download class="btn btn-sm btn-outline-light"><em class="icon ni ni-download"></em> Download</a>
+                                    </div>
+                                }
+                            </div>
+                            <div class="col-md-6">
+                                <div class="text-soft small mb-1">Supporting document (PDF)</div>
+                                @if (string.IsNullOrWhiteSpace(Model.SupportingDocumentPath))
+                                {
+                                    <span class="badge bg-light text-dark">Not uploaded</span>
+                                }
+                                else if (!Exists(Model.SupportingDocumentPath))
+                                {
+                                    <span class="badge bg-danger">File not found on server</span> <div class="small text-soft">@Model.SupportingDocumentPath</div>
+                                }
+                                else
+                                {
+                                    <div><em class="icon ni ni-file-pdf text-danger"></em> @System.IO.Path.GetFileName(Model.SupportingDocumentPath)</div>
+                                    <div class="mt-2 d-print-none">
+                                        <a href="@docUrl" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary"><em class="icon ni ni-eye"></em> View PDF</a>
+                                        <a href="@docUrl" download class="btn btn-sm btn-outline-light"><em class="icon ni ni-download"></em> Download</a>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card card-bordered mb-3">
+                    <div class="card-inner">
+                        <h6 class="title mb-3">8. Submission record</h6>
+                        <div class="row g-3">
+                            <div class="col-md-4"><div class="text-soft small">Submitted by</div><strong>@(ViewBag.SubmittedByName ?? Model.SubmittedByUserId)</strong></div>
+                            <div class="col-md-4"><div class="text-soft small">Submitted on</div><strong>@Model.SubmittedOn.ToLocalTime().ToString("dd/MM/yyyy hh:mm tt")</strong></div>
+                            <div class="col-md-4"><div class="text-soft small">Screening status</div><strong>@m.Status</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

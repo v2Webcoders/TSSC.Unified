@@ -1,0 +1,48 @@
+@using TSSC.Unified.ViewModel
+@model PaidAssessmentQueueVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Paid Assessment Requests";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok)
+  { <div class="alert alert-success alert-dismissible fade show">@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string err)
+  { <div class="alert alert-danger alert-dismissible fade show">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+  <div class="nk-block-head nk-block-head-sm">
+    <h3 class="nk-block-title page-title">Paid Assessment Requests</h3>
+    <p class="text-soft">Batches whose training is completed and whose payment is verified by Finance.</p>
+                    <ul class="nav nav-tabs mt-2">
+                        <li class="nav-item"><a class="nav-link @(Model.Scope == "ready" ? "active" : "")" asp-action="Index" asp-route-scope="ready">Ready to request</a></li>
+                        <li class="nav-item"><a class="nav-link @(Model.Scope == "requested" ? "active" : "")" asp-action="Index" asp-route-scope="requested">Requested</a></li>
+                        <li class="nav-item"><a class="nav-link @(Model.Scope == "all" ? "active" : "")" asp-action="Index" asp-route-scope="all">All</a></li>
+                    </ul>
+  </div>
+  <div class="card card-bordered"><div class="card-inner">
+    <table class="datatable-init-export nowrap table" data-export-title="Paid Assessment Requests" data-auto-responsive="false">
+      <thead><tr><th>Batch</th><th>Project</th><th>Training partner</th><th>Job role</th><th>Candidates</th><th>Payment verified</th>
+        <th>Route</th><th>Stage</th><th>Scheduled</th><th>Pass</th><th>Fail / absent</th><th></th></tr></thead>
+      <tbody>
+      @foreach (var i in Model.Items)
+      {
+          <tr>
+            <td>@i.BatchCode</td><td>@i.ProjectName</td><td>@i.TpName</td><td>@i.JobRoleName</td><td>@i.Candidates</td>
+            <td data-order="@(i.PaymentVerifiedOn?.ToString("yyyyMMdd"))">@(i.PaymentVerifiedOn?.ToLocalTime().ToString("dd/MM/yyyy"))</td>
+            <td>@(i.Route == "SIDH" ? "SIDH" : i.Route == "Portal" ? "TSSC portal" : "-")@(i.Route == "SIDH" && i.SidhConfirmed ? " (confirmed)" : "")</td>
+            <td><span class="badge bg-@(i.Stage == "Ready to request" ? "warning" : i.Stage == "Requested" ? "info" : "success")">@i.Stage</span></td>
+            <td data-order="@(i.ScheduledDate?.ToString("yyyyMMdd"))">@(i.ScheduledDate?.ToString("dd/MM/yyyy"))</td>
+            <td>@(i.LatestAttempt > 0 ? i.Passed.ToString() : "-")</td><td>@(i.LatestAttempt > 0 ? i.Failed.ToString() : "-")</td>
+            <td>
+              @if (!i.IsRequested)
+              { <a asp-action="RequestAssessment" asp-route-id="@i.BatchRecordId" class="btn btn-sm btn-primary">Request assessment</a> }
+              else if (!i.IsScheduled)
+              { <a asp-action="RequestAssessment" asp-route-id="@i.BatchRecordId" class="btn btn-sm btn-outline-primary">Change request</a> }
+            </td>
+          </tr>
+      }
+      </tbody>
+    </table>
+  </div></div>
+</div></div></div></div>

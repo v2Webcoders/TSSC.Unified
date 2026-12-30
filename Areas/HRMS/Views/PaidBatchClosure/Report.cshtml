@@ -1,0 +1,187 @@
+@using TSSC.Unified.ViewModel
+@using System.Globalization
+@model ClosureVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Batch closure report";
+    var inr = CultureInfo.GetCultureInfo("en-IN");
+    var inv = CultureInfo.InvariantCulture;
+    var hasTarget = Model.AllocationTarget is > 0;
+    var passPct = hasTarget ? Math.Min(100m, Model.AllocationPassedPercent ?? 0) : 0;
+    var enrPct = hasTarget ? Math.Min(100m, Model.AllocationEnrolledPercent ?? 0) : 0;
+}
+<style>
+    .cl-kpi {
+        text-align: center;
+        padding: .75rem .25rem;
+        border-radius: 6px;
+        background: #f5f6fa;
+        height: 100%;
+    }
+
+        .cl-kpi .v {
+            font-size: 1.6rem;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+
+        .cl-kpi .l {
+            font-size: .75rem;
+            color: #8094ae;
+            text-transform: uppercase;
+            letter-spacing: .03em;
+        }
+
+    .cl-step {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #0b5ea8;
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: .8rem;
+        margin-right: .5rem;
+    }
+
+    .cl-fin td, .cl-fin th {
+        padding: .45rem .75rem;
+    }
+
+    @@media print {
+        .d-print-none, .nk-sidebar, .nk-header, .nk-footer {
+            display: none !important;
+        }
+
+        .nk-wrap, .nk-content {
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .card {
+            break-inside: avoid;
+            box-shadow: none !important;
+        }
+    }
+</style>
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+                @if (TempData["SuccessMessage"] is string ok)
+                {
+                    <div class="alert alert-success alert-dismissible fade show d-print-none">@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                }
+                @if (TempData["ErrorMessage"] is string err)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show d-print-none">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                }
+
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">Batch closure report - @Model.BatchCode <span class="badge bg-success align-middle">Closed</span></h3>
+                            <div class="mt-1">
+                                <span class="badge bg-outline-primary">@Model.ProjectName</span>
+                                <span class="badge bg-outline-secondary">@Model.TpName</span>
+                                <span class="badge bg-outline-secondary">@Model.JobRoleName</span>
+                                <span class="badge bg-@(Model.Route == "SIDH" ? "info" : "primary")">@(Model.Route == "SIDH" ? "SIDH route" : "TSSC portal route")</span>
+                            </div>
+                            <p class="text-soft mt-2 mb-0">
+                                Training completed @Model.TrainingCompletedOn?.ToString("dd/MM/yyyy")
+                                &nbsp;&bull;&nbsp; Closed on @Model.ClosedOn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                @if (Model.Route == "SIDH")
+                                {
+                                    <text>&nbsp;&bull;&nbsp; SIDH ref <strong>@Model.SidhReference</strong></text>
+                                }
+                            </p>
+                        </div>
+                        <div class="nk-block-head-content d-print-none">
+                            <a href="/HRMS/PaidBatchClosure/Index?scope=closed" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em><span>Back to list</span></a>
+                            <button type="button" class="btn btn-primary" onclick="window.print()"><em class="icon ni ni-printer"></em><span>Print</span></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card card-bordered mb-3">
+                    <div class="card-inner">
+                        <h6 class="mb-3"><span class="cl-step">1</span>Target vs achievement</h6>
+                        @if (!hasTarget)
+                        {
+                            <p class="text-soft mb-0">No allocation target was recorded for this project and Training Partner.</p>
+                        }
+                        else
+                        {
+                            <div class="row g-2 text-center mb-3">
+                                <div class="col-6 col-md-3"><div class="cl-kpi"><div class="v">@Model.AllocationTarget</div><div class="l">Target</div></div></div>
+                                <div class="col-6 col-md-3"><div class="cl-kpi"><div class="v">@Model.AllocationEnrolled</div><div class="l">Enrolled at closure</div></div></div>
+                                <div class="col-6 col-md-3"><div class="cl-kpi"><div class="v text-success">@Model.AllocationPassed</div><div class="l">Passed at closure</div></div></div>
+                                <div class="col-6 col-md-3"><div class="cl-kpi"><div class="v">@Math.Max(0, Model.AllocationTarget!.Value - Model.AllocationPassed)</div><div class="l">Pending vs target</div></div></div>
+                            </div>
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between small"><span>Enrolled</span><span>@Model.AllocationEnrolledPercent?.ToString("0.#")%</span></div>
+                                <div class="progress" style="height:8px"><div class="progress-bar bg-info" style="width:@enrPct.ToString("0.#", inv)%"></div></div>
+                            </div>
+                            <div>
+                                <div class="d-flex justify-content-between small"><span>Passed</span><span>@Model.AllocationPassedPercent?.ToString("0.#")%</span></div>
+                                <div class="progress" style="height:8px"><div class="progress-bar bg-success" style="width:@passPct.ToString("0.#", inv)%"></div></div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="card card-bordered mb-3">
+                    <div class="card-inner">
+                        <h6 class="mb-3"><span class="cl-step">2</span>This batch - results</h6>
+                        <div class="row g-2 text-center">
+                            <div class="col-4 col-md"><div class="cl-kpi"><div class="v">@Model.Enrolled</div><div class="l">Enrolled</div></div></div>
+                            <div class="col-4 col-md"><div class="cl-kpi"><div class="v">@Model.Assessed</div><div class="l">Assessed</div></div></div>
+                            <div class="col-4 col-md"><div class="cl-kpi"><div class="v text-success">@Model.Passed</div><div class="l">Passed</div></div></div>
+                            <div class="col-4 col-md"><div class="cl-kpi"><div class="v text-danger">@Model.Failed</div><div class="l">Failed</div></div></div>
+                            <div class="col-4 col-md"><div class="cl-kpi"><div class="v">@Model.Absent</div><div class="l">Absent</div></div></div>
+                            <div class="col-4 col-md"><div class="cl-kpi"><div class="v">@Model.PassPercent.ToString("0.#")%</div><div class="l">Pass rate</div></div></div>
+                        </div>
+                        <p class="text-soft small mt-2 mb-0">
+                            @if (Model.Route == "SIDH")
+                            {
+                                <text>Results uploaded on SIDH (reference <strong>@Model.SidhReference</strong>).</text>
+                            }
+                            else
+                            {
+                                <text><strong>@Model.Certified</strong> certificate@(Model.Certified == 1 ? "" : "s") issued from the portal.</text>
+                            }
+                        </p>
+                    </div>
+                </div>
+
+                <div class="card card-bordered mb-3">
+                    <div class="card-inner">
+                        <h6 class="mb-3"><span class="cl-step">3</span>Financial summary (&#8377;)</h6>
+                        <table class="table table-borderless cl-fin mb-0">
+                            <tr><td>Assessment fee collected</td><td class="text-end">@Model.AssessmentFeeCollected.ToString("N2", inr)</td></tr>
+                            <tr><td>Other collections</td><td class="text-end">@Model.OtherCollections.ToString("N2", inr)</td></tr>
+                            <tr class="border-top"><th>Total collections</th><th class="text-end">@Model.TotalCollections.ToString("N2", inr)</th></tr>
+                            <tr><td>Assessment agency cost</td><td class="text-end">@Model.AssessmentAgencyCost.ToString("N2", inr)</td></tr>
+                            <tr><td>Other costs</td><td class="text-end">@Model.OtherCosts.ToString("N2", inr)</td></tr>
+                            <tr><td>Refunds@(Model.RefundAmount > 0 && !string.IsNullOrWhiteSpace(Model.RefundReason) ? " - " + Model.RefundReason : "")</td><td class="text-end">@Model.RefundAmount.ToString("N2", inr)</td></tr>
+                            <tr class="border-top"><th>Total costs and refunds</th><th class="text-end">@Model.TotalOutflow.ToString("N2", inr)</th></tr>
+                            <tr class="border-top">
+                                <th class="fs-5">Net revenue</th>
+                                <th class="text-end fs-5 @(Model.NetRevenue < 0 ? "text-danger" : "text-success")">@Model.NetRevenue.ToString("N2", inr)</th>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card card-bordered">
+                    <div class="card-inner">
+                        <h6 class="mb-2"><span class="cl-step">4</span>Closing remarks</h6>
+                        <p class="mb-0" style="white-space:pre-wrap">@Model.Remarks</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

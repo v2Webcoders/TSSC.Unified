@@ -1,0 +1,75 @@
+@using TSSC.Unified.ViewModel
+@using System.Globalization
+@model CsrProjectClosureVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "CSR project closure report";
+    var inr = CultureInfo.GetCultureInfo("en-IN");
+}
+<style>
+  .cl-kpi { text-align:center; padding:.75rem .25rem; border-radius:6px; background:#f5f6fa; height:100%; }
+  .cl-kpi .v { font-size:1.6rem; font-weight:700; line-height:1.1; }
+  .cl-kpi .l { font-size:.75rem; color:#8094ae; text-transform:uppercase; letter-spacing:.03em; }
+  .cl-step { width:26px; height:26px; border-radius:50%; background:#0b5ea8; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:.8rem; margin-right:.5rem; }
+  .cl-side { position:sticky; top:80px; }
+  .cl-row { display:flex; justify-content:space-between; padding:.35rem 0; border-bottom:1px dashed #e5e9f2; }
+  .cl-row:last-child { border-bottom:0; }
+  .cl-flow span { display:inline-block; padding:.25rem .7rem; border-radius:20px; background:#e5e9f2; color:#526484; font-size:.8rem; margin-right:.25rem; }
+  .cl-flow span.done { background:#1ee0ac; color:#fff; } .cl-flow span.now { background:#0b5ea8; color:#fff; }
+  @@media print { .d-print-none, .nk-sidebar, .nk-header, .nk-footer { display:none !important; } .card { break-inside:avoid; box-shadow:none !important; } }
+</style>
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok)
+  { <div class="alert alert-success alert-dismissible fade show d-print-none">@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  <div class="nk-block-head nk-block-head-sm">
+    <div class="nk-block-between">
+      <div class="nk-block-head-content">
+        <h3 class="nk-block-title page-title">CSR closure report - @Model.ProjectName <span class="badge bg-success align-middle">Closed</span></h3>
+        <p class="text-soft mb-0">Closed on @Model.ClosedOn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</p>
+      </div>
+      <div class="nk-block-head-content d-print-none">
+        <a href="/HRMS/CsrProjectClosure/Index?scope=closed" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em><span>Back to list</span></a>
+        <a href="/HRMS/CsrProjectClosure/Pdf/@Model.ProjectId" class="btn btn-primary"><em class="icon ni ni-download"></em><span>Download PDF</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <h6 class="mb-3"><span class="cl-step">1</span>Target vs achievement</h6>
+    <div class="row g-2 text-center">
+      <div class="col-6 col-md"><div class="cl-kpi"><div class="v">@Model.Target</div><div class="l">Target</div></div></div>
+      <div class="col-6 col-md"><div class="cl-kpi"><div class="v">@Model.BatchCount</div><div class="l">Batches</div></div></div>
+      <div class="col-6 col-md"><div class="cl-kpi"><div class="v">@Model.Enrolled</div><div class="l">Enrolled (@Model.EnrolledPercent.ToString("0.#")%)</div></div></div>
+      <div class="col-6 col-md"><div class="cl-kpi"><div class="v">@Model.Passed</div><div class="l">Passed (@Model.PassRate.ToString("0.#")%)</div></div></div>
+      <div class="col-6 col-md"><div class="cl-kpi"><div class="v text-success">@Model.Certified</div><div class="l">Certified (@Model.AchievedPercent.ToString("0.#")%)</div></div></div>
+    </div>
+    <div class="table-responsive mt-3"><table class="table table-sm mb-0">
+      <thead><tr><th>Batch</th><th>Training partner</th><th>Job role</th><th>Enrolled</th><th>Assessed</th><th>Passed</th><th>Certified</th></tr></thead>
+      <tbody>@foreach (var b in Model.Batches) { <tr><td>@b.BatchCode</td><td>@b.TpName</td><td>@b.JobRoleName</td><td>@b.Enrolled</td><td>@b.Assessed</td><td>@b.Passed</td><td>@b.Certified</td></tr> }</tbody>
+    </table></div>
+  </div></div>
+
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <h6 class="mb-3"><span class="cl-step">2</span>Financial summary (&#8377;)</h6>
+    <table class="table table-borderless mb-0">
+      <tr><td>Approved budget</td><td class="text-end">@Model.Budget.ToString("N2", inr)</td></tr>
+      <tr><td>Training</td><td class="text-end">@Model.UtilTraining.ToString("N2", inr)</td></tr>
+      <tr><td>Assessment</td><td class="text-end">@Model.UtilAssessment.ToString("N2", inr)</td></tr>
+      <tr><td>Certification</td><td class="text-end">@Model.UtilCertification.ToString("N2", inr)</td></tr>
+      <tr><td>Other</td><td class="text-end">@Model.UtilOther.ToString("N2", inr)</td></tr>
+      <tr class="border-top"><th>Total utilised (@Model.UtilisedPercent.ToString("0.#")%)</th><th class="text-end">@Model.Utilised.ToString("N2", inr)</th></tr>
+      <tr><th>Balance</th><th class="text-end @(Model.Balance < 0 ? "text-danger" : "text-success")">@Model.Balance.ToString("N2", inr)</th></tr>
+    </table>
+    @if (!string.IsNullOrWhiteSpace(Model.FinanceRemarks)) { <p class="text-soft mt-2 mb-0">Finance remarks: @Model.FinanceRemarks</p> }
+  </div></div>
+
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <h6 class="mb-2"><span class="cl-step">3</span>Impact assessment</h6>
+    <p class="mb-0" style="white-space:pre-wrap">@Model.ImpactNotes</p>
+  </div></div>
+  <div class="card card-bordered"><div class="card-inner">
+    <h6 class="mb-2"><span class="cl-step">4</span>Closing remarks</h6>
+    <p class="mb-0" style="white-space:pre-wrap">@Model.ClosingRemarks</p>
+  </div></div>
+</div></div></div></div>

@@ -41,14 +41,14 @@ public class GovernmentBatchController : Controller
                 SchemeType = x.GovernmentSchemeType,
                 SchemeProgramModel = x.SchemeProgramModel,
                 SubScheme = x.SubScheme,
-                JobRole = x.GuestJobRoleName,
+                JobRole = x.ExternalJobRoleName,
                 BatchType = x.GovernmentBatchType,
                 BatchSize = x.BatchSize,
                 EnrolledCandidates = x.EnrolledCandidates,
                 StartDate = x.StartDate,
                 EndDate = x.EndDate,
-                TpName = x.GuestTPName,
-                TcName = x.GuestTCName,
+                TpName = x.ExternalTPName,
+                TcName = x.ExternalTCName,
                 State = x.State,
                 AgencyName = x.AssessmentAgencyName,
                 AgencyRefId = x.AssessmentAgencyRefId,
@@ -299,23 +299,23 @@ public class GovernmentBatchController : Controller
         Track("Tracker Source", b.TrackerSource, N(vm.TrackerSource), () => b.TrackerSource = N(vm.TrackerSource));
         Track("Scheme Type", b.GovernmentSchemeType, N(vm.GovernmentSchemeType), () => b.GovernmentSchemeType = N(vm.GovernmentSchemeType));
         Track("Scheme/Program/Model", b.SchemeProgramModel, N(vm.SchemeProgramModel), () =>
-        { b.SchemeProgramModel = N(vm.SchemeProgramModel); b.GuestSchemeName = N(vm.SchemeProgramModel); });
+        { b.SchemeProgramModel = N(vm.SchemeProgramModel); b.ExternalSchemeName = N(vm.SchemeProgramModel); });
         Track("Sub Scheme", b.SubScheme, N(vm.SubScheme), () => b.SubScheme = N(vm.SubScheme));
         if (roleChanged && role != null)
             Track("Job Role", b.JobRoleId, role.Id, () =>
             {
                 b.JobRoleId = role.Id;
                 var gjr = $"{role.JobRoleTitle} - ({role.QPCode})" + (string.IsNullOrWhiteSpace(role.QPVersion) ? "" : $" - {role.QPVersion}");
-                b.GuestJobRoleName = gjr.Length > 200 ? gjr[..200] : gjr;
-               // b.GuestJobRoleName = $"{role.JobRoleTitle} - ({role.QPCode})" + (string.IsNullOrWhiteSpace(role.QPVersion) ? "" : $" - {role.QPVersion}");
+                b.ExternalJobRoleName = gjr.Length > 200 ? gjr[..200] : gjr;
+               // b.ExternalJobRoleName = $"{role.JobRoleTitle} - ({role.QPCode})" + (string.IsNullOrWhiteSpace(role.QPVersion) ? "" : $" - {role.QPVersion}");
             });
         Track("Batch Type", b.GovernmentBatchType, N(vm.GovernmentBatchType), () => b.GovernmentBatchType = N(vm.GovernmentBatchType));
         Track("Batch Size", b.BatchSize, vm.BatchSize, () => b.BatchSize = vm.BatchSize);
         Track("Enrolled Candidates", b.EnrolledCandidates, vm.EnrolledCandidates, () => b.EnrolledCandidates = vm.EnrolledCandidates);
         Track("Start Date", b.StartDate, vm.StartDate!.Value.Date, () => b.StartDate = vm.StartDate!.Value.Date);
         Track("End Date", b.EndDate, vm.EndDate!.Value.Date, () => b.EndDate = vm.EndDate!.Value.Date);
-        Track("TP Name", b.GuestTPName, N(vm.GuestTPName), () => b.GuestTPName = N(vm.GuestTPName));
-        Track("TC Name", b.GuestTCName, N(vm.GuestTCName), () => b.GuestTCName = N(vm.GuestTCName));
+        Track("TP Name", b.ExternalTPName, N(vm.ExternalTPName), () => b.ExternalTPName = N(vm.ExternalTPName));
+        Track("TC Name", b.ExternalTCName, N(vm.ExternalTCName), () => b.ExternalTCName = N(vm.ExternalTCName));
         Track("State", b.State, N(vm.State), () => b.State = N(vm.State));
         Track("TP Spoc Name", b.TPSpocName, N(vm.TPSpocName), () => b.TPSpocName = N(vm.TPSpocName));
         Track("TP Spoc Email", b.TPSpocEmail, N(vm.TPSpocEmail), () => b.TPSpocEmail = N(vm.TPSpocEmail));
@@ -374,8 +374,8 @@ public class GovernmentBatchController : Controller
             EnrolledCandidates = b.EnrolledCandidates,
             StartDate = b.StartDate,
             EndDate = b.EndDate,
-            GuestTPName = b.GuestTPName,
-            GuestTCName = b.GuestTCName,
+            ExternalTPName = b.ExternalTPName,
+            ExternalTCName = b.ExternalTCName,
             State = b.State,
             TPSpocName = b.TPSpocName,
             TPSpocEmail = b.TPSpocEmail,

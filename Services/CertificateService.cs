@@ -25,9 +25,9 @@ namespace TSSC.Unified.Services
 
         private string Root => Path.Combine(_env.ContentRootPath, "App_Data", "certificates");
 
-        // CSR batch, training completed
+        // CSR batch with training completed, or Paid batch on the Portal route
         public Task<Batch?> GetBatchAsync(int id) =>
-            _db.Batches.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id && b.TemplateType == "CSR" && b.TrainingCompletedOn != null);
+            _db.Batches.AsNoTracking().Where(AssessmentRules.Certifiable).FirstOrDefaultAsync(b => b.Id == id);
 
         // Candidates whose LATEST assessment result is Pass, with their certificate (if any)
         public async Task<List<CertCandidateRow>> GetRowsAsync(int batchId)

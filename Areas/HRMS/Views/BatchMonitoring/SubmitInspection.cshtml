@@ -1,0 +1,181 @@
+@using TSSC.Unified.ViewModel
+@model InspectionReportVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Batch Inspection & Verification Checklist";
+
+    string Lc(bool? v) => v.HasValue ? v.Value.ToString().ToLowerInvariant() : "";
+
+    // one checklist row: point | radio options | remarks
+    void Row(string name, string label, string? current, (string Value, string Text)[] options, string? remarks)
+    {
+        <tr>
+            <td>@label</td>
+            <td>
+                <div class="d-flex flex-wrap gap-3">
+                    @foreach (var o in options)
+                    {
+                        <div class="custom-control custom-radio">
+                            <input type="radio" class="custom-control-input" id="@(name)_@o.Value" name="@name" value="@o.Value" checked="@(current == o.Value)" />
+                            <label class="custom-control-label" for="@(name)_@o.Value">@o.Text</label>
+                        </div>
+                    }
+                </div>
+                @Html.ValidationMessage(name, "", new { @class = "text-danger small" })
+            </td>
+            <td><input type="text" name="@(name)Remarks" value="@remarks" maxlength="300" class="form-control form-control-sm" placeholder="Remarks (optional)" /></td>
+        </tr>
+    }
+    var yn = new[] { ("true", "Yes"), ("false", "No") };
+    var ap = new[] { ("Available", "Available"), ("Pending", "Pending") };
+}
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">Batch Inspection &amp; Verification Checklist</h3>
+                            <div class="nk-block-des text-soft"><p>Batch: <strong>@Model.BatchNumber</strong> <span class="mx-2">|</span> Screening: @(Model.MonitoringDateTime?.ToString("dd-MMM-yyyy hh:mm tt") ?? "-")</p></div>
+                        </div>
+                        <div class="nk-block-head-content"><a href="/HRMS/BatchMonitoring/BatchList" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em> Back</a></div>
+                    </div>
+                </div>
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger"><strong>Please correct the highlighted items.</strong><div asp-validation-summary="ModelOnly" class="mb-0"></div></div>
+                }
+
+                <form asp-area="HRMS" asp-controller="BatchMonitoring" asp-action="SubmitInspection" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <input asp-for="BatchMonitoringId" type="hidden" />
+
+                    <!-- 1 -->
+                    <div class="card card-bordered mb-3">
+                        <div class="card-inner">
+                            <h6 class="title mb-3">1. Centre details</h6>
+                            <div class="mb-3 p-3 rounded" style="background:#fff4ea; border-left:4px solid #e8731a;">
+                                <div class="small text-soft text-uppercase" style="letter-spacing:.04em;">Training centre</div>
+                                <div class="fw-bold" style="font-size:1.1rem; color:#a3304c;">@(string.IsNullOrWhiteSpace(Model.CentreName) ? "Centre name not available" : Model.CentreName)</div>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-3"><label asp-for="CentreId" class="form-label">Centre ID</label><input asp-for="CentreId" class="form-control" maxlength="50" /><span asp-validation-for="CentreId" class="text-danger small"></span></div>
+                                <div class="col-md-3"><label asp-for="State" class="form-label">State</label><input asp-for="State" class="form-control" maxlength="100" /><span asp-validation-for="State" class="text-danger small"></span></div>
+                                <div class="col-md-3"><label asp-for="SpocName" class="form-label">SPOC name</label><input asp-for="SpocName" class="form-control" maxlength="150" /><span asp-validation-for="SpocName" class="text-danger small"></span></div>
+                                <div class="col-md-3"><label asp-for="ContactNumber" class="form-label">Contact number</label><input asp-for="ContactNumber" class="form-control" maxlength="20" inputmode="tel" /><span asp-validation-for="ContactNumber" class="text-danger small"></span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2 -->
+                    <div class="card card-bordered mb-3">
+                        <div class="card-inner">
+                            <h6 class="title mb-3">2. Batch details</h6>
+                            <div class="row g-3">
+                                <div class="col-6 col-md-3"><label class="form-label">Batch ID</label><div class="form-control bg-light">@Model.BatchNumber</div></div>
+                                <div class="col-6 col-md-2"><label asp-for="TotalTrainees" class="form-label">Total trainees</label><input asp-for="TotalTrainees" type="number" min="0" class="form-control" /><span asp-validation-for="TotalTrainees" class="text-danger small"></span></div>
+                                <div class="col-6 col-md-2"><label asp-for="PresentCount" class="form-label">Present</label><input asp-for="PresentCount" type="number" min="0" class="form-control" /><span asp-validation-for="PresentCount" class="text-danger small"></span></div>
+                                <div class="col-6 col-md-2"><label asp-for="AbsentCount" class="form-label">Absent</label><input asp-for="AbsentCount" type="number" min="0" class="form-control" /><span asp-validation-for="AbsentCount" class="text-danger small"></span></div>
+                                <div class="col-6 col-md-3"><label asp-for="DropOutCount" class="form-label">Drop out</label><input asp-for="DropOutCount" type="number" min="0" class="form-control" /><span asp-validation-for="DropOutCount" class="text-danger small"></span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3 -->
+                    <div class="card card-bordered mb-3">
+                        <div class="card-inner">
+                            <h6 class="title mb-3">3. Trainer details</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead><tr><th style="width:30%">Verification point</th><th style="width:30%">Status</th><th>Remarks</th></tr></thead>
+                                    <tbody>
+                                        @{
+                                            Row("TrainerNameVerified", "Trainer name verified", Lc(Model.TrainerNameVerified), yn, Model.TrainerNameVerifiedRemarks);
+                                            Row("TrainerDetailsAvailable", "Trainer details available", Lc(Model.TrainerDetailsAvailable), yn, Model.TrainerDetailsAvailableRemarks);
+                                            Row("TrainerAssignedToBatch", "Trainer assigned to batch", Lc(Model.TrainerAssignedToBatch), yn, Model.TrainerAssignedToBatchRemarks);
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4 -->
+                    <div class="card card-bordered mb-3">
+                        <div class="card-inner">
+                            <h6 class="title mb-3">4. Document verification</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead><tr><th style="width:30%">Documents / verification points</th><th style="width:30%">Status</th><th>Remarks</th></tr></thead>
+                                    <tbody>
+                                        @{
+                                            Row("QaTrainerDone", "Q/A to trainer conducted", Lc(Model.QaTrainerDone), yn, Model.QaTrainerDoneRemarks);
+                                            Row("QaTraineeDone", "Q/A to trainee conducted", Lc(Model.QaTraineeDone), yn, Model.QaTraineeDoneRemarks);
+                                            Row("SupportingDocsStatus", "Supporting documents (trainer certificate / ongoing batch photos)", Model.SupportingDocsStatus, ap, Model.SupportingDocsStatusRemarks);
+                                            Row("VideoRecordsStatus", "Batch-related records (video)", Model.VideoRecordsStatus, ap, Model.VideoRecordsStatusRemarks);
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5 -->
+                    <div class="card card-bordered mb-3">
+                        <div class="card-inner">
+                            <h6 class="title mb-3">5. Final inspection status</h6>
+                            <div class="d-flex flex-wrap gap-4 mb-2">
+                                @foreach (var o in new[] { ("Completed", "Completed"), ("Pending", "Pending"), ("RequiresFollowUp", "Requires follow-up") })
+                                {
+                                    <div class="custom-control custom-radio">
+                                        <input type="radio" class="custom-control-input" id="fs_@o.Item1" name="FinalStatus" value="@o.Item1" checked="@(Model.FinalStatus == o.Item1)" />
+                                        <label class="custom-control-label" for="fs_@o.Item1">@o.Item2</label>
+                                    </div>
+                                }
+                            </div>
+                            @Html.ValidationMessage("FinalStatus", "", new { @class = "text-danger small" })
+                            <div class="text-soft small mb-3">"Requires follow-up" automatically flags the batch so it stays on the monitoring list.</div>
+                            <label asp-for="Observations" class="form-label">Observations / remarks</label>
+                            <textarea asp-for="Observations" class="form-control" rows="4" maxlength="2000" placeholder="Enter observations or issues found during the inspection"></textarea>
+                            <span asp-validation-for="Observations" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <!-- 6 -->
+                    <div class="card card-bordered mb-3">
+                        <div class="card-inner">
+                            <h6 class="title mb-3">6. Inspection sign-off</h6>
+                            <div class="row g-3">
+                                <div class="col-md-6"><label asp-for="InspectedBy" class="form-label">Inspected by</label><input asp-for="InspectedBy" class="form-control" maxlength="150" /><span asp-validation-for="InspectedBy" class="text-danger small"></span></div>
+                                <div class="col-md-6"><label asp-for="InspectionDate" class="form-label">Inspection date</label><input asp-for="InspectionDate" type="date" asp-format="{0:yyyy-MM-dd}" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" /><span asp-validation-for="InspectionDate" class="text-danger small"></span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- evidence -->
+                    <div class="card card-bordered mb-3">
+                        <div class="card-inner">
+                            <h6 class="title mb-3">Evidence <span class="text-soft fw-normal">(optional)</span></h6>
+                            <div class="row g-3">
+                                <div class="col-md-6"><label asp-for="MonitoringPhotos" class="form-label">Monitoring photo</label><input asp-for="MonitoringPhotos" type="file" class="form-control" accept=".jpg,.jpeg,.png" /><span asp-validation-for="MonitoringPhotos" class="text-danger small"></span><small class="text-muted">JPG, JPEG or PNG; maximum 5 MB.</small></div>
+                                <div class="col-md-6"><label asp-for="SupportingDocument" class="form-label">Supporting document</label><input asp-for="SupportingDocument" type="file" class="form-control" accept=".pdf" /><span asp-validation-for="SupportingDocument" class="text-danger small"></span><small class="text-muted">PDF only; maximum 5 MB.</small></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-12 mb-4">
+                        <a href="/HRMS/BatchMonitoring/BatchList" class="btn btn-outline-light">Cancel</a>
+                        <button type="submit" class="btn btn-primary"><em class="icon ni ni-check-circle"></em> Submit Report</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<partial name="_ValidationScriptsPartial" />
+ }

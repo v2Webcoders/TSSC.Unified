@@ -1,0 +1,52 @@
+@using TSSC.Unified.ViewModel
+@model PaidAssessmentRequestVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Request Assessment";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content">
+      <h3 class="nk-block-title page-title">@(Model.IsUpdate ? "Change assessment request" : "Request assessment") - @Model.BatchCode</h3>
+      <p class="text-soft">@Model.ProjectName | @Model.TpName | Job role: @(Model.JobRoleName ?? "-")</p>
+    </div>
+    <div class="nk-block-head-content"><a asp-action="Index" class="btn btn-outline-light">Back</a></div>
+  </div></div>
+
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <div class="row g-3">
+      <div class="col-md-3"><div class="text-soft">Enrolled candidates</div><strong>@Model.Candidates</strong></div>
+      <div class="col-md-3"><div class="text-soft">Training completed</div><strong>@(Model.TrainingCompletedOn?.ToString("dd/MM/yyyy"))</strong></div>
+      <div class="col-md-3"><div class="text-soft">Payment verified</div><strong>@(Model.PaymentVerifiedOn?.ToLocalTime().ToString("dd/MM/yyyy"))</strong></div>
+    </div>
+  </div></div>
+
+  @if (Model.Locked)
+  { <div class="alert alert-warning">The assessment is already scheduled, so the request can no longer be changed.</div> }
+  else
+  {
+    <div class="card card-bordered"><div class="card-inner">
+      <form asp-action="RequestAssessment" asp-route-id="@Model.BatchRecordId" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="mb-3">
+          <label class="form-label">How are the results issued?</label>
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="radio" name="Route" id="r1" value="SIDH" checked="@(Model.Route == "SIDH")" />
+            <label class="form-check-label" for="r1"><strong>TSSC job role - SIDH.</strong> The assessment agency uploads results on SIDH. Candidates view results on SIDH.</label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="Route" id="r2" value="Portal" checked="@(Model.Route == "Portal")" />
+            <label class="form-check-label" for="r2"><strong>Others - TSSC portal.</strong> TSSC issues certificates through its portal. Candidates get them there.</label>
+          </div>
+          <span asp-validation-for="Route" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+          <label asp-for="Remarks" class="form-label">Remarks for the Assessment Team (optional)</label>
+          <textarea asp-for="Remarks" class="form-control" rows="3" maxlength="500"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">@(Model.IsUpdate ? "Update request" : "Send request")</button>
+      </form>
+    </div></div>
+  }
+</div></div></div></div>

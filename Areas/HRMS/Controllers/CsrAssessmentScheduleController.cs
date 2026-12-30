@@ -9,6 +9,7 @@ using QUIZAPP.Services;
 using System.Globalization;
 using System.Security.Claims;
 using TSSC.Unified.Models;
+using TSSC.Unified.Services;
 using TSSC.Unified.ViewModel;
 
 namespace TSSC.Unified.Areas.HRMS.Controllers
@@ -32,7 +33,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
         private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
-        // >>> ADJUST the three property names to your AssessmentAgency entity <<<
+        // Agency email = the email of the agency's login (AssessmentAgency.UserId -> AspNetUsers).
         private async Task<List<AgencyOptionVM>> GetAgenciesAsync()
         {
             var rows = await (from a in _db.AssessmentAgency.AsNoTracking()
@@ -44,8 +45,8 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             return rows;
         }
 
-        private static bool IsSchedulable(Batch b) =>
-            b.TemplateType == "CSR" && (b.Status == "Approved" || b.Status == "Completed");
+        // CSR: training completed.  Paid: Philomena has requested the assessment.
+        private static bool IsSchedulable(Batch b) => AssessmentRules.IsReady(b);
 
         // ---------------- queue ----------------
         [HttpGet]
@@ -54,8 +55,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             scope = scope is "scheduled" or "all" ? scope : "ready";
             var agencies = (await GetAgenciesAsync()).ToDictionary(a => a.Id, a => a.Name);
 
-            var rows = await (from b in _db.Batches.AsNoTracking()
-                              where b.TemplateType == "CSR" && (b.Status == "Approved" || b.Status == "Completed")
+            var rows = await (from b in _db.Batches.AsNoTracking().Where(AssessmentRules.Ready)
                               join t in _db.TPRegistrations on b.TPId equals t.Id into tj
                               from t in tj.DefaultIfEmpty()
                               join p in _db.AdminProjects on b.ProjectId equals p.ProjectId into pj
@@ -64,7 +64,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                               select new
                               {
                                   b.Id, b.BatchId, b.StartDate, b.EndDate, b.TrainingCompletedOn,
-                                  b.AssessmentAgencyRefId, b.AssessmentScheduledDate,
+                                  b.AssessmentAgencyRefId, b.AssessmentScheduledDate, b.TemplateType, b.AssessmentRoute,
                                   Tp = t != null ? t.OrganizationName : null,
                                   Project = p != null ? p.ProjectName : null,
                                   Eligible = _db.BatchCandidates.Count(x => x.BatchRecordId == b.Id && x.Status == "Enrolled")
@@ -76,7 +76,8 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 StartDate = r.StartDate, EndDate = r.EndDate, TrainingCompletedOn = r.TrainingCompletedOn,
                 EligibleCandidates = r.Eligible,
                 AgencyName = r.AssessmentAgencyRefId.HasValue && agencies.TryGetValue(r.AssessmentAgencyRefId.Value, out var n) ? n : null,
-                ScheduledDate = r.AssessmentScheduledDate
+                ScheduledDate = r.AssessmentScheduledDate,
+                TemplateType = r.TemplateType, Route = r.AssessmentRoute
             });
 
             items = scope switch
@@ -152,7 +153,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             if (batch == null || !IsSchedulable(batch)) return NotFound();
 
             var agencies = await GetAgenciesAsync();
-            var agency = agencies.FirstOrDefault(a => a.Id == input.AgencyId);
+            var agency = agencies.FirstOrDefault(a => a.Id == input.AgencyId && a.IsActive);
             if (input.AgencyId.HasValue && agency == null)
                 ModelState.AddModelError(nameof(input.AgencyId), "Select a valid assessment agency.");
 

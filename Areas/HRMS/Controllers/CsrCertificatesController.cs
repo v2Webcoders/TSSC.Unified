@@ -22,9 +22,8 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var batches = await (from b in _db.Batches.AsNoTracking()
-                                 where b.TemplateType == "CSR" && b.TrainingCompletedOn != null
-                                       && _db.BatchAssessmentResults.Any(r => r.BatchRecordId == b.Id)
+            var batches = await (from b in _db.Batches.AsNoTracking().Where(AssessmentRules.Certifiable)
+                                 where _db.BatchAssessmentResults.Any(r => r.BatchRecordId == b.Id)
                                  join t in _db.TPRegistrations on b.TPId equals t.Id into tj from t in tj.DefaultIfEmpty()
                                  join p in _db.AdminProjects on b.ProjectId equals p.ProjectId into pj from p in pj.DefaultIfEmpty()
                                  orderby b.TrainingCompletedOn descending

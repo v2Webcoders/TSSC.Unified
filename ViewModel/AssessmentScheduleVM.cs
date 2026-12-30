@@ -22,6 +22,8 @@ namespace TSSC.Unified.ViewModel
         public int EligibleCandidates { get; set; }
         public string? AgencyName { get; set; }
         public DateTime? ScheduledDate { get; set; }
+        public string? TemplateType { get; set; }     // CSR | Paid
+        public string? Route { get; set; }            // Paid only: SIDH | Portal
         public bool IsScheduled => ScheduledDate.HasValue;
     }
 

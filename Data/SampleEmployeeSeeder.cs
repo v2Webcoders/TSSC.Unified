@@ -40,7 +40,7 @@ namespace TSSC.Unified.Data
 
             var employees = new List<SampleEmployee>
             {
-                new("CertificationTeam", "Meera Certification", departmentId, designationId)
+                new("GovProjectsTeam", "Rakesh GovProjects", departmentId, designationId)
             };
 
             // Create the Identity roles if they do not exist yet
@@ -71,11 +71,11 @@ namespace TSSC.Unified.Data
 
             var ceoData = _context.Employee.Single(x => x.DesignationId == 46);
 
-            var certData = employees.Single(x => x.Role == "CertificationTeam");
+            var certData = employees.Single(x => x.Role == "GovProjectsTeam");
 
             var cert = await CreateEmployee(
                 certData,
-                31,                      // sequence -> ROLE031 and mobile 9000000031; change if already used
+                33,                      // sequence -> ROLE031 and mobile 9000000031; change if already used
                 ceoData.EmployeeId);     // change if the Certification Team reports to someone else
 
             Console.WriteLine(

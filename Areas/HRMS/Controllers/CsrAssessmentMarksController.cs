@@ -27,9 +27,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
         private Task<Batch?> GetBatchAsync(int id, bool track = false)
         {
             var q = track ? _db.Batches.AsQueryable() : _db.Batches.AsNoTracking();
-            return q.FirstOrDefaultAsync(b => b.Id == id && b.TemplateType == "CSR" &&
-                                              (b.Status == "Approved" || b.Status == "Completed") &&
-                                              b.TrainingCompletedOn != null);
+            return q.Where(AssessmentRules.Ready).FirstOrDefaultAsync(b => b.Id == id);
         }
 
         // Candidates a given attempt must contain:
@@ -79,13 +77,11 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             var agencies = await _db.AssessmentAgency.AsNoTracking()
                 .Select(a => new { a.Id, Name = a.AgencyName }).ToListAsync();      // adjust property names
 
-            var rows = await (from b in _db.Batches.AsNoTracking()
-                              where b.TemplateType == "CSR" && b.TrainingCompletedOn != null &&
-                                    (b.Status == "Approved" || b.Status == "Completed")
+            var rows = await (from b in _db.Batches.AsNoTracking().Where(AssessmentRules.Ready)
                               join t in _db.TPRegistrations on b.TPId equals t.Id into tj from t in tj.DefaultIfEmpty()
                               join p in _db.AdminProjects on b.ProjectId equals p.ProjectId into pj from p in pj.DefaultIfEmpty()
                               orderby b.TrainingCompletedOn descending
-                              select new { b.Id, b.BatchId, b.AssessmentAgencyRefId, b.AssessmentScheduledDate,
+                              select new { b.Id, b.BatchId, b.AssessmentAgencyRefId, b.AssessmentScheduledDate, b.TemplateType, b.AssessmentRoute, b.SidhConfirmedOn,
                                            Tp = t != null ? t.OrganizationName : null,
                                            Project = p != null ? p.ProjectName : null }).ToListAsync();
 
@@ -102,6 +98,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     BatchRecordId = b.Id, BatchCode = b.BatchId, ProjectName = b.Project, TpName = b.Tp,
                     AgencyName = agencies.FirstOrDefault(a => a.Id == b.AssessmentAgencyRefId)?.Name,
                     ScheduledDate = b.AssessmentScheduledDate,
+                    TemplateType = b.TemplateType, Route = b.AssessmentRoute, SidhConfirmed = b.SidhConfirmedOn.HasValue,
                     Eligible = await _db.BatchCandidates.CountAsync(x => x.BatchRecordId == b.Id && x.Status == "Enrolled"),
                     LatestAttempt = mine.Count == 0 ? 0 : mine.Max(x => x.AttemptNo),
                     Passed = latest.Count(x => x.Result == "Pass"),
@@ -119,7 +116,8 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             var vm = new AssessmentMarksVM
             {
                 BatchRecordId = b.Id, BatchCode = b.BatchId, ScheduledDate = b.AssessmentScheduledDate,
-                BatchStart = b.StartDate, Attempt = attempt, AllowedAttempts = allowed, MaxAttempt = max,
+                BatchStart = b.StartDate, TemplateType = b.TemplateType, Route = b.AssessmentRoute,
+                SidhConfirmedOn = b.SidhConfirmedOn, SidhReference = b.SidhReference, Attempt = attempt, AllowedAttempts = allowed, MaxAttempt = max,
                 Errors = errors ?? new(),
                 ProjectName = await _db.AdminProjects.Where(p => p.ProjectId == b.ProjectId).Select(p => p.ProjectName).FirstOrDefaultAsync(),
                 TpName = await _db.TPRegistrations.Where(t => t.Id == b.TPId).Select(t => t.OrganizationName).FirstOrDefaultAsync(),
@@ -210,23 +208,6 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             if (!parsed.Success)
                 return View(await BuildAsync(b, attempt, parsed.Errors));
 
-            // marks cannot change once a certificate has been issued UNCOMMENT IF REQUIRED
-            //var certified = await _db.BatchCertificates.AsNoTracking()
-            //    .Where(c => c.BatchRecordId == id && c.Status == "Issued").Select(c => c.CandidateId).ToListAsync();
-            //if (certified.Count > 0)
-            //{
-            //    var keyToCid = expected.ToDictionary(e => e.key, e => e.cid, StringComparer.OrdinalIgnoreCase);
-            //    var blocked = parsed.Rows.Where(r => keyToCid.TryGetValue(r.CandidateKey, out var cid) && certified.Contains(cid)).ToList();
-            //    if (blocked.Count > 0)
-            //        return View(await BuildAsync(b, attempt, blocked.Select(r => new WeeklyError
-            //        {
-            //            Row = r.Row,
-            //            Column = "Candidate ID",
-            //            Message = $"A certificate is already issued for {r.CandidateKey}. Marks cannot be changed."
-            //        }).ToList()));
-            //}
-
-
             var byKey = expected.ToDictionary(e => e.key, e => e.cid, StringComparer.OrdinalIgnoreCase);
             var now = DateTime.UtcNow;
             string? savedPath = null;
@@ -288,6 +269,29 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 
             TempData["SuccessMessage"] = $"Attempt {attempt} saved for {parsed.Rows.Count} candidate(s).";
             return RedirectToAction(nameof(Upload), new { id, attempt });
+        }
+
+        // Paid batches on the SIDH route: the agency has put the results on SIDH; the Assessment Team confirms it here.
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> ConfirmSidh(int id, string? reference)
+        {
+            var b = await GetBatchAsync(id, track: true);
+            if (b == null || b.TemplateType != "Paid" || b.AssessmentRoute != "SIDH") return NotFound();
+            reference = reference?.Trim();
+            if (string.IsNullOrEmpty(reference) || reference.Length > 100)
+            {
+                TempData["ErrorMessage"] = "Enter the SIDH reference (batch or job reference), up to 100 characters.";
+                return RedirectToAction(nameof(Upload), new { id });
+            }
+            if (!await _db.BatchAssessmentResults.AnyAsync(r => r.BatchRecordId == id))
+            {
+                TempData["ErrorMessage"] = "Upload the marks first, then confirm the SIDH upload.";
+                return RedirectToAction(nameof(Upload), new { id });
+            }
+            b.SidhConfirmedOn = DateTime.UtcNow; b.SidhConfirmedByUserId = UserId; b.SidhReference = reference;
+            await _db.SaveChangesAsync();
+            TempData["SuccessMessage"] = "SIDH upload confirmed.";
+            return RedirectToAction(nameof(Upload), new { id });
         }
 
         [HttpGet]

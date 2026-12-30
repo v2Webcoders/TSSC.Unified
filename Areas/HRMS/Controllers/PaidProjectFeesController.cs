@@ -22,8 +22,11 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 .OrderBy(p => p.ProjectName)
                 .Select(p => new ProjectFeeRowVM
                 {
-                    ProjectId = p.ProjectId, ProjectName = p.ProjectName, ProjectCost = (decimal?)p.ProjectCost,
-                    FeePerCandidate = p.AssessmentFeePerCandidate, Target = p.TotalTarget.Value
+                    ProjectId = p.ProjectId,
+                    ProjectName = p.ProjectName,
+                    ProjectCost = (decimal?)p.ProjectCost,
+                    FeePerCandidate = p.AssessmentFeePerCandidate,
+                    Target = p.TotalTarget ?? 0
                 }).ToListAsync();
             return View(rows);
         }

@@ -1,0 +1,179 @@
+@using TSSC.Unified.ViewModel
+@model GovProjectSetupVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Government project setup";
+    var inr = new System.Globalization.CultureInfo("en-IN");
+    bool locked = !Model.CanEdit || Model.Status == "Ready";
+    var targets = Model.Targets.Any() ? Model.Targets : new List<GovTargetRowVM> { new GovTargetRowVM() };
+    var miles = Model.Milestones.Any() ? Model.Milestones : new List<GovMilestoneRowVM> { new GovMilestoneRowVM() };
+}
+<style>
+    .sec-title { border-left: 4px solid #e8731a; padding-left: 10px; }
+    .mode-card { border: 2px solid #e3e7ef; border-radius: 6px; padding: 14px; cursor: pointer; height: 100%; }
+    .mode-card input { margin-right: 8px; }
+    .mode-card.sel { border-color: #e8731a; background: #fff8f0; }
+    .tot-ok { color: #16a34a; font-weight: 600; } .tot-bad { color: #dc2626; font-weight: 600; }
+</style>
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content">
+      <h3 class="nk-block-title page-title">@Model.ProjectName</h3>
+      <div class="nk-block-des text-soft">@Model.TypeName | @Model.StartDate.ToString("dd/MM/yyyy") - @Model.EndDate.ToString("dd/MM/yyyy")
+        | Budget @(Model.ProjectCost.HasValue ? "₹ " + Model.ProjectCost.Value.ToString("N2", inr) : "-")
+        | Sanctioned target <strong>@Model.TotalTarget.ToString("N0", inr)</strong>
+        @if (Model.Status == "Ready") { <span class="badge bg-success ms-2">Ready</span> } else if (Model.Status == "Draft") { <span class="badge bg-warning text-dark ms-2">Draft</span> }
+      </div>
+    </div>
+    <div class="nk-block-head-content"><a href="/HRMS/GovProjectSetup/Index" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em> Back</a></div>
+  </div></div>
+
+  @if (Model.Status == "Ready") { <div class="alert alert-info"><em class="icon ni ni-info"></em> This project is marked ready for TP onboarding, so the setup is read-only.</div> }
+  @if (!ViewData.ModelState.IsValid)
+  { <div class="alert alert-danger"><strong>Please fix the following:</strong><div asp-validation-summary="All" class="mb-0"></div></div> }
+
+  <form asp-action="Setup" method="post" id="setupForm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="ProjectId" value="@Model.ProjectId" />
+    <fieldset @(locked ? "disabled" : null)>
+
+    <!-- mode -->
+    <div class="card card-bordered mb-3"><div class="card-inner">
+      <h6 class="sec-title mb-3">1. Project mode</h6>
+      <div class="row g-3">
+        <div class="col-md-6"><label class="mode-card d-block @(Model.Mode == "AssessmentOnly" ? "sel" : "")">
+          <input type="radio" name="Mode" value="AssessmentOnly" @(Model.Mode == "AssessmentOnly" ? "checked" : null) />
+          <strong>Assessment only</strong>
+          <div class="small text-soft mt-1">Batches come from the TP or an external portal. TSSC aligns an assessment agency, assesses, declares results, certifies and claims. Training and monitoring stages are skipped.</div></label></div>
+        <div class="col-md-6"><label class="mode-card d-block @(Model.Mode == "TrainingAndAssessment" ? "sel" : "")">
+          <input type="radio" name="Mode" value="TrainingAndAssessment" @(Model.Mode == "TrainingAndAssessment" ? "checked" : null) />
+          <strong>Training + Assessment</strong>
+          <div class="small text-soft mt-1">TSSC runs the full flow: TP and centre readiness, mobilisation, training with monitoring, then assessment, certification and claims.</div></label></div>
+      </div>
+    </div></div>
+
+    <!-- targets -->
+    <div class="card card-bordered mb-3"><div class="card-inner">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="sec-title mb-0">2. Target allocation (job role, state, location)</h6>
+        <div>Allocated <span id="tgtTotal" class="fw-bold">0</span> of @Model.TotalTarget.ToString("N0", inr) <span id="tgtState" class="ms-1"></span></div>
+      </div>
+      <div class="table-responsive"><table class="table table-sm align-middle" id="tgtTable">
+        <thead><tr><th style="width:32%">Job role</th><th style="width:22%">State</th><th>Location (optional)</th><th style="width:120px">Target</th><th style="width:44px"></th></tr></thead>
+        <tbody>
+        @for (int i = 0; i < targets.Count; i++)
+        {
+          <tr class="tgt-row">
+            <td><select name="Targets[@i].JobRoleId" class="form-select form-select-sm">
+                <option value="">Select job role</option>
+                @foreach (var j in Model.JobRoles) { <option value="@j.Value" selected="@(targets[i].JobRoleId?.ToString() == j.Value)">@j.Text</option> }
+            </select></td>
+            <td><select name="Targets[@i].State" class="form-select form-select-sm">
+                <option value="">Select state</option>
+                @foreach (var s in Model.States) { <option value="@s" selected="@(targets[i].State == s)">@s</option> }
+            </select></td>
+            <td><input type="text" name="Targets[@i].Location" value="@targets[i].Location" maxlength="150" class="form-control form-control-sm" placeholder="District / city" /></td>
+            <td><input type="number" name="Targets[@i].Target" value="@targets[i].Target" min="1" class="form-control form-control-sm tgt-val" /></td>
+            <td><button type="button" class="btn btn-sm btn-icon btn-outline-danger rm-row" title="Remove"><em class="icon ni ni-trash"></em></button></td>
+          </tr>
+        }
+        </tbody>
+      </table></div>
+      @if (!locked) { <button type="button" class="btn btn-sm btn-outline-primary" id="addTgt"><em class="icon ni ni-plus"></em> Add row</button> }
+    </div></div>
+
+    <!-- milestones -->
+    <div class="card card-bordered mb-3"><div class="card-inner">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="sec-title mb-0">3. Claim milestones</h6>
+        <div>Total <span id="pctTotal" class="fw-bold">0</span>% of 100% <span id="pctState" class="ms-1"></span></div>
+      </div>
+      <div class="table-responsive"><table class="table table-sm align-middle" id="msTable">
+        <thead><tr><th>Milestone</th><th style="width:140px">Share of project value (%)</th><th style="width:180px">Due date</th><th style="width:44px"></th></tr></thead>
+        <tbody>
+        @for (int i = 0; i < miles.Count; i++)
+        {
+          <tr class="ms-row">
+            <td><input type="text" name="Milestones[@i].Name" value="@miles[i].Name" maxlength="200" class="form-control form-control-sm" placeholder="e.g. Batch approval and mobilisation" /></td>
+            <td><input type="number" step="0.01" min="0.01" max="100" name="Milestones[@i].Percent" value="@miles[i].Percent?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm pct-val" /></td>
+            <td><input type="date" name="Milestones[@i].DueDate" value="@(miles[i].DueDate?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" /></td>
+            <td><button type="button" class="btn btn-sm btn-icon btn-outline-danger rm-row" title="Remove"><em class="icon ni ni-trash"></em></button></td>
+          </tr>
+        }
+        </tbody>
+      </table></div>
+      @if (!locked) { <button type="button" class="btn btn-sm btn-outline-primary" id="addMs"><em class="icon ni ni-plus"></em> Add milestone</button> }
+    </div></div>
+
+    @if (!locked)
+    {
+      <div class="d-flex justify-content-end gap-5 mb-4">
+        <a href="/HRMS/GovProjectSetup/Index" class="btn btn-outline-light">Cancel</a>
+        <button type="submit" name="submitAction" value="save" class="btn btn-outline-primary"><em class="icon ni ni-save"></em> Save draft</button>
+        <button type="submit" name="submitAction" value="ready" class="btn btn-success" id="readyBtn"
+                onclick="return confirm('Mark this project ready for TP onboarding? Setup becomes read-only.');"><em class="icon ni ni-check-circle"></em> Save and mark ready</button>
+      </div>
+    }
+    </fieldset>
+  </form>
+</div></div></div></div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var form = document.getElementById('setupForm');
+    var sanctioned = @Model.TotalTarget;
+
+    function reindex(tableId, prefix) {
+        document.querySelectorAll('#' + tableId + ' tbody tr').forEach(function (tr, i) {
+            tr.querySelectorAll('[name]').forEach(function (el) {
+                el.name = el.name.replace(new RegExp('^' + prefix + '\\[\\d+\\]'), prefix + '[' + i + ']');
+            });
+        });
+    }
+    function totals() {
+        var t = 0; document.querySelectorAll('.tgt-val').forEach(function (e) { t += parseInt(e.value) || 0; });
+        document.getElementById('tgtTotal').textContent = t.toLocaleString('en-IN');
+        var ts = document.getElementById('tgtState');
+        if (sanctioned > 0 && t === sanctioned) { ts.textContent = 'matches'; ts.className = 'ms-1 tot-ok'; }
+        else if (t > sanctioned) { ts.textContent = 'above sanctioned target'; ts.className = 'ms-1 tot-bad'; }
+        else { ts.textContent = (sanctioned - t).toLocaleString('en-IN') + ' left'; ts.className = 'ms-1 text-soft'; }
+
+        var p = 0; document.querySelectorAll('.pct-val').forEach(function (e) { p += parseFloat(e.value) || 0; });
+        p = Math.round(p * 100) / 100;
+        document.getElementById('pctTotal').textContent = p;
+        var ps = document.getElementById('pctState');
+        if (p === 100) { ps.textContent = 'complete'; ps.className = 'ms-1 tot-ok'; }
+        else if (p > 100) { ps.textContent = 'above 100%'; ps.className = 'ms-1 tot-bad'; }
+        else { ps.textContent = (Math.round((100 - p) * 100) / 100) + '% left'; ps.className = 'ms-1 text-soft'; }
+    }
+    function addRow(tableId, prefix) {
+        var tb = document.querySelector('#' + tableId + ' tbody');
+        var clone = tb.rows[0].cloneNode(true);
+        clone.querySelectorAll('input').forEach(function (e) { e.value = ''; });
+        clone.querySelectorAll('select').forEach(function (e) { e.selectedIndex = 0; });
+        tb.appendChild(clone); reindex(tableId, prefix); totals();
+    }
+    function wire(id, fn) { var b = document.getElementById(id); if (b) b.addEventListener('click', fn); }
+    wire('addTgt', function () { addRow('tgtTable', 'Targets'); });
+    wire('addMs', function () { addRow('msTable', 'Milestones'); });
+
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.rm-row'); if (!btn) return;
+        var tb = btn.closest('tbody');
+        if (tb.rows.length === 1) { tb.rows[0].querySelectorAll('input').forEach(function (i) { i.value = ''; }); tb.rows[0].querySelectorAll('select').forEach(function (s) { s.selectedIndex = 0; }); }
+        else btn.closest('tr').remove();
+        reindex('tgtTable', 'Targets'); reindex('msTable', 'Milestones'); totals();
+    });
+    document.addEventListener('input', function (e) { if (e.target.matches('.tgt-val, .pct-val')) totals(); });
+    document.querySelectorAll('input[name=Mode]').forEach(function (r) {
+        r.addEventListener('change', function () {
+            document.querySelectorAll('.mode-card').forEach(function (c) { c.classList.toggle('sel', c.querySelector('input').checked); });
+        });
+    });
+    form.addEventListener('submit', function () { reindex('tgtTable', 'Targets'); reindex('msTable', 'Milestones'); });
+    totals();
+});
+</script>
+}

@@ -1,0 +1,63 @@
+@using TSSC.Unified.ViewModel
+@using System.Globalization
+@model ClosureQueueVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Paid Batch Closure";
+    var inr = CultureInfo.GetCultureInfo("en-IN");
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok)
+  { <div class="alert alert-success alert-dismissible fade show">@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string err)
+  { <div class="alert alert-danger alert-dismissible fade show">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+  <div class="nk-block-head nk-block-head-sm">
+    <div class="nk-block-between">
+      <div class="nk-block-head-content">
+        <h3 class="nk-block-title page-title">Paid Batch Closure</h3>
+        <p class="text-soft">Paid batches whose results are complete (SIDH upload confirmed, or certificates issued). Review and close each batch.</p>
+      </div>
+      <div class="nk-block-head-content">
+        <a href="/HRMS/PaidBatchClosure/Export" class="btn btn-outline-light"><em class="icon ni ni-download"></em><span>Export closed batches</span></a>
+      </div>
+    </div>
+    <ul class="nav nav-tabs mt-2">
+      <li class="nav-item"><a class="nav-link @(Model.Scope == "ready" ? "active" : "")" href="/HRMS/PaidBatchClosure/Index?scope=ready">Ready to close</a></li>
+      <li class="nav-item"><a class="nav-link @(Model.Scope == "closed" ? "active" : "")" href="/HRMS/PaidBatchClosure/Index?scope=closed">Closed</a></li>
+      <li class="nav-item"><a class="nav-link @(Model.Scope == "all" ? "active" : "")" href="/HRMS/PaidBatchClosure/Index?scope=all">All</a></li>
+    </ul>
+  </div>
+
+  @if (Model.Items.Any(i => i.IsClosed))
+  {
+    <div class="row g-3 mb-3">
+      <div class="col-md-4"><div class="card card-bordered"><div class="card-inner"><div class="text-soft">Collections (closed batches in list)</div><h5 class="mb-0">&#8377; @Model.TotalCollections.ToString("N2", inr)</h5></div></div></div>
+      <div class="col-md-4"><div class="card card-bordered"><div class="card-inner"><div class="text-soft">Net revenue (closed batches in list)</div><h5 class="mb-0 @(Model.TotalNetRevenue < 0 ? "text-danger" : "text-success")">&#8377; @Model.TotalNetRevenue.ToString("N2", inr)</h5></div></div></div>
+    </div>
+  }
+
+  <div class="card card-bordered"><div class="card-inner">
+    <table class="datatable-init-export nowrap table" data-export-title="Paid Batch Closure" data-auto-responsive="false">
+      <thead><tr><th>Batch</th><th>Project</th><th>Training partner</th><th>Job role</th><th>Route</th><th>Allocation target</th><th>Enrolled</th><th>Passed</th>
+        <th>Collections (&#8377;)</th><th>Net revenue (&#8377;)</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      @foreach (var i in Model.Items)
+      {
+        <tr>
+          <td>@i.BatchCode</td><td>@i.ProjectName</td><td>@i.TpName</td><td>@i.JobRoleName</td>
+          <td>@(i.Route == "SIDH" ? "SIDH" : "TSSC portal")</td><td>@(i.AllocationTarget?.ToString() ?? "-")</td><td>@i.Enrolled</td><td>@(i.IsClosed ? i.Passed.ToString() : "-")</td>
+          <td data-order="@i.Collections">@i.Collections.ToString("N2", inr)</td>
+          <td data-order="@i.NetRevenue">@(i.IsClosed ? i.NetRevenue.ToString("N2", inr) : "-")</td>
+          <td>@if (i.IsClosed) { <span class="badge bg-success">Closed @i.ClosedOn!.Value.ToLocalTime().ToString("dd/MM/yyyy")</span> } else { <span class="badge bg-warning">Ready to close</span> }</td>
+          <td>
+            @if (i.IsClosed) { <a href="/HRMS/PaidBatchClosure/Report/@i.BatchRecordId" class="btn btn-sm btn-outline-primary">Report</a> }
+            else { <a href="/HRMS/PaidBatchClosure/Close/@i.BatchRecordId" class="btn btn-sm btn-primary">Review and close</a> }
+          </td>
+        </tr>
+      }
+      </tbody>
+    </table>
+  </div></div>
+</div></div></div></div>

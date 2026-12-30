@@ -31,8 +31,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
             var tpId = await TpIdAsync();
             if (tpId == null) return Forbid();
 
-            var batches = await (from b in _db.Batches.AsNoTracking()
-                                 where b.TPId == tpId && b.TemplateType == "CSR" && b.TrainingCompletedOn != null
+            var batches = await (from b in _db.Batches.AsNoTracking().Where(AssessmentRules.Certifiable)
+                                 where b.TPId == tpId
                                  join p in _db.AdminProjects on b.ProjectId equals p.ProjectId into pj from p in pj.DefaultIfEmpty()
                                  orderby b.TrainingCompletedOn descending
                                  select new { b.Id, b.BatchId, Project = p != null ? p.ProjectName : null }).ToListAsync();

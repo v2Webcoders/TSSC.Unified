@@ -1,7 +1,7 @@
-﻿
-/* =========================================
-       ATTENDANCE CALENDAR
-    ========================================= */
+﻿/* =========================================
+   ATTENDANCE PAGE  (responsive-fixed)
+========================================= */
+
 .wfm-label {
     margin-top: 3px;
     font-size: 10px;
@@ -10,6 +10,10 @@
     text-align: center;
     letter-spacing: 0.3px;
 }
+
+/* =========================================
+   CALENDAR HEADER
+========================================= */
 
 .attendance-calendar-header {
     display: flex;
@@ -32,6 +36,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     border-radius: 50%;
     color: #1d6fd1;
     background: #f1f6fc;
@@ -44,14 +49,13 @@
         color: #fff;
     }
 
-
 /* =========================================
-       WEEK DAYS
-    ========================================= */
+   WEEK DAYS
+========================================= */
 
 .calendar-weekdays {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     background: #f5f8fc;
     border-top: 1px solid #e5e9f2;
     border-bottom: 1px solid #e5e9f2;
@@ -65,28 +69,31 @@
         color: #65748b;
     }
 
-
 /* =========================================
-       CALENDAR GRID
-    ========================================= */
+   CALENDAR GRID
+========================================= */
 
 .attendance-calendar {
     display: grid;
-    grid-template-columns: repeat(7, minmax(100px, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr)); /* was minmax(100px,1fr) -> caused sideways overflow */
     background: #eaf2f7;
+    overflow: hidden;
 }
 
 .calendar-day {
     position: relative;
     min-height: 105px;
+    min-width: 0;
     padding: 10px;
     background: #fff;
     border-right: 1px solid #e2e8f0;
     border-bottom: 1px solid #e2e8f0;
+    cursor: pointer;
 }
 
     .calendar-day.empty {
         background: #f8fafc;
+        cursor: default;
     }
 
 .day-number {
@@ -97,16 +104,16 @@
     margin-bottom: 15px;
 }
 
-
 /* =========================================
-       ATTENDANCE
-    ========================================= */
+   ATTENDANCE STATUS
+========================================= */
 
 .attendance-status {
     border-radius: 4px;
     padding: 7px 8px;
     font-size: 12px;
     font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
     .attendance-status.present {
@@ -115,12 +122,101 @@
         border-left: 3px solid #1EE0AC;
     }
 
+    .attendance-status.absent {
+        background: #ffe8e8;
+        color: #d64040;
+        border-left: 3px solid #e55353;
+    }
 
+    .attendance-status.weekend {
+        background: #eef1f5;
+        color: #7c8797;
+    }
+
+    .attendance-status.half-day {
+        background: #FFF4E5;
+        color: #B45309;
+        border-left: 3px solid #F59E0B;
+    }
+
+    .attendance-status.work-from-home {
+        background: #E0F2FE;
+        color: #075985;
+        border-left: 3px solid #0EA5E9;
+        padding: 7px 8px;
+        border-radius: 6px;
+        margin-top: 6px;
+        text-align: center;
+        font-weight: 600;
+    }
+
+    .attendance-status.leave {
+        margin-top: 6px;
+        padding: 7px 8px;
+        border-radius: 6px;
+        background: #FCE7F3;
+        border: 1px solid #F9A8D4;
+        border-left: 3px solid #DB2777;
+        text-align: center;
+        line-height: 1.3;
+    }
+
+        .attendance-status.leave .leave-label {
+            font-size: 12px;
+            color: #9D174D;
+            font-weight: 600;
+        }
+
+        .attendance-status.leave .leave-date {
+            margin-top: 3px;
+            font-size: 10px;
+            color: #831843;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+    .attendance-status.holiday {
+        color: #9a6700;
+        background: #fff8e1;
+        border: 1px solid #f4c542;
+        border-radius: 6px;
+        padding: 8px;
+    }
+
+    .attendance-status .halfday-text {
+        color: #B45309;
+        font-weight: 600;
+    }
+
+    .attendance-status .late-text {
+        color: #D92D20;
+        font-weight: 600;
+        margin-left: 4px;
+    }
+
+    .attendance-status .missing-text {
+        color: #B45309;
+        font-weight: 600;
+        margin-left: 4px;
+    }
+    /* NOTE: a stray "}" used to sit here. It broke the .half-day rule below it. Removed. */
+
+/* in / out time */
 .attendance-time {
     display: flex;
-    justify-content: space-between;
-    gap: 5px;
-    white-space: nowrap;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    margin-top: 4px;
+}
+
+    .attendance-time span {
+        white-space: nowrap;
+    }
+
+.time-separator {
+    color: #8A93A8;
+    flex-shrink: 0;
 }
 
 .working-hours {
@@ -129,138 +225,35 @@
     color: #66852e;
 }
 
-
-/* =========================================
-       ABSENT
-    ========================================= */
-
-.attendance-status.absent {
-    background: #ffe8e8;
-    color: #d64040;
-    border-left: 3px solid #e55353;
+.holiday-label {
+    font-size: 12px;
+    font-weight: 600;
 }
 
-
-/* =========================================
-       WEEKEND
-    ========================================= */
-
-.attendance-status.weekend {
-    background: #eef1f5;
-    color: #7c8797;
+.holiday-name {
+    font-size: 12px;
+    margin-top: 3px;
 }
 
-/* Leave status */
-.attendance-status.leave {
-    margin-top: 6px;
-    padding: 7px 8px;
-    border-radius: 6px;
-    background: #fff4e8;
-    border: 1px solid #f3d3b5;
-    text-align: center;
-    line-height: 1.3;
+.attendance-source-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-top: 4px;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: help;
+    background: #ffffff;
+    color: #495057;
+    border: 1px solid #d5dae0;
 }
 
-    /* Leave title */
-    /*.attendance-status.leave .leave-label {
-        font-size: 12px;
-        color: #c85a1a;
-        font-weight: 600;
-    }*/
-
-    /* Leave date range */
-    /*.attendance-status.leave .leave-date {
-        margin-top: 3px;
-        font-size: 10px;
-        color: #7a5a45;
-        font-weight: 500;
-        white-space: nowrap;
-    }*/
-
-    /* Half day leave */
-    /*.attendance-status.leave .leave-label strong {
-        font-weight: 600;
-    }*/
-
 /* =========================================
-   LEAVE STATUS
+   EMPLOYEE INFO + KPI (older components, kept)
 ========================================= */
-
-.attendance-status.leave {
-    margin-top: 6px;
-    padding: 7px 8px;
-    border-radius: 6px;
-    background: #FCE7F3;
-    border: 1px solid #F9A8D4;
-    border-left: 3px solid #DB2777;
-    text-align: center;
-    line-height: 1.3;
-}
-
-    /* Leave title */
-    .attendance-status.leave .leave-label {
-        font-size: 12px;
-        color: #9D174D;
-        font-weight: 600;
-    }
-
-    /* Leave date range */
-    .attendance-status.leave .leave-date {
-        margin-top: 3px;
-        font-size: 10px;
-        color: #831843;
-        font-weight: 500;
-        white-space: nowrap;
-    }
-
-    /* Half day leave */
-    .attendance-status.leave .leave-label strong {
-        font-weight: 600;
-    }
-
-/* =========================================
-   LATE ATTENDANCE
-========================================= */
-
-/* Remove these old rules */
-/* .attendance-status.late { ... } */
-/* .attendance-status.late .attendance-status-label { ... } */
-
-.attendance-status .halfday-text {
-    color: #B45309;
-    font-weight: 600;
-}
-
-.attendance-status .late-text {
-    color: #D92D20;
-    font-weight: 600;
-    margin-left: 4px;
-}
-
-.attendance-status .missing-text {
-    color: #B45309;
-    font-weight: 600;
-    margin-left: 4px;
-}
-}
-.attendance-status.half-day {
-    background: #FFF4E5;
-    color: #B45309;
-    border-left: 3px solid #F59E0B;
-}
-.attendance-status.work-from-home {
-    background: #E0F2FE;
-    color: #075985;
-    border-left: 3px solid #0EA5E9;
-    padding: 7px 8px;
-    border-radius: 6px;
-    margin-top: 6px;
-    text-align: center;
-    font-weight: 600;
-}
-/* =========================================
-       EMPLOYEE INFO + ATTENDANCE KPIs
-    ========================================= */
 
 .attendance-employee-info {
     display: flex;
@@ -278,9 +271,7 @@
         margin-left: 8px;
     }
 
-.employee-details {
-    min-width: 180px;
-}
+.employee-details { min-width: 180px; }
 
 .employee-code {
     color: #8091a5;
@@ -288,20 +279,12 @@
     margin-left: 3px;
 }
 
-/* =========================================
-       KPI CONTAINER
-    ========================================= */
-
 .attendance-kpis {
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
 }
-
-/* =========================================
-       KPI CARD
-    ========================================= */
 
 .attendance-kpi {
     min-width: 70px;
@@ -326,57 +309,15 @@
         color: #8091a5;
     }
 
-    /* =========================================
-       KPI COLORS
-    ========================================= */
-
-    .attendance-kpi.present .kpi-value {
-        color: #198754;
-    }
-
-    .attendance-kpi.late .kpi-value {
-        color: #d97706;
-    }
-
-    .attendance-kpi.halfday .kpi-value {
-        color: #dc3545;
-    }
-
-    .attendance-kpi.leave .kpi-value {
-        color: #D9622F;
-    }
-
-    .attendance-kpi.absent .kpi-value {
-        color: #6c757d;
-    }
+    .attendance-kpi.present .kpi-value { color: #198754; }
+    .attendance-kpi.late .kpi-value    { color: #d97706; }
+    .attendance-kpi.halfday .kpi-value { color: #dc3545; }
+    .attendance-kpi.leave .kpi-value   { color: #D9622F; }
+    .attendance-kpi.absent .kpi-value  { color: #6c757d; }
 
 /* =========================================
-       MOBILEcalendar-header
-    ========================================= */
-
-@media (max-width: 768px) {
-    .attendance-employee-info {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 12px;
-    }
-
-    .attendance-kpis {
-        width: 100%;
-        justify-content: flex-start;
-        flex-wrap: wrap;
-    }
-
-    .attendance-kpi {
-        flex: 1;
-        min-width: 60px;
-    }
-}
-
-
-/* =========================================
-       LEGEND
-    ========================================= */
+   LEGEND
+========================================= */
 
 .attendance-legend {
     display: flex;
@@ -399,72 +340,11 @@
     display: inline-block;
 }
 
-.present-dot {
-    background: #20c997;
-}
-
-.absent-dot {
-    background: #e55353;
-}
-
-.weekend-dot {
-    background: #adb5bd;
-}
-
-.leave-dot {
-    background: #4676e8;
-}
-
-.holiday-dot {
-    background: #f0a06a;
-}
-
-.attendance-status.holiday {
-    color: #9a6700;
-    background: #fff8e1;
-    border: 1px solid #f4c542;
-    border-radius: 6px;
-    padding: 8px;
-}
-
-.holiday-label {
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.holiday-name {
-    font-size: 12px;
-    margin-top: 3px;
-}
-
-.attendance-source-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: help;
-    background: #ffffff;
-    color: #495057;
-    border: 1px solid #d5dae0;
-}
-
-.attendance-time {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.time-separator {
-    color: #8A93A8;
-    flex-shrink: 0;
-}
-
-
-
+.present-dot { background: #20c997; }
+.absent-dot  { background: #e55353; }
+.weekend-dot { background: #adb5bd; }
+.leave-dot   { background: #4676e8; }
+.holiday-dot { background: #f0a06a; }
 
 .attendance-info-box {
     margin-bottom: 0.75rem;
@@ -495,13 +375,284 @@
         font-weight: 600;
     }
 
+/* =========================================
+   TABLET  (<= 992px)
+========================================= */
 
+@media (max-width: 992px) {
+    .calendar-day {
+        padding: 8px 6px;
+        min-height: 95px;
+    }
 
+    .attendance-status {
+        font-size: 11px;
+        padding: 6px;
+    }
 
+    .day-number {
+        font-size: 14px;
+        margin-bottom: 8px;
+    }
+}
 
+/* =========================================
+   FIXES FOR THE EXISTING HTML (no HTML change needed)
+   Targets the Bootstrap/DashLite classes already used
+========================================= */
 
+/* --- Attendance Rules bar: line-height was too tight (lh-sm) so badges overlapped --- */
+.nk-content-body > .row.g-gs .small.lh-sm {
+    line-height: 1.9 !important;
+}
 
+    .nk-content-body > .row.g-gs .small.lh-sm > span {
+        display: inline-block;
+        white-space: nowrap;
+    }
 
+/* --- KPI card: never let a tile shrink below its text --- */
+.nk-content-body > .card.card-bordered > .d-flex.text-center > div {
+    min-width: 0;
+}
 
+/* --- Leave / Holidays / Missing Punch / WFH row: always grows with its content --- */
+.nk-content-body > .d-flex.flex-wrap {
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin-bottom: 12px !important;
+}
 
+    .nk-content-body > .d-flex.flex-wrap > span {
+        white-space: nowrap;
+    }
 
+/* "Click on a date" banner always sits below the row above */
+.nk-content-body > .col-12 {
+    position: relative;
+    clear: both;
+    margin-top: 0;
+}
+
+/* =========================================
+   TABLET  (<= 992px)
+========================================= */
+
+@media (max-width: 992px) {
+    .calendar-day {
+        padding: 8px 6px;
+        min-height: 95px;
+    }
+
+    .attendance-status {
+        font-size: 11px;
+        padding: 6px;
+    }
+
+    .day-number {
+        font-size: 14px;
+        margin-bottom: 8px;
+    }
+}
+
+/* =========================================
+   MOBILE  (<= 768px)
+   Calendar becomes a vertical day-by-day list,
+   because 7 columns cannot fit in ~360px.
+========================================= */
+
+@media (max-width: 768px) {
+
+    /* ---- Rules bar ---- */
+    .nk-content-body > .row.g-gs .d-flex.align-items-center {
+        align-items: flex-start !important;
+    }
+
+    .nk-content-body > .row.g-gs .small.lh-sm > span {
+        margin: 0 12px 4px 0 !important;
+    }
+
+        /* "Attendance Rules:" title on its own line */
+        .nk-content-body > .row.g-gs .small.lh-sm > span:first-child {
+            display: block;
+            margin-bottom: 6px !important;
+        }
+
+    /* ---- KPI card: 3 x 2 grid, no sideways scroll ---- */
+    .nk-content-body > .card.card-bordered {
+        padding: 8px;
+    }
+
+        .nk-content-body > .card.card-bordered > .d-flex.text-center {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            overflow: visible !important;
+        }
+
+            .nk-content-body > .card.card-bordered > .d-flex.text-center > div {
+                min-width: 0 !important; /* beats inline style="min-width:72px" */
+                border: 1px solid #e5e9f2 !important;
+                border-radius: 6px !important;
+            }
+
+    /* ---- Leave / Holidays / ... : 2 x 2 ---- */
+    .nk-content-body > .d-flex.flex-wrap {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 12px !important;
+    }
+
+    /* ---- Calendar header ---- */
+    .attendance-calendar-header {
+        gap: 14px;
+        padding: 14px 12px;
+    }
+
+    .calendar-month-title {
+        font-size: 18px;
+    }
+
+    /* ---- Calendar -> list ---- */
+    .calendar-weekdays {
+        display: none;
+    }
+
+    .attendance-calendar {
+        display: block;
+        background: #fff;
+    }
+
+    .calendar-day {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 0;
+        padding: 8px 12px;
+        border-right: 0;
+    }
+
+        .calendar-day.empty {
+            display: none;
+        }
+
+    .day-number {
+        flex: 0 0 44px;
+        margin: 0;
+        text-align: center;
+        font-size: 17px;
+        line-height: 1.1;
+    }
+
+        /* weekday name under the date - generated by CSS from the cell position
+           (needs the grid to start on Sunday, same as the header row) */
+        .day-number::after {
+            display: block;
+            margin-top: 3px;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: .4px;
+            color: #8091a5;
+            text-align: center;
+        }
+
+    .calendar-day:nth-child(7n+1) .day-number::after { content: "SUN"; }
+    .calendar-day:nth-child(7n+2) .day-number::after { content: "MON"; }
+    .calendar-day:nth-child(7n+3) .day-number::after { content: "TUE"; }
+    .calendar-day:nth-child(7n+4) .day-number::after { content: "WED"; }
+    .calendar-day:nth-child(7n+5) .day-number::after { content: "THU"; }
+    .calendar-day:nth-child(7n+6) .day-number::after { content: "FRI"; }
+    .calendar-day:nth-child(7n)   .day-number::after { content: "SAT"; }
+
+    /* today */
+    .attendance-calendar .calendar-day.today {
+        background: #fff7f2;
+        box-shadow: inset 3px 0 0 #D9622F;
+        outline: 0;
+    }
+
+        .attendance-calendar .calendar-day.today .day-number {
+            color: #D9622F !important;
+            background: transparent !important;
+            padding: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+        }
+
+    .calendar-day > .attendance-status {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin-top: 0;
+        text-align: left;
+    }
+
+    /* present: text on the left, source badge pinned right */
+    .attendance-status.present {
+        position: relative;
+        padding: 7px 40px 7px 10px;
+    }
+
+    .attendance-time {
+        margin-top: 2px;
+        font-size: 12px;
+    }
+
+    .attendance-source-badge {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        margin-top: 0;
+        transform: translateY(-50%);
+    }
+
+    /* holiday: label + name on one line */
+    .attendance-status.holiday {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 8px;
+        padding: 8px 10px;
+    }
+
+    .holiday-name {
+        margin-top: 0;
+    }
+
+    .attendance-status.weekend,
+    .attendance-status.absent,
+    .attendance-status.work-from-home {
+        padding: 8px 10px;
+    }
+
+    /* older employee-info component */
+    .attendance-employee-info {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .attendance-kpis {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .attendance-kpi {
+        flex: 1;
+        min-width: 60px;
+    }
+}
+
+/* very small phones */
+@media (max-width: 360px) {
+    .calendar-day {
+        padding: 8px;
+        gap: 8px;
+    }
+
+    .day-number {
+        flex-basis: 38px;
+    }
+}

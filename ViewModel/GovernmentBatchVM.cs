@@ -34,22 +34,22 @@ namespace TSSC.Unified.ViewModel
         [Required]
         [StringLength(200)]
         [Display(Name = "Scheme")]
-        public string GuestSchemeName { get; set; } = string.Empty;
+        public string ExternalSchemeName { get; set; } = string.Empty;
 
         [Required]
         [StringLength(200)]
         [Display(Name = "Job Role (QP Code)")]
-        public string GuestJobRoleName { get; set; } = string.Empty;
+        public string ExternalJobRoleName { get; set; } = string.Empty;
 
         [Required]
         [StringLength(200)]
         [Display(Name = "TP Name")]
-        public string GuestTPName { get; set; } = string.Empty;
+        public string ExternalTPName { get; set; } = string.Empty;
 
         [Required]
         [StringLength(200)]
         [Display(Name = "TC Name")]
-        public string GuestTCName { get; set; } = string.Empty;
+        public string ExternalTCName { get; set; } = string.Empty;
 
 
         // Government tracker fields
@@ -281,8 +281,8 @@ namespace TSSC.Unified.ViewModel
             [Range(0, int.MaxValue)] public int? EnrolledCandidates { get; set; }
             [Required, DataType(DataType.Date)] public DateTime? StartDate { get; set; }
             [Required, DataType(DataType.Date)] public DateTime? EndDate { get; set; }
-            [StringLength(200)] public string? GuestTPName { get; set; }
-            [StringLength(200)] public string? GuestTCName { get; set; }
+            [StringLength(200)] public string? ExternalTPName { get; set; }
+            [StringLength(200)] public string? ExternalTCName { get; set; }
             [StringLength(100)] public string? State { get; set; }
             [StringLength(200)] public string? TPSpocName { get; set; }
             [EmailAddress, StringLength(200)] public string? TPSpocEmail { get; set; }

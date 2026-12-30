@@ -836,6 +836,67 @@ namespace QUIZAPP.Services
             }
         }
 
+        // ADD this method inside your existing EmailService class (QUIZAPP.Services), e.g. after NotifyODDecisionAsync.
+        // Uses TrySendAsync / _logger exactly like your other notifications. Never throws:
+        // the screening is already saved, so a mail problem must not fail the action.
+
+        public async Task NotifyMonitoringAsync(
+            string kind,                       // "Scheduled" | "Rescheduled" | "Cancelled"
+            string batchCode,
+            DateTime monitoringOn,
+            string centreName,
+            string jobRole,
+            string scheduledBy,
+            IEnumerable<(string Email, string Name)> recipients,
+            string templatePath)
+        {
+            try
+            {
+                string H(string s) => WebUtility.HtmlEncode(s ?? string.Empty);
+
+                bool cancelled = string.Equals(kind, "Cancelled", StringComparison.OrdinalIgnoreCase);
+                string statusColor = cancelled ? "#dc2626" : "#d97706";
+                string when = monitoringOn.ToString("dd MMM yyyy hh:mm tt");
+
+                string subject = cancelled
+                    ? $"Monitoring cancelled: Batch {batchCode} ({monitoringOn:dd MMM yyyy})"
+                    : $"Monitoring {kind.ToLower()}: Batch {batchCode} on {monitoringOn:dd MMM yyyy hh:mm tt}";
+
+                string intro = cancelled
+                    ? $"The monitoring visit planned for batch <strong>{H(batchCode)}</strong> on <strong>{when}</strong> has been <strong>cancelled</strong>."
+                    : kind == "Rescheduled"
+                        ? $"The monitoring visit for batch <strong>{H(batchCode)}</strong> has been <strong>rescheduled</strong> to <strong>{when}</strong>. Please keep the batch records ready."
+                        : $"A monitoring visit has been <strong>scheduled</strong> for batch <strong>{H(batchCode)}</strong> on <strong>{when}</strong>. Please keep the batch records ready.";
+
+                var sent = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // one mail per address
+
+                foreach (var r in recipients)
+                {
+                    if (string.IsNullOrWhiteSpace(r.Email) || !sent.Add(r.Email.Trim())) continue;
+
+                    var data = new Dictionary<string, string>
+                    {
+                        ["RecipientName"] = H(string.IsNullOrWhiteSpace(r.Name) ? "Team" : r.Name),
+                        ["Intro"] = intro,
+                        ["BatchId"] = H(batchCode),
+                        ["Centre"] = H(centreName ?? "-"),
+                        ["JobRole"] = H(jobRole ?? "-"),
+                        ["MonitoringOn"] = when,
+                        ["ScheduledBy"] = H(scheduledBy ?? "-"),
+                        ["StatusText"] = cancelled ? "Cancelled" : kind,
+                        ["StatusColor"] = statusColor
+                    };
+                    try { await TrySendAsync(r.Email.Trim(), subject, templatePath, data); }
+                    catch (Exception ex) { _logger.LogError(ex, "Monitoring {Batch}: mail to {To} failed.", batchCode, r.Email); }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Monitoring {Batch}: notification failed.", batchCode);
+            }
+        }
+
+
     }
 }
 

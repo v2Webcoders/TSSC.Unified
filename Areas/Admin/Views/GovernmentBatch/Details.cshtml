@@ -13,10 +13,10 @@
     {
         ("Scheme", new[] { ("Tracker Source", V(b.TrackerSource)), ("Scheme Type", V(b.GovernmentSchemeType)),
                            ("Scheme / Program / Model", V(b.SchemeProgramModel)), ("Sub Scheme", V(b.SubScheme)) }),
-        ("Batch", new[] { ("Job Role", V(Model.JobRoleDisplay ?? b.GuestJobRoleName)), ("Batch Type", V(b.GovernmentBatchType)),
+        ("Batch", new[] { ("Job Role", V(Model.JobRoleDisplay ?? b.ExternalJobRoleName)), ("Batch Type", V(b.GovernmentBatchType)),
                           ("Batch Size", b.BatchSize?.ToString() ?? "-"), ("Enrolled Candidates", b.EnrolledCandidates?.ToString() ?? "-"),
                           ("Start Date", D(b.StartDate)), ("End Date", D(b.EndDate)) }),
-        ("Partner", new[] { ("TP Name", V(b.GuestTPName)), ("TC Name", V(b.GuestTCName)), ("State", V(b.State)) }),
+        ("Partner", new[] { ("TP Name", V(b.ExternalTPName)), ("TC Name", V(b.ExternalTCName)), ("State", V(b.State)) }),
         ("TP Contact", new[] { ("Spoc Name", V(b.TPSpocName)), ("Spoc Email", V(b.TPSpocEmail)), ("Spoc Mobile", V(b.TPSpocMobile)) }),
         ("Workflow", new[] { ("Aligned", YN(b.IsAligned)), ("Batch Received", D(b.BatchReceivedDate)), ("Assigned", D(b.AssignedDate)),
                              ("Rate", b.Rate?.ToString("0.##") ?? "-"), ("Amount", b.Amount?.ToString("0.##") ?? "-"),

@@ -51,19 +51,19 @@ namespace TSSC.Unified.ViewModel
         // Government: tracker names instead of requiring linked records
         [StringLength(200)]
         [Display(Name = "Scheme")]
-        public string? GuestSchemeName { get; set; }
+        public string? ExternalSchemeName { get; set; }
 
         [StringLength(200)]
         [Display(Name = "Job Role (QP Code)")]
-        public string? GuestJobRoleName { get; set; }
+        public string? ExternalJobRoleName { get; set; }
 
         [StringLength(200)]
         [Display(Name = "TP Name")]
-        public string? GuestTPName { get; set; }
+        public string? ExternalTPName { get; set; }
 
         [StringLength(200)]
         [Display(Name = "TC Name")]
-        public string? GuestTCName { get; set; }
+        public string? ExternalTCName { get; set; }
 
         // Government tracker fields
         [StringLength(200)]
@@ -184,25 +184,25 @@ namespace TSSC.Unified.ViewModel
 
             if (TemplateType == "Government")
             {
-                if (string.IsNullOrWhiteSpace(GuestSchemeName))
+                if (string.IsNullOrWhiteSpace(ExternalSchemeName))
                     yield return new ValidationResult(
                         "Scheme is required.",
-                        new[] { nameof(GuestSchemeName) });
+                        new[] { nameof(ExternalSchemeName) });
 
-                if (string.IsNullOrWhiteSpace(GuestJobRoleName))
+                if (string.IsNullOrWhiteSpace(ExternalJobRoleName))
                     yield return new ValidationResult(
                         "Job Role is required.",
-                        new[] { nameof(GuestJobRoleName) });
+                        new[] { nameof(ExternalJobRoleName) });
 
-                if (string.IsNullOrWhiteSpace(GuestTPName))
+                if (string.IsNullOrWhiteSpace(ExternalTPName))
                     yield return new ValidationResult(
                         "TP Name is required.",
-                        new[] { nameof(GuestTPName) });
+                        new[] { nameof(ExternalTPName) });
 
-                if (string.IsNullOrWhiteSpace(GuestTCName))
+                if (string.IsNullOrWhiteSpace(ExternalTCName))
                     yield return new ValidationResult(
                         "TC Name is required.",
-                        new[] { nameof(GuestTCName) });
+                        new[] { nameof(ExternalTCName) });
             }
             else
             {
@@ -265,13 +265,13 @@ namespace TSSC.Unified.ViewModel
         public string? ProjectName { get; set; }
 
         // Guest names for Government
-        public string? GuestSchemeName { get; set; }
+        public string? ExternalSchemeName { get; set; }
 
-        public string? GuestJobRoleName { get; set; }
+        public string? ExternalJobRoleName { get; set; }
 
-        public string? GuestTPName { get; set; }
+        public string? ExternalTPName { get; set; }
 
-        public string? GuestTCName { get; set; }
+        public string? ExternalTCName { get; set; }
 
         // Government tracker summary
         public string? TrackerSource { get; set; }

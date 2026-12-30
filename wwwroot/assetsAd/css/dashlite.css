@@ -31473,7 +31473,7 @@ body.nav-shown {
 /*  align-items: center;*/
   padding: 10px 24px;
   min-width: 100%;
-  width: 290px;
+  /* width: 290px; */
 /*  height: 71px;*/
   border-bottom: 1px solid #e5e9f2;
 }

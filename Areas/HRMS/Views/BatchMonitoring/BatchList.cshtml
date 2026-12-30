@@ -1,0 +1,180 @@
+@using TSSC.Unified.ViewModel
+@model MonitoringListVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Batch Monitoring";
+    string Tab(string s) => Model.Scope == s ? "active" : "";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+
+  @foreach (var key in new[] { "SuccessMessage", "Success" })
+  { if (TempData[key] is string ok) { <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> } }
+  @foreach (var key in new[] { "WarningMessage" })
+  { if (TempData[key] is string w) { <div class="alert alert-warning alert-dismissible fade show"><em class="icon ni ni-alert-circle"></em> @w<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> } }
+  @foreach (var key in new[] { "ErrorMessage", "Error" })
+  { if (TempData[key] is string er) { <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-cross-circle"></em> @er<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> } }
+
+  <div class="nk-block-head nk-block-head-sm">
+    <h3 class="nk-block-title page-title">Batch Monitoring</h3>
+    <div class="nk-block-des text-soft"><p>Monitoring is optional and can be done on any batch. Flag a batch that needs attention, schedule a screening, and submit the inspection checklist.</p></div>
+  </div>
+
+  <div class="nk-block">
+    <div class="row g-gs">
+      <div class="col-6 col-lg"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">Total batches</span><h4 class="mt-1 mb-0">@Model.TotalBatches</h4></div></div></div>
+      <div class="col-6 col-lg"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">Flagged</span><h4 class="mt-1 mb-0 text-danger">@Model.FlaggedCount</h4></div></div></div>
+      <div class="col-6 col-lg"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">Screenings scheduled</span><h4 class="mt-1 mb-0 text-warning">@Model.ScheduledCount</h4></div></div></div>
+      <div class="col-6 col-lg"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">Reports submitted</span><h4 class="mt-1 mb-0 text-success">@Model.ReportsCount</h4></div></div></div>
+      <div class="col-6 col-lg"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">Not monitored yet</span><h4 class="mt-1 mb-0">@Model.NotMonitoredCount</h4></div></div></div>
+    </div>
+  </div>
+
+  <ul class="nav nav-tabs mt-3">
+    <li class="nav-item"><a class="nav-link @Tab("all")" href="/HRMS/BatchMonitoring/BatchList?scope=all">All batches</a></li>
+    <li class="nav-item"><a class="nav-link @Tab("flagged")" href="/HRMS/BatchMonitoring/BatchList?scope=flagged">Flagged (@Model.FlaggedCount)</a></li>
+    <li class="nav-item"><a class="nav-link @Tab("scheduled")" href="/HRMS/BatchMonitoring/BatchList?scope=scheduled">Scheduled (@Model.ScheduledCount)</a></li>
+    <li class="nav-item"><a class="nav-link @Tab("none")" href="/HRMS/BatchMonitoring/BatchList?scope=none">Not monitored yet (@Model.NotMonitoredCount)</a></li>
+  </ul>
+
+  <div class="nk-block mt-3">
+    <div class="card card-bordered"><div class="card-inner p-0"><div class="table-responsive">
+      @if (!Model.Rows.Any())
+      {
+        <div class="text-center py-5"><em class="icon ni ni-folder-open" style="font-size:35px;"></em><h6 class="mt-2">No batches in this view</h6></div>
+      }
+      else
+      {
+        <table class="datatable-init-export table table-tranx table_custom table-bordered" data-auto-responsive="false">
+          <thead class="table-light"><tr>
+            <th>#</th><th>Batch</th><th>Project / Scheme</th><th>Training</th><th>Trainer</th><th>Duration</th><th>Candidates</th><th>Status</th>
+            <th style="min-width:200px;">Screening</th><th style="min-width:170px;">Report</th><th style="min-width:150px;">Action</th>
+          </tr></thead>
+          <tbody>
+          @{ var n = 1; }
+          @foreach (var b in Model.Rows)
+          {
+            var statusClass = b.Status?.Trim().ToLower() switch { "approved" => "bg-success", "rejected" => "bg-danger", "pending" => "bg-warning text-dark", "completed" => "bg-info", _ => "bg-light text-dark" };
+            <tr class="@(b.IsFlagged ? "table-warning" : "")">
+              <td>@(n++)</td>
+              <td>
+                <span class="fw-bold text-primary">@b.BatchId</span>
+                <div><span class="badge bg-outline-secondary">@(b.TemplateType ?? "-")</span></div>
+                @if (b.IsFlagged)
+                { <div class="mt-1"><span class="badge bg-danger" title="@b.FlagReason"><em class="icon ni ni-flag"></em> Flagged</span></div>
+                  <div class="small text-soft" style="max-width:220px; white-space:normal;">@b.FlagReason</div> }
+              </td>
+              <td><div class="fw-medium">@(b.ProjectName ?? "N/A")</div><div class="small text-soft">@(b.SchemeName ?? "N/A")</div></td>
+              <td><div class="fw-medium">@(b.JobRoleName ?? "N/A")</div><div class="small text-soft">@(b.CenterName ?? "N/A")</div></td>
+              <td>@(b.TrainerName ?? "Not Assigned")</td>
+              <td><div><span class="small text-soft">From:</span> @b.StartDate.ToString("dd-MMM-yyyy")</div><div><span class="small text-soft">To:</span> @b.EndDate.ToString("dd-MMM-yyyy")</div></td>
+              <td><span class="badge bg-info-dim text-info">@b.CandidateCount</span></td>
+              <td><span class="badge @statusClass">@(b.Status ?? "N/A")</span></td>
+
+              <td style="vertical-align:top;">
+                <div class="d-flex flex-column align-items-start" style="gap:5px;">
+                  @if (b.IsScheduled)
+                  {
+                    <a href="/HRMS/BatchMonitoring/ScheduleScreening?batchId=@b.Id&monitoringId=@b.MonitoringId" class="btn btn-sm btn-warning"><em class="icon ni ni-edit"></em> Edit Screening</a>
+                    <form method="post" action="/HRMS/BatchMonitoring/CancelScreening" onsubmit="return confirm('Cancel this screening?');">
+                      @Html.AntiForgeryToken()<input type="hidden" name="monitoringId" value="@b.MonitoringId" />
+                      <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                    </form>
+                  }
+                  else
+                  {
+                    <a href="/HRMS/BatchMonitoring/ScheduleScreening?batchId=@b.Id" class="btn btn-sm btn-primary"><em class="icon ni ni-calendar-check"></em> @(b.ScreeningCount > 0 ? "Schedule Again" : "Schedule Screening")</a>
+                  }
+                  @if (b.MonitoringDateTime.HasValue)
+                  {
+                    <div class="small" style="background:#f1f5f9; border:1px solid #d8dee8; border-radius:4px; padding:5px 7px; width:100%;">
+                      <div><em class="icon ni ni-calendar"></em> <strong>@b.MonitoringDateTime.Value.ToString("dd MMM yyyy")</strong> @b.MonitoringDateTime.Value.ToString("hh:mm tt")</div>
+                      <div class="text-soft">@b.MonitoringStatus</div>
+                    </div>
+                  }
+                  else { <span class="text-soft small">Not scheduled</span> }
+                </div>
+              </td>
+
+              <td style="vertical-align:top;">
+                <div class="d-flex flex-column align-items-start" style="gap:5px;">
+                  @if (b.IsScheduled)
+                  { <a href="/HRMS/BatchMonitoring/SubmitInspection?monitoringId=@b.MonitoringId" class="btn btn-sm btn-success"><em class="icon ni ni-clipboard-check"></em> Submit Report</a> }
+                  @if (b.CompletedCount > 0)
+                  {
+                    <span class="badge @(b.LatestOutcome == "RequiresFollowUp" ? "bg-warning text-dark" : b.LatestOutcome == "Pending" ? "bg-secondary" : "bg-success")">
+                      @(b.LatestOutcome == "RequiresFollowUp" ? "Follow-up needed" : b.LatestOutcome ?? "Report submitted")
+                    </span>
+                    <span class="small text-soft">@b.CompletedCount report(s)</span>
+                  }
+                  else if (!b.IsScheduled) { <span class="text-soft small">No report</span> }
+                </div>
+              </td>
+
+              <td>
+                <div class="d-flex flex-column align-items-start" style="gap:5px;">
+                  <a href="/HRMS/BatchMonitoring/History?batchId=@b.Id" class="btn btn-sm btn-outline-primary"><em class="icon ni ni-histroy"></em> History</a>
+                  <a href="/HRMS/TrainingMonitoring/Details/@b.Id" class="btn btn-sm btn-outline-light"><em class="icon ni ni-eye"></em> Details</a>
+                  @if (b.IsFlagged)
+                  { <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#dismissModal" data-flag-id="@b.FlagId" data-batch="@b.BatchId">Dismiss flag</button> }
+                  else
+                  { <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#flagModal" data-batch-id="@b.Id" data-batch="@b.BatchId"><em class="icon ni ni-flag"></em> Flag</button> }
+                </div>
+              </td>
+            </tr>
+          }
+          </tbody>
+        </table>
+      }
+    </div></div></div>
+  </div>
+</div></div></div></div>
+
+<!-- flag modal -->
+<div class="modal fade" id="flagModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="post" action="/HRMS/BatchMonitoring/Flag">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="batchId" id="flagBatchId" /><input type="hidden" name="returnScope" value="@Model.Scope" />
+    <div class="modal-header"><h5 class="modal-title">Flag batch for monitoring</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <p class="mb-2">Batch: <strong id="flagBatchNo"></strong></p>
+      <label class="form-label">Reason <span class="text-danger">*</span></label>
+      <textarea name="reason" class="form-control" rows="3" maxlength="500" required placeholder="Why does this batch need monitoring?"></textarea>
+      <div class="form-note mt-2 text-soft">Flagging is optional help for the team; a screening can be scheduled on any batch, flagged or not.</div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-danger">Flag batch</button></div>
+  </form></div></div></div>
+
+<!-- dismiss modal -->
+<div class="modal fade" id="dismissModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="post" action="/HRMS/BatchMonitoring/DismissFlag">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="flagId" id="dismissFlagId" /><input type="hidden" name="returnScope" value="@Model.Scope" />
+    <div class="modal-header"><h5 class="modal-title">Dismiss flag</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <p class="mb-2">Batch: <strong id="dismissBatchNo"></strong></p>
+      <label class="form-label">Note <span class="text-danger">*</span></label>
+      <textarea name="note" class="form-control" rows="3" maxlength="500" required placeholder="Why is monitoring not needed?"></textarea>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-secondary">Dismiss flag</button></div>
+  </form></div></div></div>
+
+@section Scripts {
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var fm = document.getElementById('flagModal'), dm = document.getElementById('dismissModal');
+      fm.addEventListener('show.bs.modal', function (e) {
+        var b = e.relatedTarget; if (!b) return;
+        document.getElementById('flagBatchId').value = b.getAttribute('data-batch-id');
+        document.getElementById('flagBatchNo').textContent = b.getAttribute('data-batch');
+        fm.querySelector('textarea').value = '';
+      });
+      dm.addEventListener('show.bs.modal', function (e) {
+        var b = e.relatedTarget; if (!b) return;
+        document.getElementById('dismissFlagId').value = b.getAttribute('data-flag-id');
+        document.getElementById('dismissBatchNo').textContent = b.getAttribute('data-batch');
+        dm.querySelector('textarea').value = '';
+      });
+    });
+  </script>
+}

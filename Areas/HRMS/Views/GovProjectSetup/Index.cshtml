@@ -1,0 +1,120 @@
+@using TSSC.Unified.ViewModel
+@model GovProjectListVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Government Projects";
+    var inr = new System.Globalization.CultureInfo("en-IN");
+    string Tab(string s) => Model.Scope == s ? "active" : "";
+    string ModeText(string? m) => m == "AssessmentOnly" ? "Assessment only" : m == "TrainingAndAssessment" ? "Training + Assessment" : "-";
+}
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+                @if (TempData["SuccessMessage"] is string ok)
+                {
+                    <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                }
+                @if (TempData["WarningMessage"] is string w)
+                {
+                    <div class="alert alert-warning alert-dismissible fade show"><em class="icon ni ni-alert-circle"></em> @w<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                }
+                @if (TempData["ErrorMessage"] is string er)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-cross-circle"></em> @er<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                }
+
+                <div class="nk-block-head nk-block-head-sm">
+                    <h3 class="nk-block-title page-title">Government Projects</h3>
+                    <div class="nk-block-des text-soft"><p>Projects sanctioned in PMS. Choose the project mode, split the sanctioned target and define claim milestones, then mark the project ready for TP onboarding.</p></div>
+                </div>
+
+                <div class="row g-gs mb-3">
+                    <div class="col-sm-4"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">Government projects</span><h4 class="mt-1 mb-0">@Model.Total</h4></div></div></div>
+                    <div class="col-sm-4"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">Setup pending</span><h4 class="mt-1 mb-0 text-warning">@Model.Pending</h4></div></div></div>
+                    <div class="col-sm-4"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">Ready for TP onboarding</span><h4 class="mt-1 mb-0 text-success">@Model.Ready</h4></div></div></div>
+                </div>
+
+                <ul class="nav nav-tabs">
+                    <li class="nav-item"><a class="nav-link @Tab("all")" href="/HRMS/GovProjectSetup/Index?scope=all">All</a></li>
+                    <li class="nav-item"><a class="nav-link @Tab("pending")" href="/HRMS/GovProjectSetup/Index?scope=pending">Setup pending (@Model.Pending)</a></li>
+                    <li class="nav-item"><a class="nav-link @Tab("ready")" href="/HRMS/GovProjectSetup/Index?scope=ready">Ready (@Model.Ready)</a></li>
+                </ul>
+
+                <div class="card card-bordered mt-3">
+                    <div class="card-inner ">
+                        @if (!Model.Rows.Any())
+                        {
+                            <div class="text-center py-5"><em class="icon ni ni-folder-open" style="font-size:36px;"></em><h6 class="mt-2">No projects here</h6><p class="text-soft">Government projects appear once they are created and approved in PMS.</p></div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+                                <table class="datatable-init-export table table-tranx table_custom table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Project</th>
+                                            <th>Type</th>
+                                            <th>Start</th>
+                                            <th>End</th>
+                                            <th class="text-end">Budget</th>
+                                            <th>Mode</th>
+                                            <th style="min-width:170px;">Target split</th>
+                                            <th>Milestones</th>
+                                            <th>Status</th>
+                                            <th class="text-end">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @{
+                                            var n = 1;
+                                        }
+                                        @foreach (var p in Model.Rows)
+                                        {
+                                            var pctTarget = p.TotalTarget > 0 ? Math.Min(100, (int)Math.Round(p.AllocatedTarget * 100.0 / p.TotalTarget)) : 0;
+                                            <tr>
+                                                <td>@(n++)</td>
+                                                <td class="fw-bold">@p.ProjectName</td>
+                                                <td>@p.TypeName</td>
+                                                <td>@p.StartDate.ToString("dd/MM/yyyy")</td>
+                                                <td>@p.EndDate.ToString("dd/MM/yyyy")</td>
+                                                <td class="text-end">@(p.ProjectCost.HasValue ? "₹ " + p.ProjectCost.Value.ToString("N2", inr) : "-")</td>
+                                                <td>@ModeText(p.Mode)</td>
+                                                <td>
+                                                    <div class="small">@p.AllocatedTarget.ToString("N0", inr) of @p.TotalTarget.ToString("N0", inr)</div>
+                                                    <div class="progress progress-sm"><div class="progress-bar @(p.AllocatedTarget == p.TotalTarget && p.TotalTarget > 0 ? "bg-success" : "bg-warning")" style="width:@(pctTarget)%"></div></div>
+                                                </td>
+                                                <td>@p.MilestonePercent.ToString("0.##")%</td>
+                                                <td>
+                                                    @if (p.SetupStatus == "Ready")
+                                                    {
+                                                        <span class="badge bg-success">Ready</span>
+                                                    }
+                                                    else if (p.SetupStatus == "Draft")
+                                                    {
+                                                        <span class="badge bg-warning text-dark">Draft</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-light text-dark">Not started</span>
+                                                    }
+                                                </td>
+                                                <td class="text-end">
+                                                    <a href="/HRMS/GovProjectSetup/Setup?projectId=@p.ProjectId" class="btn btn-sm @(Model.CanEdit && p.SetupStatus != "Ready" ? "btn-primary" : "btn-outline-primary")">
+                                                        @(Model.CanEdit && p.SetupStatus != "Ready" ? (p.SetupStatus == null ? "Start setup" : "Continue setup") : "View")
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

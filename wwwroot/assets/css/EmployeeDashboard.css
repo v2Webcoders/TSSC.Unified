@@ -372,10 +372,16 @@ footer.site-footer {
 
     .punch-strip {
         justify-content: flex-start;
-        margin-left: 1.5rem;
     }
 
     .dash-actions {
         margin-left: auto; /* keeps the calendar button at the far right */
+            flex: auto;
     }
+    .rounded-circle.bg-primary-subtle.text-primary.d-flex.align-items-center.justify-content-center.me-3 {
+    height: 43px !important;
+}
+}
+    .rounded-circle.bg-primary-subtle.text-primary.d-flex.align-items-center.justify-content-center.me-3 {
+    height: 43px !important;
 }

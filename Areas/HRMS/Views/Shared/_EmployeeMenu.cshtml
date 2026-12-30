@@ -13,7 +13,7 @@
 @{
 	var currentUser = await UserManager.GetUserAsync(User);
 
-	
+
 	var roles = currentUser != null
 		? await UserManager.GetRolesAsync(currentUser)
 		: new List<string>();
@@ -178,7 +178,7 @@
 
 	}
 
-	
+
 	//for add job role and tc approval module
 
 	bool isvalidationEployee = currentUser != null
@@ -219,7 +219,7 @@
 	var hasAssignedGrievance = employeeIdgri.HasValue &&
 		Context.Grievance.Any(x =>
 			x.AssignedTo == employeeIdgri.Value
-				   /*  && x.Status != "Closed" */);
+						   /*  && x.Status != "Closed" */);
 }
 
 <style>
@@ -578,53 +578,53 @@
 		</li>
 		@* @if (isStandardEmployee && !isReportingManager)
 		{ *@
-			<li class="nk-menu-item has-sub">
+		<li class="nk-menu-item has-sub">
 
-				<a href="#"
-				class="nk-menu-link nk-menu-toggle">
+			<a href="#"
+			   class="nk-menu-link nk-menu-toggle">
 
-					<span class="nk-menu-icon">
-						<em class="icon ni ni-briefcase"></em>
-					</span>
+				<span class="nk-menu-icon">
+					<em class="icon ni ni-briefcase"></em>
+				</span>
 
-					<span class="nk-menu-text">
+				<span class="nk-menu-text">
 
-						Manage Job Roles
-					</span>
+					Manage Job Roles
+				</span>
 
-				</a>
+			</a>
 
-				<ul class="nk-menu-sub">
+			<ul class="nk-menu-sub">
 
-					<li class="nk-menu-item">
-						<a asp-area="HRMS"
-						asp-controller="JobRoles"
-						asp-action="Index1"
-						class="nk-menu-link">
+				<li class="nk-menu-item">
+					<a asp-area="HRMS"
+					   asp-controller="JobRoles"
+					   asp-action="Index1"
+					   class="nk-menu-link">
 
-							<span class="nk-menu-text">
+						<span class="nk-menu-text">
 
-								Job Role List
-							</span>
+							Job Role List
+						</span>
 
-						</a>
-					</li>
+					</a>
+				</li>
 
-					<li class="nk-menu-item">
-						<a asp-area="HRMS"
-						asp-controller="JobRoles"
-						asp-action="Approved"
-						class="nk-menu-link">
+				<li class="nk-menu-item">
+					<a asp-area="HRMS"
+					   asp-controller="JobRoles"
+					   asp-action="Approved"
+					   class="nk-menu-link">
 
 
 
-							<span class="nk-menu-text">
+						<span class="nk-menu-text">
 
-								Approved
-							</span>
+							Approved
+						</span>
 
-						</a>
-					</li>
+					</a>
+				</li>
 				<li class="nk-menu-item">
 					<a asp-area="HRMS"
 					   asp-controller="JobRoles"
@@ -663,9 +663,9 @@
 
 					</a>
 				</li>
-				</ul>
+			</ul>
 
-			</li>
+		</li>
 		@* } *@
 	}
 
@@ -758,21 +758,31 @@
 
 	</li>
 
-	
-
-	@if (User.IsInRole("CSRTeam") || User.IsInRole("COETeam") ||
-			User.IsInRole("PaidProgramsTeam") || User.IsInRole("PaidTrainingOps"))
+	@if (User.IsInRole("MonitoringTeam"))
 	{
 		<li class="nk-menu-heading">
 			<div class="nk-menu-heading-content">
-				<span class="nk-menu-heading-text">CSR &amp; PAID PROGRAMS</span>
+				<span class="nk-menu-heading-text">MONITORING</span>
 			</div>
 		</li>
+		<li class="nk-menu-item">
+			<a href="/HRMS/BatchMonitoring/BatchList" class="nk-menu-link">
+				<span class="nk-menu-icon"><em class="icon ni ni-eye"></em></span>
+				<span class="nk-menu-text">Batch Monitoring</span>
+			</a>
+		</li>
 	}
+
+	
 
 	@* ===== Common: Project Allocation ===== *@
 	@if (User.IsInRole("CSRTeam") || User.IsInRole("PaidProgramsTeam"))
 	{
+		<li class="nk-menu-heading">
+			<div class="nk-menu-heading-content">
+				<span class="nk-menu-heading-text">PROJECTS</span>
+			</div>
+		</li>
 		<li class="nk-menu-item has-sub">
 			<a href="#" class="nk-menu-link nk-menu-toggle">
 				<span class="nk-menu-icon"><em class="icon ni ni-briefcase"></em></span>
@@ -791,10 +801,43 @@
 				</li>
 			</ul>
 		</li>
+		
 	}
+	
+	@* ===== CSR & PAID PROGRAMS (single heading) ===== *@
+	@{
+		bool isPaidOps = User.IsInRole("PaidTrainingOps");
+		bool isPaidPrograms = User.IsInRole("PaidProgramsTeam");
+		bool isCsrOrCoe = User.IsInRole("CSRTeam") || User.IsInRole("COETeam");
+		bool isAssessment = User.IsInRole("AssessmentTeam");
+		bool isCertification = User.IsInRole("CertificationTeam");
+		bool isFinance = User.IsInRole("Finance");
+		bool isClosure = User.IsInRole("CSRTeam") || User.IsInRole("CSRHead") || User.IsInRole("Finance");
 
-	@* ===== Paid Programs ===== *@
-	@if (User.IsInRole("PaidTrainingOps"))
+		bool showCsrPaidGroup = isPaidOps || isPaidPrograms || isCsrOrCoe || isAssessment
+		|| isCertification || isFinance || isClosure || User.IsInRole("GovProjectsTeam") || User.IsInRole("PIATeam") || User.IsInRole("PIAHead");
+	}
+	
+
+	@if (showCsrPaidGroup)
+	{
+		<li class="nk-menu-heading">
+			<div class="nk-menu-heading-content">
+				<span class="nk-menu-heading-text">CSR &amp; PAID PROGRAMS</span>
+			</div>
+		</li>
+	}
+	@* put inside the CSR & PAID PROGRAMS section; add the three roles to showCsrPaidGroup *@
+	@if (User.IsInRole("GovProjectsTeam") || User.IsInRole("PIATeam") || User.IsInRole("PIAHead"))
+	{
+		<li class="nk-menu-item">
+			<a href="/HRMS/GovProjectSetup/Index?scope=all" class="nk-menu-link">
+				<span class="nk-menu-icon"><em class="icon ni ni-building"></em></span>
+				<span class="nk-menu-text">Government Projects</span>
+			</a>
+		</li>
+	}
+	@if (isPaidOps)
 	{
 		<li class="nk-menu-item has-sub">
 			<a href="#" class="nk-menu-link nk-menu-toggle">
@@ -802,29 +845,30 @@
 				<span class="nk-menu-text">Paid Programs</span>
 			</a>
 			<ul class="nk-menu-sub">
-				<li class="nk-menu-item">
-					<a href="/HRMS/PaidBatchPlanning/Index" class="nk-menu-link">
-						<span class="nk-menu-text">Paid Training Batches</span>
-					</a>
-				</li>
-				<li class="nk-menu-item">
-					<a href="/HRMS/PaidBatchPlanning/Create" class="nk-menu-link">
-						<span class="nk-menu-text">Create Batch</span>
-					</a>
-				</li>
-				<li class="nk-menu-item">
-					<a href="/HRMS/PaidCandidateApproval/Index" class="nk-menu-link">
-						<span class="nk-menu-text">Candidate Approval</span>
-					</a>
-				</li>
-				<li class="nk-menu-item"><a href="/HRMS/PaidProjectFees/Index" class="nk-menu-link"><span class="nk-menu-text">Project Assessment Fees</span></a></li>
-
+				<li class="nk-menu-item"><a href="/HRMS/PaidBatchPlanning/Index" class="nk-menu-link"><span class="nk-menu-text">Paid Training Batches</span></a></li>
+				<li class="nk-menu-item"><a href="/HRMS/PaidBatchPlanning/Create" class="nk-menu-link"><span class="nk-menu-text">Create Batch</span></a></li>
+				<li class="nk-menu-item"><a href="/HRMS/PaidCandidateApproval/Index" class="nk-menu-link"><span class="nk-menu-text">Candidate Approval</span></a></li>
 			</ul>
 		</li>
 	}
 
-	@* ===== CSR Programs ===== *@
-	@if (User.IsInRole("CSRTeam") || User.IsInRole("COETeam"))
+	@* Philomena: remove this block if it already exists elsewhere in your layout *@
+	@if (isPaidPrograms)
+	{
+		<li class="nk-menu-item has-sub">
+			<a href="#" class="nk-menu-link nk-menu-toggle">
+				<span class="nk-menu-icon"><em class="icon ni ni-clipboad-check"></em></span>
+				<span class="nk-menu-text">Paid Assessment</span>
+			</a>
+			<ul class="nk-menu-sub">
+				<li class="nk-menu-item"><a href="/HRMS/PaidProjectFees/Index" class="nk-menu-link"><span class="nk-menu-text">Project Assessment Fees</span></a></li>
+				<li class="nk-menu-item"><a href="/HRMS/PaidAssessmentRequest/Index?scope=ready" class="nk-menu-link"><span class="nk-menu-text">Assessment Requests</span></a></li>
+				<li class="nk-menu-item"><a href="/HRMS/PaidBatchClosure/Index?scope=ready" class="nk-menu-link"><span class="nk-menu-text">Batch Closure</span></a></li>
+			</ul>
+		</li>
+	}
+
+	@if (isCsrOrCoe)
 	{
 		<li class="nk-menu-item has-sub">
 			<a href="#" class="nk-menu-link nk-menu-toggle">
@@ -832,59 +876,38 @@
 				<span class="nk-menu-text">CSR Programs</span>
 			</a>
 			<ul class="nk-menu-sub">
-				<li class="nk-menu-item">
-					<a href="/HRMS/CsrTrainingProgress/Index" class="nk-menu-link">
-						<span class="nk-menu-text">CSR Training Progress</span>
-					</a>
-				</li>
-				<li class="nk-menu-item">
-					<a href="/HRMS/CsrCertificates/Index" class="nk-menu-link"><span class="nk-menu-text">Certificates</span></a>
-				</li>
-
+				<li class="nk-menu-item"><a href="/HRMS/CsrTrainingProgress/Index" class="nk-menu-link"><span class="nk-menu-text">CSR Training Progress</span></a></li>
+				<li class="nk-menu-item"><a href="/HRMS/CsrCertificates/Index" class="nk-menu-link"><span class="nk-menu-text">Certificates</span></a></li>
 			</ul>
 		</li>
 	}
-	@if (User.IsInRole("AssessmentTeam"))
+
+	@if (isAssessment)
 	{
-		<li class="nk-menu-heading">
-			<h6 class="overline-title text-primary-alt">Assessment</h6>
-		</li>
 		<li class="nk-menu-item has-sub">
 			<a href="#" class="nk-menu-link nk-menu-toggle">
 				<span class="nk-menu-icon"><em class="icon ni ni-calendar-check"></em></span>
-				<span class="nk-menu-text">CSR Assessment</span>
+				<span class="nk-menu-text">Assessment</span>
 			</a>
 			<ul class="nk-menu-sub">
-				<li class="nk-menu-item">
-					<a href="/HRMS/CsrAssessmentSchedule/Index" class="nk-menu-link">
-						<span class="nk-menu-text">Schedule Assessment</span>
-					</a>
-				</li>
-				<li class="nk-menu-item">
-					<a href="/HRMS/CsrAssessmentMarks/Index" class="nk-menu-link">
-						<span class="nk-menu-text">Upload Marks</span>
-					</a>
-				</li>
+				<li class="nk-menu-item"><a href="/HRMS/CsrAssessmentSchedule/Index" class="nk-menu-link"><span class="nk-menu-text">Schedule Assessment</span></a></li>
+				<li class="nk-menu-item"><a href="/HRMS/CsrAssessmentMarks/Index" class="nk-menu-link"><span class="nk-menu-text">Upload Marks</span></a></li>
 			</ul>
 		</li>
 	}
 
-	
-	@if (User.IsInRole("CertificationTeam"))
+	@if (isCertification)
 	{
-		<li class="nk-menu-heading"><h6 class="overline-title text-primary-alt">Certification</h6></li>
 		<li class="nk-menu-item">
 			<a href="/HRMS/CsrCertificates/Index" class="nk-menu-link">
 				<span class="nk-menu-icon"><em class="icon ni ni-award"></em></span>
-				<span class="nk-menu-text">CSR Certificates</span>
+				<span class="nk-menu-text">Certificates</span>
 			</a>
 		</li>
 	}
 
-
-	@if (User.IsInRole("FinanceTeam"))
+	@if (isFinance)
 	{
-		<li class="nk-menu-heading"><h6 class="overline-title text-primary-alt">Finance</h6></li>
 		<li class="nk-menu-item">
 			<a href="/HRMS/PaidPayments/Index" class="nk-menu-link">
 				<span class="nk-menu-icon"><em class="icon ni ni-wallet"></em></span>
@@ -893,7 +916,16 @@
 		</li>
 	}
 
-
+	@if (isClosure)
+	{
+		<li class="nk-menu-item">
+			<a href="/HRMS/CsrProjectClosure/Index?scope=open" class="nk-menu-link">
+				<span class="nk-menu-icon"><em class="icon ni ni-check-circle"></em></span>
+				<span class="nk-menu-text">CSR Project Closure</span>
+			</a>
+		</li>
+	}
+	
 	@if (isCEO)
 	{
 		<li class="nk-menu-heading">
@@ -952,7 +984,7 @@
 			</ul>
 		</li>
 	}
-	
+
 	@if (isFinanceHead)
 	{
 		<li class="nk-menu-heading">
@@ -1011,7 +1043,7 @@
 		</li>
 	}
 
-		<!-- TOT/TOA - ONLY -->
+	<!-- TOT/TOA - ONLY -->
 	<!-- ===================================================== -->
 	@if (User.IsInRole("TOTTOAADMIN"))
 	{
@@ -1023,7 +1055,7 @@
 				</span>
 			</div>
 		</li>
-	
+
 		<!-- TOT/TOA -->
 
 		<li class="nk-menu-item has-sub">
@@ -1068,7 +1100,7 @@
 					   class="nk-menu-link">
 
 						<span class="nk-menu-text">
-							 Batch List
+							Batch List
 						</span>
 
 					</a>
@@ -1104,12 +1136,12 @@
 
 					</a>
 				</li>
-				
+
 			</ul>
 
 		</li>
 	}
-	
+
 	@if (User.IsInRole("Finance"))
 	{
 		<li class="nk-menu-heading">
@@ -1162,7 +1194,7 @@
 			</ul>
 
 		</li>
-		
+
 		@* 	for job role and tc approval module *@
 		<li class="nk-menu-heading">
 			<div class="nk-menu-heading-content">
@@ -1795,16 +1827,16 @@
 		</li>
 
 		<!-- Reimbursement Management -->
-		
-			<li class="nk-menu-item has-sub">
 
-				<a href="#" class="nk-menu-link nk-menu-toggle">
-					<span class="nk-menu-icon">
+		<li class="nk-menu-item has-sub">
+
+			<a href="#" class="nk-menu-link nk-menu-toggle">
+				<span class="nk-menu-icon">
 					<em class="icon ni ni-wallet"></em>
-					</span>
+				</span>
 
-					<span class="nk-menu-text">Reimbursements</span>
-				</a>
+				<span class="nk-menu-text">Reimbursements</span>
+			</a>
 
 			<ul class="nk-menu-sub">
 
@@ -1842,8 +1874,8 @@
 				</li>
 
 			</ul>
-			</li>
-		
+		</li>
+
 
 
 		<!-- HR Policies -->
@@ -2022,8 +2054,8 @@
 	}
 
 
-	
-	
+
+
 	<!-- MANAGER - REPORTING MANAGER ONLY -->
 	<!-- ===================================================== -->
 	@if (isReportingManager || showReimbursementApproverMenu || isFinanceEmployee || isHR || isFinanceHead || isCEO || hasAssignedGrievance || User.IsInRole("GrievanceTeam"))
@@ -2195,129 +2227,129 @@
 				</ul>
 			</li>
 		}
-		
+
 
 		var reimbursementStages =
 		new List<(bool Show, string Action, string StatusColumn,
 		string PendingStatus, string ApprovedStatus, string RejectedStatus)>
-		{
-		(
-		isReportingManager,
-		"ManagerReimbursement",
-		"Status",
-		"Pending Manager Approval",
-		"Manager Approved",
-		"Rejected"
-		),
+				{
+	(
+	isReportingManager,
+	"ManagerReimbursement",
+	"Status",
+	"Pending Manager Approval",
+	"Manager Approved",
+	"Rejected"
+	),
 
-		(
-		isFinanceEmployee,
-		"FinanceReimbursement",
-		"FinanceStatus",
-		"Pending",
-		"Finance Approved",
-		"Finance Rejected"
-		),
+	(
+	isFinanceEmployee,
+	"FinanceReimbursement",
+	"FinanceStatus",
+	"Pending",
+	"Finance Approved",
+	"Finance Rejected"
+	),
 
-		(
-		isHR,
-		"HRReimbursement",
-		"HRStatus",
-		"Pending",
-		"HR Approved",
-		"HR Rejected"
-		),
+	(
+	isHR,
+	"HRReimbursement",
+	"HRStatus",
+	"Pending",
+	"HR Approved",
+	"HR Rejected"
+	),
 
-		(
-		isFinanceHead,
-		"FinanceHeadReimbursement",
-		"FinanceHeadStatus",
-		"Pending",
-		"Finance Head Approved",
-		"Finance Head Rejected"
-		),
+	(
+	isFinanceHead,
+	"FinanceHeadReimbursement",
+	"FinanceHeadStatus",
+	"Pending",
+	"Finance Head Approved",
+	"Finance Head Rejected"
+	),
 
-		(
-		isCEO,
-		"CEOReimbursement",
-		"CEOStatus",
-		"Pending",
-		"CEO Approved",
-		"CEO Rejected"
-		)
-		};
+	(
+	isCEO,
+	"CEOReimbursement",
+	"CEOStatus",
+	"Pending",
+	"CEO Approved",
+	"CEO Rejected"
+	)
+				};
 
 		var activeStage = reimbursementStages
 		.FirstOrDefault(s => s.Show);
 
 		var hasActiveStage = activeStage.Show;
-	
 
-	@if (hasActiveStage)
-	{
-		<li class="nk-menu-item has-sub">
 
-			<a href="#" class="nk-menu-link nk-menu-toggle">
-				<span class="nk-menu-icon">
-					<em class="icon ni ni-check-circle-cut"></em>
-				</span>
+		@if (hasActiveStage)
+		{
+			<li class="nk-menu-item has-sub">
 
-				<span class="nk-menu-text">Reimbursements</span>
-			</a>
+				<a href="#" class="nk-menu-link nk-menu-toggle">
+					<span class="nk-menu-icon">
+						<em class="icon ni ni-check-circle-cut"></em>
+					</span>
 
-			<ul class="nk-menu-sub">
+					<span class="nk-menu-text">Reimbursements</span>
+				</a>
 
-				<!-- Pending Request -->
-				<li class="nk-menu-item">
-					<a asp-area="HRMS"
-					   asp-controller="Reimbursement"
-					   asp-action="@activeStage.Action"
-					   asp-route-status="@activeStage.PendingStatus"
-					   class="nk-menu-link">
+				<ul class="nk-menu-sub">
 
-						<span class="nk-menu-text">
-							Reimbursement Request
-						</span>
-					</a>
-				</li>
+					<!-- Pending Request -->
+					<li class="nk-menu-item">
+						<a asp-area="HRMS"
+						   asp-controller="Reimbursement"
+						   asp-action="@activeStage.Action"
+						   asp-route-status="@activeStage.PendingStatus"
+						   class="nk-menu-link">
 
-				<!-- Approved -->
-				<li class="nk-menu-item">
-					<a asp-area="HRMS"
-					   asp-controller="Reimbursement"
-					   asp-action="@activeStage.Action"
-					   asp-route-status="@activeStage.ApprovedStatus"
-					   class="nk-menu-link">
+							<span class="nk-menu-text">
+								Reimbursement Request
+							</span>
+						</a>
+					</li>
 
-						<span class="nk-menu-text">
-							Approved Reimbursement
-						</span>
-					</a>
-				</li>
+					<!-- Approved -->
+					<li class="nk-menu-item">
+						<a asp-area="HRMS"
+						   asp-controller="Reimbursement"
+						   asp-action="@activeStage.Action"
+						   asp-route-status="@activeStage.ApprovedStatus"
+						   class="nk-menu-link">
 
-				<!-- Rejected -->
-				<li class="nk-menu-item">
-					<a asp-area="HRMS"
-					   asp-controller="Reimbursement"
-					   asp-action="@activeStage.Action"
-					   asp-route-status="@activeStage.RejectedStatus"
-					   class="nk-menu-link">
+							<span class="nk-menu-text">
+								Approved Reimbursement
+							</span>
+						</a>
+					</li>
 
-						<span class="nk-menu-text">
-							Reject Reimbursement
-						</span>
-					</a>
-				</li>
+					<!-- Rejected -->
+					<li class="nk-menu-item">
+						<a asp-area="HRMS"
+						   asp-controller="Reimbursement"
+						   asp-action="@activeStage.Action"
+						   asp-route-status="@activeStage.RejectedStatus"
+						   class="nk-menu-link">
 
-			</ul>
-		</li>
-	}
+							<span class="nk-menu-text">
+								Reject Reimbursement
+							</span>
+						</a>
+					</li>
+
+				</ul>
+			</li>
+		}
 
 
 
 		@*----------------- for manage job roles -----------------------------*@
 
-	@if (isReportingManager && isStandardEmployee)
+		@if (isReportingManager && isStandardEmployee)
 
 		{
 			<li class="nk-menu-item has-sub">
@@ -2335,8 +2367,8 @@
 				<ul class="nk-menu-sub">
 
 					<li class="nk-menu-item">
-					<a href="/HRMS/JobRoles/Approval?status=Pending"
-					   class="nk-menu-link">
+						<a href="/HRMS/JobRoles/Approval?status=Pending"
+						   class="nk-menu-link">
 							<span class="nk-menu-text">
 
 								Pending Job Approvals
@@ -2371,32 +2403,32 @@
 							</span>
 						</a>
 					</li>
-				<li class="nk-menu-item">
-					<a asp-area="HRMS"
-					   asp-controller="JobRoles"
-					   asp-action="Approval"
-					   asp-route-status="ArchivePending"
-					   class="nk-menu-link">
+					<li class="nk-menu-item">
+						<a asp-area="HRMS"
+						   asp-controller="JobRoles"
+						   asp-action="Approval"
+						   asp-route-status="ArchivePending"
+						   class="nk-menu-link">
 
-						<span class="nk-menu-text">
-							Pending Archive
-						</span>
+							<span class="nk-menu-text">
+								Pending Archive
+							</span>
 
-					</a>
-				</li>
-				<li class="nk-menu-item">
-					<a asp-area="HRMS"
-					   asp-controller="JobRoles"
-					   asp-action="Approval"
-					   asp-route-status="Archived"
-					   class="nk-menu-link">
+						</a>
+					</li>
+					<li class="nk-menu-item">
+						<a asp-area="HRMS"
+						   asp-controller="JobRoles"
+						   asp-action="Approval"
+						   asp-route-status="Archived"
+						   class="nk-menu-link">
 
-						<span class="nk-menu-text">
-							Archived
-						</span>
+							<span class="nk-menu-text">
+								Archived
+							</span>
 
-					</a>
-				</li>
+						</a>
+					</li>
 				</ul>
 			</li>
 
@@ -2514,7 +2546,7 @@
 
 		</ul>
 
-				</li>
+						</li>
 		}
 		@if (hasAssignedGrievance)
 		{
@@ -2556,74 +2588,74 @@
 
 	}
 
-	<!-- COMMON RESOURCES - EVERY EMPLOYEE -->
-	<!-- ===================================================== -->
+<!-- COMMON RESOURCES - EVERY EMPLOYEE -->
+<!-- ===================================================== -->
 
-	<li class="nk-menu-heading">
-		<div class="nk-menu-heading-content">
-			<span class="nk-menu-heading-text">RESOURCES</span>
-		</div>
-	</li>
-
-
-	<!-- Company Policies -->
-
-	<li class="nk-menu-item">
-
-		<a href="/HRMS/HRPolicy/EmployeePolicies"
-		   class="nk-menu-link">
-
-			<span class="nk-menu-icon">
-				<em class="icon ni ni-policy-fill"></em>
-			</span>
-
-			<span class="nk-menu-text">
-				Company Policies
-			</span>
-
-		</a>
-
-	</li>
+<li class="nk-menu-heading">
+	<div class="nk-menu-heading-content">
+		<span class="nk-menu-heading-text">RESOURCES</span>
+	</div>
+</li>
 
 
-	<!-- Holiday Calendar -->
+<!-- Company Policies -->
 
-	<li class="nk-menu-item">
+<li class="nk-menu-item">
 
-		<a href="/HRMS/Calendar/Holidays"
-		   class="nk-menu-link">
+	<a href="/HRMS/HRPolicy/EmployeePolicies"
+	   class="nk-menu-link">
 
-			<span class="nk-menu-icon">
-				<em class="icon ni ni-calendar-alt"></em>
-			</span>
+		<span class="nk-menu-icon">
+			<em class="icon ni ni-policy-fill"></em>
+		</span>
 
-			<span class="nk-menu-text">
-				Holiday Calendar
-			</span>
+		<span class="nk-menu-text">
+			Company Policies
+		</span>
 
-		</a>
+	</a>
 
-	</li>
+</li>
 
 
-	<!-- Organization Chart View -->
+<!-- Holiday Calendar -->
 
-	<li class="nk-menu-item">
+<li class="nk-menu-item">
 
-		<a href="/HRMS/EmployeeHierarchy/HierarchyView"
-		   target="_blank"
-		   class="nk-menu-link">
+	<a href="/HRMS/Calendar/Holidays"
+	   class="nk-menu-link">
 
-			<span class="nk-menu-icon">
-				<em class="icon ni ni-network"></em>
-			</span>
+		<span class="nk-menu-icon">
+			<em class="icon ni ni-calendar-alt"></em>
+		</span>
 
-			<span class="nk-menu-text">
-				Organization Chart
-			</span>
+		<span class="nk-menu-text">
+			Holiday Calendar
+		</span>
 
-		</a>
+	</a>
 
-	</li>
+</li>
+
+
+<!-- Organization Chart View -->
+
+<li class="nk-menu-item">
+
+	<a href="/HRMS/EmployeeHierarchy/HierarchyView"
+	   target="_blank"
+	   class="nk-menu-link">
+
+		<span class="nk-menu-icon">
+			<em class="icon ni ni-network"></em>
+		</span>
+
+		<span class="nk-menu-text">
+			Organization Chart
+		</span>
+
+	</a>
+
+</li>
 
 </ul>

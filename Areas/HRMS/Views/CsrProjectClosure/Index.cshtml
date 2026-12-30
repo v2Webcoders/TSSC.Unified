@@ -1,0 +1,48 @@
+@using TSSC.Unified.ViewModel
+@using System.Globalization
+@model CsrProjectQueueVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "CSR Project Closure";
+    var inr = CultureInfo.GetCultureInfo("en-IN");
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok)
+  { <div class="alert alert-success alert-dismissible fade show">@ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string err)
+  { <div class="alert alert-danger alert-dismissible fade show">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+  <div class="nk-block-head nk-block-head-sm">
+    <h3 class="nk-block-title page-title">CSR Project Closure</h3>
+    <p class="text-soft">Target vs achievement, financial reconciliation (Finance), impact assessment and closure (CSR Head).</p>
+    <ul class="nav nav-tabs mt-2">
+      <li class="nav-item"><a class="nav-link @(Model.Scope == "open" ? "active" : "")" href="/HRMS/CsrProjectClosure/Index?scope=open">Open projects</a></li>
+      <li class="nav-item"><a class="nav-link @(Model.Scope == "closed" ? "active" : "")" href="/HRMS/CsrProjectClosure/Index?scope=closed">Closed</a></li>
+      <li class="nav-item"><a class="nav-link @(Model.Scope == "all" ? "active" : "")" href="/HRMS/CsrProjectClosure/Index?scope=all">All</a></li>
+    </ul>
+  </div>
+  <div class="card card-bordered"><div class="card-inner">
+    <table class="datatable-init-export nowrap table" data-export-title="CSR Project Closure" data-auto-responsive="false">
+      <thead><tr><th>Project</th><th>Target</th><th>Batches</th><th>Enrolled</th><th>Certified</th><th>Budget (&#8377;)</th><th>Utilised (&#8377;)</th><th>Stage</th><th></th></tr></thead>
+      <tbody>
+      @foreach (var i in Model.Items)
+      {
+        <tr>
+          <td>@i.ProjectName</td><td>@i.Target</td><td>@i.Batches</td><td>@i.Enrolled</td><td>@i.Certified</td>
+          <td data-order="@i.Budget">@i.Budget.ToString("N2", inr)</td>
+          <td data-order="@i.Utilised">@(i.Stage == "Open" ? "-" : i.Utilised.ToString("N2", inr))</td>
+          <td>
+            @if (i.Stage == "Closed") { <span class="badge bg-success">Closed @i.ClosedOn!.Value.ToLocalTime().ToString("dd/MM/yyyy")</span> }
+            else if (i.Stage == "Reconciled") { <span class="badge bg-info">Reconciled - ready for CSR Head</span> }
+            else { <span class="badge bg-warning">Awaiting Finance</span> }
+          </td>
+          <td>
+            <a href="/HRMS/CsrProjectClosure/@(i.Stage == "Closed" ? "Report" : "Details")/@i.ProjectId" class="btn btn-sm btn-@(i.Stage == "Closed" ? "outline-primary" : "primary")">@(i.Stage == "Closed" ? "Report" : "Open")</a>
+          </td>
+        </tr>
+      }
+      </tbody>
+    </table>
+  </div></div>
+</div></div></div></div>

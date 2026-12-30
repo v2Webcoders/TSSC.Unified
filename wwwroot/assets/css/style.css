@@ -4994,7 +4994,7 @@ text-align: left;
     }
 
     #DataTables_Table_0 {
-        min-width: 850px !important;
+        min-width: 100% !important;
     }
 
     #DataTables_Table_0_wrapper .dt-info {
@@ -5252,7 +5252,7 @@ text-align: left;
     }
 
     .nk-content .table-responsive {
-        overflow-x: auto;
+        /* overflow-x: auto; */
         -webkit-overflow-scrolling: touch;
     }
 }
@@ -5334,3 +5334,343 @@ text-align: left;
 
 
 
+/* =========================================================
+   HOLIDAY CALENDAR - RESPONSIVE (v2)
+   Paste at the VERY END of your CSS file.
+   Works with your existing HTML - no HTML change needed.
+   ========================================================= */
+
+/* ---------- 1. Prev / Month / Next header (all screens) ---------- */
+.card-preview .card-inner:has(.holiday-calendar) > .d-flex.justify-content-between.align-items-center.mb-4 {
+    gap: 10px;
+}
+
+.card-preview .card-inner:has(.holiday-calendar) > .d-flex.justify-content-between.align-items-center.mb-4 > h4 {
+    flex: 1;
+    text-align: center;
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0b3a63 !important;
+}
+
+/* your old attendance CSS gave these buttons padding:0, so fix it */
+.card-preview .card-inner:has(.holiday-calendar) > .d-flex.justify-content-between.align-items-center.mb-4 > .btn {
+    width: auto;
+    height: 38px;
+    padding: 0 14px !important;
+    gap: 4px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/* ---------- 2. Calendar grid (desktop base) ---------- */
+.holiday-calendar {
+    width: 100%;
+    table-layout: fixed;     /* 7 equal columns */
+    margin-bottom: 0;
+}
+
+.holiday-calendar th {
+    padding: 12px 6px;
+    font-size: 12px;
+}
+
+.holiday-calendar td.calendar-day,
+.holiday-calendar td.empty-day {
+    height: 115px;
+    min-height: 115px;
+    padding: 8px;
+    vertical-align: top;
+    overflow: hidden;
+    cursor: default;
+}
+
+.holiday-calendar td.calendar-day:hover {
+    background: #f8fbfe;
+    box-shadow: none;
+}
+
+.holiday-calendar td.empty-day {
+    background: #f8fafc;
+}
+
+.holiday-calendar .calendar-date strong {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 6px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #40546d;
+}
+
+.holiday-calendar .holiday-box {
+    margin-top: 6px;
+    padding: 6px 8px;
+    border-left: 3px solid #16a34a;
+    border-radius: 7px;
+    background: #e7f7ee;
+}
+
+.holiday-calendar .holiday-box > strong {
+    display: block;
+    font-size: 12px;
+    line-height: 1.3;
+    color: #0f5132;
+    word-break: break-word;
+}
+
+.holiday-calendar .holiday-box .badge {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-size: 9px;
+    font-weight: 600;
+}
+
+/* Highlight the date number on holiday cells */
+.holiday-calendar td.calendar-day:has(.holiday-box) .calendar-date strong {
+    background: #16a34a;
+    color: #fff;
+}
+
+/* ---------- 3. Tablet (up to 991px) ---------- */
+@media (max-width: 991px) {
+
+    .holiday-calendar td.calendar-day,
+    .holiday-calendar td.empty-day {
+        height: 100px;
+        min-height: 100px;
+        padding: 6px;
+    }
+
+    .holiday-calendar th {
+        padding: 10px 4px;
+        font-size: 11px;
+    }
+
+    .holiday-calendar .holiday-box > strong {
+        font-size: 11px;
+    }
+}
+
+/* ---------- 4. Large mobile / small tablet (up to 767px) ---------- */
+@media (max-width: 767px) {
+
+    .card-preview .card-inner:has(.holiday-calendar) > .d-flex.justify-content-between.align-items-center.mb-4 > h4 {
+        font-size: 17px;
+    }
+
+    .holiday-calendar td.calendar-day,
+    .holiday-calendar td.empty-day {
+        height: 84px;
+        min-height: 84px;
+        padding: 4px;
+    }
+
+    .holiday-calendar th {
+        padding: 8px 2px;
+        font-size: 10px;
+    }
+
+    .holiday-calendar .calendar-date strong {
+        min-width: 22px;
+        height: 22px;
+        font-size: 11px;
+    }
+
+    .holiday-calendar .holiday-box {
+        margin-top: 3px;
+        padding: 3px 4px;
+        border-left-width: 2px;
+    }
+
+    .holiday-calendar .holiday-box > strong {
+        font-size: 9.5px;
+        line-height: 1.2;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .holiday-calendar .holiday-box .badge {
+        display: none;
+    }
+}
+
+/* ---------- 5. Phone (up to 575px) : DAY-BY-DAY LIST (like My Attendance) ----------
+   1 SUN
+   9 MON  [ Holiday  Diwali ]
+   Pure CSS - weekday names come from the column position of each cell. */
+@media (max-width: 575px) {
+
+    /* header: round arrow buttons + centered month */
+    .card-preview .card-inner:has(.holiday-calendar) > .d-flex.justify-content-between.align-items-center.mb-4 {
+        border-bottom: 0;
+        padding-bottom: 0;
+        margin-bottom: 8px !important;
+    }
+
+    .card-preview .card-inner:has(.holiday-calendar) > .d-flex.justify-content-between.align-items-center.mb-4 > .btn {
+        width: 38px;
+        height: 38px;
+        padding: 0 !important;
+        justify-content: center;
+        border: 0 !important;
+        border-radius: 50% !important;
+        background: #e8f0fe !important;
+        color: #1263a3 !important;
+        font-size: 0;                 /* hides the words Previous / Next */
+    }
+
+    .card-preview .card-inner:has(.holiday-calendar) > .d-flex.justify-content-between.align-items-center.mb-4 > .btn .icon {
+        font-size: 18px;
+    }
+
+    .card-preview .card-inner:has(.holiday-calendar) > .d-flex.justify-content-between.align-items-center.mb-4 > h4 {
+        font-size: 18px;
+    }
+
+    /* table -> list */
+    .holiday-calendar,
+    .holiday-calendar tbody {
+        display: block;
+        width: 100%;
+        border: 0 !important;
+    }
+
+    .holiday-calendar thead,
+    .holiday-calendar td.empty-day {
+        display: none !important;
+    }
+
+    .holiday-calendar tr {
+        display: contents;
+    }
+
+    /* each day = one row */
+    /* wrapper: never let the list scroll sideways or shift */
+    .table-responsive:has(.holiday-calendar) {
+        overflow: hidden !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .holiday-calendar,
+    .holiday-calendar tbody {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        transform: none !important;
+        left: auto !important;
+    }
+
+    .holiday-calendar td.calendar-day {
+        display: grid !important;
+        grid-template-columns: 62px minmax(0, 1fr);
+        align-items: center;
+        column-gap: 10px;
+        position: static;
+        box-sizing: border-box;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        height: auto;
+        min-height: 52px;
+        padding: 6px 4px;
+        text-align: left;
+        text-indent: 0;
+        white-space: normal;
+        font-size: 14px;
+        border: 0 !important;
+        border-bottom: 1px solid #e8edf3 !important;
+        background: #fff;
+    }
+
+    .holiday-calendar td.calendar-day:hover {
+        background: #fff;
+    }
+
+    /* date + weekday */
+    .holiday-calendar .calendar-date {
+        width: 62px;
+        display: flex;
+        align-items: baseline;
+        gap: 3px;
+    }
+
+    .holiday-calendar td.calendar-day .calendar-date strong,
+    .holiday-calendar td.calendar-day:has(.holiday-box) .calendar-date strong {
+        min-width: 0;
+        height: auto;
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
+        color: #1b2b3d;
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .holiday-calendar .calendar-date::after {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .3px;
+        text-transform: uppercase;
+        color: #6b7b8d;
+    }
+
+    .holiday-calendar td.calendar-day:nth-child(1) .calendar-date::after { content: "Sun"; }
+    .holiday-calendar td.calendar-day:nth-child(2) .calendar-date::after { content: "Mon"; }
+    .holiday-calendar td.calendar-day:nth-child(3) .calendar-date::after { content: "Tue"; }
+    .holiday-calendar td.calendar-day:nth-child(4) .calendar-date::after { content: "Wed"; }
+    .holiday-calendar td.calendar-day:nth-child(5) .calendar-date::after { content: "Thu"; }
+    .holiday-calendar td.calendar-day:nth-child(6) .calendar-date::after { content: "Fri"; }
+    .holiday-calendar td.calendar-day:nth-child(7) .calendar-date::after { content: "Sat"; }
+
+    /* Holiday chip */
+    .holiday-calendar .holiday-box {
+        min-width: 0;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+        margin: 0;
+        padding: 9px 12px;
+        border-left: 3px solid #e0a800;
+        border-radius: 6px;
+        background: #fff6dc;
+        outline: 1px solid #f3dc9a;
+        outline-offset: -1px;
+    }
+
+    .holiday-calendar .holiday-box .badge,
+    .holiday-calendar .holiday-box .badge.bg-success {
+        order: -1;                       /* "Holiday" first, then the name */
+        display: inline;
+        margin: 0;
+        padding: 0;
+        background: transparent !important;
+        color: #8a5a00 !important;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .holiday-calendar .holiday-box > strong {
+        display: block;
+        overflow: visible;
+        -webkit-line-clamp: unset;
+        color: #5b4300;
+        font-size: 12px;
+        font-weight: 700;
+    }
+}

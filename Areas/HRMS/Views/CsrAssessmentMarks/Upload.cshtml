@@ -21,6 +21,27 @@
     <div class="nk-block-head-content"><a asp-action="Index" class="btn btn-outline-light">Back</a></div>
   </div></div>
 
+  @if (Model.TemplateType == "Paid" && Model.Route == "SIDH")
+  {
+      <div class="card card-bordered mb-3"><div class="card-inner">
+        <h6>SIDH confirmation</h6>
+        @if (Model.SidhConfirmedOn.HasValue)
+        {
+            <div class="alert alert-success mb-0">Results confirmed as uploaded on SIDH on @Model.SidhConfirmedOn.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm") - reference <strong>@Model.SidhReference</strong>.</div>
+        }
+        else
+        {
+            <p class="text-soft">This batch uses the SIDH route. After the agency confirms the results are uploaded on SIDH, record it here (needs at least one marks upload).</p>
+            <form asp-action="ConfirmSidh" asp-route-id="@Model.BatchRecordId" method="post" class="row g-2 align-items-end">
+              <div class="col-md-5"><label class="form-label">SIDH reference</label><input type="text" name="reference" maxlength="100" class="form-control" required /></div>
+              <div class="col-md-3"><button type="submit" class="btn btn-outline-primary">Confirm SIDH upload</button></div>
+            </form>
+        }
+      </div></div>
+  }
+  @if (Model.TemplateType == "Paid" && Model.Route == "Portal")
+  { <div class="alert alert-info">This batch uses the TSSC portal route. After the marks are uploaded, the Certification Team generates the certificates.</div> }
+
   @if (Model.Errors.Any())
   {
       <div class="alert alert-danger">

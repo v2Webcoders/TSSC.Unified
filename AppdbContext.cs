@@ -130,7 +130,14 @@ namespace QUIZAPP
         public DbSet<BatchAssessmentUpload> BatchAssessmentUploads { get; set; }
        public DbSet<BatchCertificate> BatchCertificates { get; set; }
         public DbSet<BatchPayment> BatchPayments { get; set; }
+        public DbSet<BatchClosure> BatchClosures { get; set; }
+        public DbSet<ProjectClosure> ProjectClosures { get; set; }
+        public DbSet<BatchMonitoringFlag> BatchMonitoringFlags { get; set; }
+        public DbSet<BatchInspectionReport> BatchInspectionReports { get; set; }
 
+        public DbSet<GovProjectSetup> GovProjectSetups { get; set; }
+        public DbSet<GovProjectTarget> GovProjectTargets { get; set; }
+        public DbSet<GovProjectMilestone> GovProjectMilestones { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

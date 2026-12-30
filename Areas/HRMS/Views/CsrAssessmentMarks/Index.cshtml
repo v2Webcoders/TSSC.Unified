@@ -3,33 +3,63 @@
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = "_Layout";
-    ViewData["Title"] = "CSR Assessment Marks";
+    ViewData["Title"] = "Assessment Marks";
 }
-<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
-  @if (TempData["ErrorMessage"] is string err)
-  { <div class="alert alert-danger alert-dismissible fade show">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+                @if (TempData["ErrorMessage"] is string err)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                }
 
-  <div class="nk-block-head nk-block-head-sm">
-    <h3 class="nk-block-title page-title">CSR Assessment Marks</h3>
-    <p class="text-soft">Batches whose training is completed. Upload marks and results after the assessment.</p>
-  </div>
-  <div class="card card-bordered"><div class="card-inner">
-    <table class="datatable-init-export nowrap table" data-export-title="CSR Assessment Marks">
-      <thead><tr><th>Batch</th><th>Project</th><th>Training partner</th><th>Agency</th><th>Scheduled</th>
-        <th>Eligible</th><th>Latest attempt</th><th>Pass</th><th>Fail</th><th>Absent</th><th></th></tr></thead>
-      <tbody>
-      @foreach (var i in Model)
-      {
-          <tr>
-            <td>@i.BatchCode</td><td>@i.ProjectName</td><td>@i.TpName</td><td>@i.AgencyName</td>
-            <td data-order="@(i.ScheduledDate?.ToString("yyyyMMdd"))">@(i.ScheduledDate?.ToString("dd/MM/yyyy"))</td>
-            <td>@i.Eligible</td>
-            <td>@(i.LatestAttempt == 0 ? "-" : i.LatestAttempt.ToString())</td>
-            <td>@i.Passed</td><td>@i.Failed</td><td>@i.Absent</td>
-            <td><a asp-action="Upload" asp-route-id="@i.BatchRecordId" class="btn btn-sm btn-@(i.LatestAttempt == 0 ? "primary" : "outline-primary")">@(i.LatestAttempt == 0 ? "Upload marks" : "Open")</a></td>
-          </tr>
-      }
-      </tbody>
-    </table>
-  </div></div>
-</div></div></div></div>
+                <div class="nk-block-head nk-block-head-sm">
+                    <h3 class="nk-block-title page-title">Assessment Marks</h3>
+                    <p class="text-soft">CSR batches whose training is completed and Paid batches whose assessment is requested. Upload marks and results after the assessment.</p>
+                </div>
+                <div class="card card-bordered">
+                    <div class="card-inner">
+                        <table class="datatable-init-export nowrap table" data-export-title="Assessment Marks">
+                            <thead>
+                                <tr>
+                                    <th>Batch</th>
+                                    <th>Type</th>
+                                    <th>Project</th>
+                                    <th>Training partner</th>
+                                    <th>Agency</th>
+                                    <th>Scheduled</th>
+                                    <th>Eligible</th>
+                                    <th>Latest attempt</th>
+                                    <th>Pass</th>
+                                    <th>Fail</th>
+                                    <th>Absent</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var i in Model)
+                                {
+                                    <tr>
+                                        <td>@i.BatchCode</td>
+                                        <td>@i.TemplateType@(i.Route != null ? " / " + (i.Route == "SIDH" ? "SIDH" : "Portal") : "")@(i.Route == "SIDH" && i.SidhConfirmed ? " (confirmed)" : "")</td>
+                                        <td>@i.ProjectName</td>
+                                        <td>@i.TpName</td>
+                                        <td>@i.AgencyName</td>
+                                        <td data-order="@(i.ScheduledDate?.ToString("yyyyMMdd"))">@(i.ScheduledDate?.ToString("dd/MM/yyyy"))</td>
+                                        <td>@i.Eligible</td>
+                                        <td>@(i.LatestAttempt == 0 ? "-" : i.LatestAttempt.ToString())</td>
+                                        <td>@i.Passed</td>
+                                        <td>@i.Failed</td>
+                                        <td>@i.Absent</td>
+                                        <td><a asp-action="Upload" asp-route-id="@i.BatchRecordId" class="btn btn-sm btn-@(i.LatestAttempt == 0 ? "primary" : "outline-primary")">@(i.LatestAttempt == 0 ? "Upload marks" : "Open")</a></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

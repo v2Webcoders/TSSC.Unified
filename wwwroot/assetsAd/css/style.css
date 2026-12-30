@@ -4721,10 +4721,7 @@ a,
     opacity: .55;
 }
 
-#DataTables_Table_0 thead th.dt-ordering-asc,
-#DataTables_Table_0 thead th.dt-ordering-desc {
-    background: #0e5892 !important;
-}
+
 
 
 /* =========================================================
@@ -5329,7 +5326,499 @@ text-align: left;
 }
 
 
+/* =========================================================
+   TSSC Admin – tssc-theme.css   (COMPLETE FINAL)
+   Load AFTER customadmin.css.  Replaces ALL earlier sidebar /
+   theme CSS (sidebar.css, sidebar-colors.css, sidebar-light.css,
+   sidebar-final.css, sidebar-color-options.css).
 
+   >>> SIDEBAR COLOUR = only the 8 variables in the block below <<<
+   ========================================================= */
+
+:root {
+  /* ===== PRESET 1 (ON): base colour #0b3aa4 ===== */
+  --sb-top:     #0b3aa4;   /* sidebar top        */
+  --sb-mid:     #0b3aa4;   /* sidebar middle     */
+  --sb-bottom:  #0d42b8;   /* sidebar bottom (very slightly lighter) */
+  --sb-head-1:  #0b3aa4;   /* logo area start    */
+  --sb-head-2:  #0b3aa4;   /* logo area end      */
+  --sb-pill-1:  #2f80ff;   /* active item start  */
+  --sb-pill-2:  #1a5af0;   /* active item end    */
+  --sb-footer:  #0a3698;   /* copyright strip bg */
+
+  /* ===== PRESET 2: Deep Navy  (replace the 8 values above) =====
+     --sb-top:#0a1d45; --sb-mid:#0d2757; --sb-bottom:#123470;
+     --sb-head-1:#17407f; --sb-head-2:#0d2757;
+     --sb-pill-1:#3b8bff; --sb-pill-2:#1a5af0; --sb-footer:#102f68;  */
+
+  /* ===== PRESET 3: Dark Slate  =====
+     --sb-top:#0f172a; --sb-mid:#162033; --sb-bottom:#1e293b;
+     --sb-head-1:#243247; --sb-head-2:#162033;
+     --sb-pill-1:#3b8bff; --sb-pill-2:#1a5af0; --sb-footer:#1b2638;  */
+
+  /* ===== PRESET 4: Indigo / Purple  =====
+     --sb-top:#3a22b5; --sb-mid:#4a2fd1; --sb-bottom:#5b3fe8;
+     --sb-head-1:#6a4cf0; --sb-head-2:#4a2fd1;
+     --sb-pill-1:#9b7bff; --sb-pill-2:#6a45f0; --sb-footer:#523be0;  */
+
+  /* ===== PRESET 5: Teal  =====
+     --sb-top:#06606e; --sb-mid:#087988; --sb-bottom:#0a93a4;
+     --sb-head-1:#12a9bd; --sb-head-2:#087988;
+     --sb-pill-1:#2fd3d9; --sb-pill-2:#0a9aa8; --sb-footer:#09879a;  */
+
+  /* ---- other theme colours ---- */
+  --t-blue: #1a73ff;
+  --t-blue-2: #0b53e6;
+  --t-navy: #14204f;
+  --t-text: #1b2559;
+  --t-muted: #7a86a8;
+  --t-bg: #f3f6fc;
+  --t-card-shadow: 0 2px 6px rgba(15, 40, 100, .04), 0 10px 26px rgba(15, 40, 100, .07);
+}
+
+html body, html body.nk-body, html body .nk-body.bg-lighter { background: var(--t-bg) !important; }
+html body { color: var(--t-text); }
+
+/* =========================================================
+   SIDEBAR
+   ========================================================= */
+html body .nk-main .nk-sidebar,
+html body .nk-main .nk-sidebar.is-theme,
+html body .nk-main .nk-sidebar.nk-sidebar-fixed {
+  /* NO background colour here – the sidebar keeps its own original colour */
+  border-right: 0 !important;
+  box-shadow: 4px 0 24px rgba(6, 30, 90, .18) !important;
+}
+
+/* ---------- Top / logo ---------- */
+html body .nk-main .nk-sidebar .nk-sidebar-head {
+  /* NO background colour here either */
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+/* html body .nk-main .nk-sidebar .nk-sidebar-brand a.logo-link {
+  display: inline-flex; align-items: center;
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 5px 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .15);
+} */
+html body .nk-main .nk-sidebar .nk-sidebar-brand img { max-height: 44px; width: auto; }
+
+html body .nk-main .nk-sidebar .nk-sidebar-head .nk-quick-nav-icon {
+
+  color: #fff !important;
+  border-radius: 50%;
+  box-shadow: none !important;
+  align-items: center; justify-content: center;
+}
+html body .nk-main .nk-sidebar .nk-sidebar-head .nk-quick-nav-icon .icon { color: #fff !important; }
+html body .nk-main .nk-sidebar .nk-sidebar-head .nk-quick-nav-icon:hover { background: rgba(255, 255, 255, .30) !important; }
+
+/* ---------- Section headings ---------- */
+html body .nk-main .nk-sidebar .nk-menu-heading {
+  margin: 10px 18px 0 !important;
+  padding: 16px 10px 6px !important;
+  border-top: 1px solid rgba(255, 255, 255, .14);
+}
+html body .nk-main .nk-sidebar .nk-menu > .nk-menu-heading:first-child { border-top: 0; margin-top: 0 !important; }
+html body .nk-main .nk-sidebar .nk-menu-heading-content { border: 0 !important; padding: 0 !important; background: transparent !important; }
+html body .nk-main .nk-sidebar .nk-menu-heading-text {
+  display: block;
+  color: rgba(255, 255, 255, .62) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  opacity: 1 !important;
+}
+
+/* ---------- Menu items ---------- */
+html body .nk-main .nk-sidebar .nk-menu-item { margin: 2px 12px !important; background: transparent !important; }
+
+html body .nk-main .nk-sidebar .nk-menu .nk-menu-item > .nk-menu-link {
+  position: relative;
+  display: flex !important;
+  align-items: center;
+  padding: 9px 32px 9px 12px !important;
+  min-height: 0 !important;
+  line-height: 1.3 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  transition: background .18s ease, box-shadow .18s ease;
+}
+html body .nk-main .nk-sidebar .nk-menu .nk-menu-item > .nk-menu-link .nk-menu-text {
+  flex: 1;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+  white-space: normal !important;
+  line-height: 1.3;
+}
+html body .nk-main .nk-sidebar .nk-menu .nk-menu-item > .nk-menu-link .nk-menu-icon {
+  display: inline-flex !important;
+  align-items: center; justify-content: center;
+  width: 28px; height: 28px; min-width: 28px;
+  margin-right: 10px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+html body .nk-main .nk-sidebar .nk-menu .nk-menu-item > .nk-menu-link .nk-menu-icon i,
+html body .nk-main .nk-sidebar .nk-menu .nk-menu-item > .nk-menu-link .nk-menu-icon em {
+  font-size: 17px !important; line-height: 1; color: #ffffff !important;
+}
+
+/* hover */
+html body .nk-main .nk-sidebar .nk-menu .nk-menu-item > .nk-menu-link:hover,
+html body .nk-main .nk-sidebar .nk-menu .nk-menu-item > .nk-menu-link:focus {
+  background: rgba(255, 255, 255, .13) !important;
+  background-image: none !important;
+}
+
+/* active / open / current → bright pill */
+html body .nk-main .nk-sidebar .nk-menu .nk-menu-item.active > .nk-menu-link,
+html body .nk-main .nk-sidebar .nk-menu .nk-menu-item.current-menu > .nk-menu-link,
+html body .nk-main .nk-sidebar .nk-menu .nk-menu-item.has-sub.active > .nk-menu-link {
+  background: linear-gradient(135deg, var(--sb-pill-1) 0%, var(--sb-pill-2) 100%) !important;
+  box-shadow: 0 8px 20px rgba(0, 20, 90, .38) !important;
+}
+html body .nk-main .nk-sidebar .nk-menu .nk-menu-item > .nk-menu-link:before { display: none !important; }
+
+/* chevron */
+html body .nk-main .nk-sidebar .nk-menu-toggle:after {
+  color: rgba(255, 255, 255, .92) !important;
+  font-size: 16px;
+  right: 14px !important;
+}
+
+/* ---------- Submenu ---------- */
+html body .nk-main .nk-sidebar .nk-menu-sub {
+  margin: 4px 0 8px 0 !important;
+  padding: 6px !important;
+  background: rgba(0, 10, 50, .25) !important;
+  border: 0 !important;
+  border-radius: 12px;
+}
+html body .nk-main .nk-sidebar .nk-menu-sub .nk-menu-item { margin: 1px 0 !important; }
+html body .nk-main .nk-sidebar .nk-menu-sub .nk-menu-item > .nk-menu-link {
+  padding: 9px 12px !important;
+  font-size: 13.5px !important;
+  font-weight: 400 !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html body .nk-main .nk-sidebar .nk-menu-sub .nk-menu-item > .nk-menu-link .nk-menu-text {
+  color: rgba(255, 255, 255, .80) !important;
+  -webkit-text-fill-color: rgba(255, 255, 255, .80) !important;
+}
+html body .nk-main .nk-sidebar .nk-menu-sub .nk-menu-item > .nk-menu-link:hover { background: rgba(255, 255, 255, .12) !important; }
+html body .nk-main .nk-sidebar .nk-menu-sub .nk-menu-item > .nk-menu-link:hover .nk-menu-text {
+  color: #ffffff !important; -webkit-text-fill-color: #ffffff !important;
+}
+html body .nk-main .nk-sidebar .nk-menu-sub .nk-menu-item.current-menu > .nk-menu-link { background: rgba(255, 255, 255, .14) !important; }
+html body .nk-main .nk-sidebar .nk-menu-sub .nk-menu-item.current-menu > .nk-menu-link .nk-menu-text {
+  color: #ffffff !important; -webkit-text-fill-color: #ffffff !important; font-weight: 600 !important;
+}
+
+/* ---------- Scrollbar ---------- */
+html body .nk-main .nk-sidebar .simplebar-scrollbar:before { background: rgba(255, 255, 255, .35) !important; opacity: 1 !important; border-radius: 6px; }
+/* extra space so last item is never hidden behind the copyright strip */
+html body .nk-main .nk-sidebar .nk-sidebar-menu .nk-menu { padding-bottom: 80px; }
+
+
+html body .nk-main .nk-sidebar.is-compact:after,
+html body .nk-main .nk-sidebar-compact:after { display: none; }
+
+/* =========================================================
+   HEADER
+   ========================================================= */
+html body .nk-main .nk-header.is-light,
+html body .nk-main .nk-header {
+  background: #ffffff !important;
+  border-bottom: 0 !important;
+  box-shadow: 0 2px 14px rgba(15, 40, 100, .06) !important;
+}
+html body .nk-header .nk-quick-nav-icon {
+  background: transparent !important;
+  color: var(--t-navy) !important;
+  border-radius: 50%;
+}
+html body .nk-header .nk-quick-nav-icon:hover { background: #eef3ff !important; color: var(--t-blue) !important; }
+
+html body .nk-header .user-toggle .user-avatar {
+  width: 40px; height: 40px;
+  background: #e3efff !important;
+  color: var(--t-blue) !important;
+  box-shadow: none !important;
+}
+html body .nk-header .user-toggle .user-avatar .icon { color: var(--t-blue) !important; font-size: 20px; }
+html body .nk-header .user-toggle .user-status {
+  color: var(--t-navy) !important;
+  font-size: 14px; font-weight: 700 !important;
+  text-transform: none; letter-spacing: 0;
+}
+html body .nk-header .user-toggle .user-name {
+  color: var(--t-muted) !important;
+  font-size: 12px; font-weight: 500 !important;
+}
+html body .nk-header .icon-status-info:after,
+html body .nk-header .icon-status:after { background: #ff4d4f !important; }
+
+/* optional search box */
+html body .nk-header .tssc-search { position: relative; width: 100%; max-width: 400px; margin-left: 16px; }
+html body .nk-header .tssc-search input {
+  width: 100%; height: 42px;
+  border: 0; border-radius: 10px;
+  background: #eef2fb;
+  padding: 0 14px 0 40px;
+  font-size: 14px; color: var(--t-text);
+}
+html body .nk-header .tssc-search input:focus { outline: 2px solid rgba(26, 115, 255, .35); background: #fff; }
+html body .nk-header .tssc-search .icon {
+  position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--t-muted);
+}
+
+/* =========================================================
+   PAGE TITLE + BUTTONS
+   ========================================================= */
+html body .nk-block-title.page-title,
+html body .page-title {
+  font-size: 28px; font-weight: 800; color: var(--t-navy);
+  padding-bottom: 0; margin-bottom: 2px;
+}
+html body .page-title:after { display: none !important; }
+html body .nk-block-head .nk-block-des { color: var(--t-muted); }
+
+html body .btn { border-radius: 10px; font-weight: 600; }
+html body .btn-primary {
+  background: linear-gradient(135deg, #2a82ff 0%, var(--t-blue-2) 100%) !important;
+  border: 0 !important;
+  box-shadow: 0 8px 18px rgba(11, 83, 230, .32) !important;
+  /* padding: 10px 18px; */
+}
+html body .btn-primary:hover { filter: brightness(1.06); }
+
+/* =========================================================
+   CARDS
+   ========================================================= */
+html body .card,
+html body .card.card-bordered {
+  background: #fff;
+  border: 0 !important;
+  border-radius: 14px;
+  box-shadow: var(--t-card-shadow);
+  overflow: hidden;
+}
+html body .card-title .title,
+html body .card-title h6 { font-size: 17px; font-weight: 700; color: var(--t-navy); }
+html body .card-tools .link { color: var(--t-blue) !important; font-weight: 600; font-size: 13px; }
+html body .card-inner.border-bottom { border-color: #eef1f8 !important; }
+html body .card-inner-group .card-inner { border-bottom: 1px solid #f0f3fa; }
+html body .card-inner-group .card-inner:last-child { border-bottom: 0; }
+
+/* tinted icon boxes */
+html body .bg-primary-dim { background: #e4f0ff !important; color: #1a73ff !important; }
+html body .bg-success-dim { background: #dff7ec !important; color: #14b86a !important; }
+html body .bg-warning-dim { background: #fff0dc !important; color: #ff8a1f !important; }
+html body .bg-purple-dim  { background: #efe8ff !important; color: #7c5cff !important; }
+html body .bg-info-dim    { background: #def5fb !important; color: #0e9ec4 !important; }
+html body .bg-danger-dim  { background: #ffe6e6 !important; color: #f0504f !important; }
+
+/* stat cards */
+html body .nk-block .card .d-flex > .user-avatar:not(.sq):not(.sm) {
+  width: 62px; height: 62px; min-width: 62px; border-radius: 16px; font-size: 26px;
+}
+html body .nk-block .sub-title { font-size: 13px; font-weight: 500; color: var(--t-text); display: block; }
+html body .nk-sale-data .amount { font-size: 30px; font-weight: 800; color: var(--t-navy); line-height: 1.15; }
+html body .change.up {
+  background: none !important;
+  padding: 0 !important;
+  color: #14b86a !important;
+  font-size: 12px; font-weight: 600;
+}
+
+/* badges */
+html body .badge { border-radius: 20px; font-weight: 700; font-size: 11px; padding: 4px 12px; background: #fff !important; border: 1px solid currentColor; }
+html body .badge.bg-primary-dim { color: #ff8a1f !important; }
+html body .badge.bg-info-dim    { color: #1a73ff !important; }
+html body .badge.bg-warning-dim { color: #e0951b !important; }
+
+/* activity */
+html body .nk-activity-data .label span { color: #ff8a1f; font-weight: 600; }
+html body .nk-activity-data .time { color: var(--t-muted); }
+
+/* =========================================================
+   LAYOUT  (stats 4-across, charts side by side, quick actions 6-across)
+   ========================================================= */
+@media (min-width: 1360px) {
+  html body .nk-content .nk-block > .row > .col-sm-6.col-xxl-3 { width: 25%; }
+}
+@media (min-width: 576px) and (max-width: 1359.98px) {
+  html body .nk-content .nk-block > .row > .col-sm-6.col-xxl-3 { width: 50%; }
+}
+@media (min-width: 1200px) {
+  html body .nk-content .row > .col-xxl-5 { flex: 0 0 auto; width: 62%; }
+  html body .nk-content .row > .col-xxl-4 { flex: 0 0 auto; width: 38%; }
+  html body .nk-content .row > .col-xxl-3:not(.col-sm-6) { flex: 0 0 auto; width: 100%; }
+}
+@media (min-width: 992px) {
+  html body .nk-content .row > .col-lg-4 { width: 33.3333%; }
+  html body .nk-content .col-xxl-3 .row.g-2 > .col-6 { width: 16.6667%; }
+}
+
+/* =========================================================
+   QUICK ACTIONS – coloured tiles
+   ========================================================= */
+html body .nk-content .row.g-2 > .col-6 > a.btn-outline-light {
+  border: 0 !important;
+  border-radius: 10px !important;
+  min-height: 86px;
+  color: var(--t-text) !important;
+  box-shadow: none !important;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+html body .nk-content .row.g-2 > .col-6 > a.btn-outline-light:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(15, 40, 100, .10) !important;
+}
+html body .nk-content .row.g-2 > .col-6 > a.btn-outline-light span { font-size: 13px !important; font-weight: 500; color: var(--t-text); }
+html body .nk-content .row.g-2 > .col-6 > a.btn-outline-light .icon { font-size: 28px !important; margin-bottom: 4px; }
+
+html body .nk-content .row.g-2 > .col-6:nth-child(1) > a { background: #eaf2ff !important; }
+html body .nk-content .row.g-2 > .col-6:nth-child(1) > a .icon { color: #1a73ff !important; }
+html body .nk-content .row.g-2 > .col-6:nth-child(2) > a { background: #e6f7ef !important; }
+html body .nk-content .row.g-2 > .col-6:nth-child(2) > a .icon { color: #14b86a !important; }
+html body .nk-content .row.g-2 > .col-6:nth-child(3) > a { background: #fff1e0 !important; }
+html body .nk-content .row.g-2 > .col-6:nth-child(3) > a .icon { color: #ff8a1f !important; }
+html body .nk-content .row.g-2 > .col-6:nth-child(4) > a { background: #efeaff !important; }
+html body .nk-content .row.g-2 > .col-6:nth-child(4) > a .icon { color: #7c5cff !important; }
+html body .nk-content .row.g-2 > .col-6:nth-child(5) > a { background: #ffe9ec !important; }
+html body .nk-content .row.g-2 > .col-6:nth-child(5) > a .icon { color: #f0504f !important; }
+html body .nk-content .row.g-2 > .col-6:nth-child(6) > a { background: #e3f4fb !important; }
+html body .nk-content .row.g-2 > .col-6:nth-child(6) > a .icon { color: #0e9ec4 !important; }
+
+/* chart legend + stats list */
+html body .nk-store-statistics { list-style: none; padding: 0; margin: 12px 0 0; }
+html body .nk-store-statistics .item { padding: 9px 0; border-bottom: 1px solid #f0f3fa; font-size: 14px; color: var(--t-text); }
+html body .nk-store-statistics .item:last-child { border-bottom: 0; }
+
+/* footer */
+html body .nk-footer-copyright { color: var(--t-muted); }
+
+/* =========================================================
+   FIXES (v3)
+   ========================================================= */
+
+/* enrollment chart fills its card (no empty space below) */
+html body .nk-content .nk-sales-ck.large { height: 330px !important; }
+
+/* tighter gap between page title and first cards */
+html body .nk-content .nk-block-head { margin-bottom: 18px !important; }
+html body .nk-content .nk-content-body.mt-5 { margin-top: 40px !important; }
+html body .nk-content .nk-block { margin-bottom: 20px; }
+
+/* list rows: text never runs under the badge */
+html body .nk-content .user-card { display: flex; align-items: center; gap: 12px; }
+html body .nk-content .user-card .user-info { flex: 1 1 auto; min-width: 0; }
+html body .nk-content .user-card .user-info .sub-text { white-space: normal; line-height: 1.35; }
+html body .nk-content .user-card .user-action { flex: 0 0 auto; margin-left: 4px; }
+
+/* sidebar: keep long names on one line where possible */
+html body .nk-main .nk-sidebar .nk-menu .nk-menu-item > .nk-menu-link .nk-menu-text { font-size: 14.5px; }
+
+/* =========================================================
+   EXTRAS (used by tssc-extras.js)
+   ========================================================= */
+html body .nk-header .nk-header-tools { margin-left: auto; }
+html body .nk-header .nk-quick-nav { align-items: center; gap: 6px; }
+
+/* notification badge */
+html body .nk-header .notification-dropdown > a { position: relative; }
+html body .nk-header .tssc-badge {
+  position: absolute; top: 2px; right: 0;
+  min-width: 17px; height: 17px; padding: 0 4px;
+  border-radius: 9px;
+  background: #ff4d4f; color: #fff;
+  font-size: 10px; font-weight: 700; line-height: 17px; text-align: center;
+  border: 2px solid #fff; box-sizing: content-box;
+}
+html body .nk-header .icon-status:after { display: none !important; }
+
+/* stat-card decorations */
+html body .nk-content .nk-block .card .card-inner { position: relative; }
+html body .nk-content .tssc-deco-bars { position: absolute; top: 20px; right: 6px; pointer-events: none; }
+html body .nk-content .tssc-deco-wave {
+  position: absolute; right: 0; bottom: 0;
+  width: 44%; height: 48px;
+  pointer-events: none;
+}
+
+/* donut centre text */
+html body .nk-content .tssc-donut-total {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  pointer-events: none;
+}
+html body .nk-content .tssc-donut-total strong { font-size: 24px; font-weight: 800; color: var(--t-navy); line-height: 1.1; }
+html body .nk-content .tssc-donut-total span { font-size: 12px; color: var(--t-muted); }
+
+/* mobile */
+@media (max-width: 767.98px) {
+  html body .page-title { font-size: 22px; }
+  html body .nk-header .tssc-search { display: none; }
+}
+
+
+/* =========================================================
+   OPTIONAL – sidebar blue background exactly like the reference image
+   (gradient around #0b3aa4, light curved logo area, wave lines at the
+   bottom, solid copyright strip).
+   Add at the END of tssc-theme.css ONLY if you want this blue.
+   If you skip this file, the sidebar keeps its own original colour.
+   ========================================================= */
+
+html body .nk-main .nk-sidebar,
+html body .nk-main .nk-sidebar.is-theme,
+html body .nk-main .nk-sidebar.nk-sidebar-fixed {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 200' preserveAspectRatio='none'><g fill='none' stroke='white' stroke-opacity='0.14' stroke-width='1.2'><path d='M0 120 C60 80 120 160 180 110 S260 80 280 100'/><path d='M0 135 C60 95 120 175 180 125 S260 95 280 115'/><path d='M0 150 C60 110 120 190 180 140 S260 110 280 130'/><path d='M0 165 C60 125 120 205 180 155 S260 125 280 145'/><path d='M0 180 C60 140 120 220 180 170 S260 140 280 160'/></g></svg>") bottom / 100% 220px no-repeat,
+    radial-gradient(380px 200px at 100% 35%, rgba(255, 255, 255, .06), transparent 70%),
+    linear-gradient(180deg, #0a2f8f 0%, #0b3aa4 45%, #0c45bd 100%) !important;
+}
+
+/* logo area: lighter blue with a big rounded corner */
+html body .nk-main .nk-sidebar .nk-sidebar-head {
+  background: linear-gradient(135deg, #1650c8 0%, #0b3aa4 100%) ;
+  border-bottom-right-radius: 44px;
+  display: inline-flex;
+    align-items: center;
+    background: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .15);
+}
+
+/* copyright strip needs its own solid colour on this background */
+html body .nk-main .nk-sidebar:after {
+  background: #0b41b3 !important;
+}
+
+/* ---- If the client gives you a WHITE version of the logo
+        (e.g. /assets/images/logo-white.png): change the <img> src in the
+        sidebar to it and un-comment this to remove the white box ----
+html body .nk-main .nk-sidebar .nk-sidebar-brand a.logo-link {
+  background: none; box-shadow: none; padding: 0;
+}
+*/
 
 
 

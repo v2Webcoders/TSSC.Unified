@@ -1,0 +1,84 @@
+@using TSSC.Unified.ViewModel
+@using System.Globalization
+@model CsrProjectClosureVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Close CSR project";
+    var inr = CultureInfo.GetCultureInfo("en-IN");
+}
+<style>
+  .cl-kpi { text-align:center; padding:.75rem .25rem; border-radius:6px; background:#f5f6fa; height:100%; }
+  .cl-kpi .v { font-size:1.6rem; font-weight:700; line-height:1.1; }
+  .cl-kpi .l { font-size:.75rem; color:#8094ae; text-transform:uppercase; letter-spacing:.03em; }
+  .cl-step { width:26px; height:26px; border-radius:50%; background:#0b5ea8; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:.8rem; margin-right:.5rem; }
+  .cl-side { position:sticky; top:80px; }
+  .cl-row { display:flex; justify-content:space-between; padding:.35rem 0; border-bottom:1px dashed #e5e9f2; }
+  .cl-row:last-child { border-bottom:0; }
+  .cl-flow span { display:inline-block; padding:.25rem .7rem; border-radius:20px; background:#e5e9f2; color:#526484; font-size:.8rem; margin-right:.25rem; }
+  .cl-flow span.done { background:#1ee0ac; color:#fff; } .cl-flow span.now { background:#0b5ea8; color:#fff; }
+  @@media print { .d-print-none, .nk-sidebar, .nk-header, .nk-footer { display:none !important; } .card { break-inside:avoid; box-shadow:none !important; } }
+</style>
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["ErrorMessage"] is string err)
+  { <div class="alert alert-danger alert-dismissible fade show">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  <div class="nk-block-head nk-block-head-sm">
+    <h3 class="nk-block-title page-title">Impact assessment and closure - @Model.ProjectName</h3>
+    <p class="text-soft mb-0">Review the figures below, write the impact assessment for the donor report, and close the project.</p>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card card-bordered mb-3"><div class="card-inner">
+        <h6 class="mb-3">At a glance</h6>
+        <div class="row g-2 text-center">
+          <div class="col-6 col-md"><div class="cl-kpi"><div class="v">@Model.Target</div><div class="l">Target</div></div></div>
+          <div class="col-6 col-md"><div class="cl-kpi"><div class="v">@Model.Enrolled</div><div class="l">Enrolled</div></div></div>
+          <div class="col-6 col-md"><div class="cl-kpi"><div class="v">@Model.Passed</div><div class="l">Passed (@Model.PassRate.ToString("0.#")%)</div></div></div>
+          <div class="col-6 col-md"><div class="cl-kpi"><div class="v text-success">@Model.Certified</div><div class="l">Certified (@Model.AchievedPercent.ToString("0.#")%)</div></div></div>
+          <div class="col-6 col-md"><div class="cl-kpi"><div class="v @(Model.Balance < 0 ? "text-danger" : "")" style="font-size:1.2rem">@Model.Balance.ToString("N0", inr)</div><div class="l">Budget balance (&#8377;)</div></div></div>
+        </div>
+        @if (Model.Batches.Any(b => b.Warning != ""))
+        { <div class="alert alert-warning mt-3 mb-0 py-2">@Model.Batches.Count(b => b.Warning != "") batch(es) are not complete. Mention this in the closing remarks if expected. <a href="/HRMS/CsrProjectClosure/Details/@Model.ProjectId" target="_blank">See details</a></div> }
+      </div></div>
+
+      <form asp-action="Close" asp-route-id="@Model.ProjectId" method="post" id="closeForm" novalidate>
+        @Html.AntiForgeryToken()
+        @if (!ViewData.ModelState.IsValid)
+        { <div class="alert alert-danger"><strong>Please correct the following:</strong><div asp-validation-summary="All" class="mb-0"></div></div> }
+        <div class="card card-bordered mb-3"><div class="card-inner">
+          <h6 class="mb-2">Impact assessment</h6>
+          <textarea asp-for="ImpactNotes" rows="6" maxlength="2000" class="form-control" placeholder="Outcomes for beneficiaries, employability, placements, community impact, learnings. This goes into the donor report."></textarea>
+          <div class="d-flex justify-content-between"><span asp-validation-for="ImpactNotes" class="text-danger small"></span><span class="text-soft small ms-auto"><span id="c1">0</span>/2000</span></div>
+        </div></div>
+        <div class="card card-bordered mb-3"><div class="card-inner">
+          <h6 class="mb-2">Closing remarks</h6>
+          <textarea asp-for="ClosingRemarks" rows="3" maxlength="1000" class="form-control" placeholder="Short summary, deviations from target or budget, follow-ups"></textarea>
+          <div class="d-flex justify-content-between"><span asp-validation-for="ClosingRemarks" class="text-danger small"></span><span class="text-soft small ms-auto"><span id="c2">0</span>/1000</span></div>
+        </div></div>
+        <div class="card card-bordered"><div class="card-inner">
+          <div class="form-check">
+            <input asp-for="Confirm" type="checkbox" class="form-check-input" id="Confirm" />
+            <label asp-for="Confirm" class="form-check-label">I have reviewed the figures and approve closing this project. It cannot be re-opened.</label>
+          </div>
+          <span asp-validation-for="Confirm" class="text-danger small"></span>
+          <div class="mt-3">
+            <button type="submit" id="closeBtn" class="btn btn-primary" disabled><em class="icon ni ni-check-circle"></em><span>Close project</span></button>
+            <a href="/HRMS/CsrProjectClosure/Details/@Model.ProjectId" class="btn btn-link">Cancel</a>
+          </div>
+        </div></div>
+      </form>
+    </div>
+  </div>
+</div></div></div></div>
+<script>
+  (function () {
+    var box = document.getElementById('Confirm'), btn = document.getElementById('closeBtn');
+    function t() { btn.disabled = !box.checked; } box.addEventListener('change', t); t();
+    [['ImpactNotes', 'c1'], ['ClosingRemarks', 'c2']].forEach(function (p) {
+      var el = document.getElementById(p[0]), c = document.getElementById(p[1]);
+      function u() { c.textContent = el.value.length; } el.addEventListener('input', u); u();
+    });
+    document.getElementById('closeForm').addEventListener('submit', function () { btn.disabled = true; btn.querySelector('span').textContent = 'Closing...'; });
+  })();
+</script>

@@ -11,6 +11,9 @@ namespace TSSC.Unified.ViewModel
         public string? TpName { get; set; }
         public string? AgencyName { get; set; }
         public DateTime? ScheduledDate { get; set; }
+        public string? TemplateType { get; set; }
+        public string? Route { get; set; }
+        public bool SidhConfirmed { get; set; }
         public int Eligible { get; set; }
         public int LatestAttempt { get; set; }
         public int Passed { get; set; }
@@ -55,6 +58,10 @@ namespace TSSC.Unified.ViewModel
         public string? AgencyName { get; set; }
         public DateTime? ScheduledDate { get; set; }
         public DateTime BatchStart { get; set; }
+        public string? TemplateType { get; set; }          // CSR | Paid
+        public string? Route { get; set; }                 // Paid: SIDH | Portal
+        public DateTime? SidhConfirmedOn { get; set; }
+        public string? SidhReference { get; set; }
 
         public int Attempt { get; set; }                       // selected attempt
         public List<int> AllowedAttempts { get; set; } = new();
