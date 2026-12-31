@@ -103,5 +103,9 @@ namespace TSSC.Unified.Models
         public string? CEORemarks { get; set; }
         public DateTime? CEODateApproveDate { get; set; }
         public bool EmailSent { get; set; } = false;
+        public decimal? PaymentAmount { get; set; }
+        public string? PaymentTransactionId { get; set; }
+        public string? PaymentReferenceId { get; set; }
+        public bool PaymentVerified { get; set; } = false;
     }
 }

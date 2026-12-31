@@ -1,0 +1,43 @@
+﻿@{
+    ViewData["Title"] = "Payment Result";
+    Layout = "_Layout";
+}
+
+<div class="card card-bordered">
+    <div class="card-inner">
+
+        <h4 class="title mb-4">Training Center Payment Result</h4>
+
+        <p>
+            <strong>Payment Status:</strong>
+            @ViewBag.PaymentStatus
+        </p>
+
+        <p>
+            <strong>Amount:</strong>
+            ₹@Convert.ToDecimal(ViewBag.PaymentAmount).ToString("0.00")
+        </p>
+
+        <p>
+            <strong>Transaction ID:</strong>
+            @ViewBag.TransactionId
+        </p>
+
+        <p>
+            <strong>Reference ID:</strong>
+            @ViewBag.ReferenceId
+        </p>
+
+        <div class="alert alert-info">
+            @ViewBag.PaymentMessage
+        </div>
+
+        <a asp-area="TP"
+           asp-controller="TrainingCenter"
+           asp-action="CenterList"
+           class="btn btn-primary">
+            Back to Training Center
+        </a>
+
+    </div>
+</div>

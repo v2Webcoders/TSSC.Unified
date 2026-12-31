@@ -87,5 +87,6 @@ namespace TSSC.Unified.Models
 
         [StringLength(30)]
         public string CertificationStatus { get; set; } = "Pending";
+        public decimal? CenterAmount { get; set; }
     }
 }

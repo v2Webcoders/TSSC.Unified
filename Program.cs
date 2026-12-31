@@ -93,7 +93,8 @@ builder.Services.AddScoped<SampleEmployeeSeeder>();
 builder.Services.AddScoped<ITPNotifier, TPNotifier>();
 builder.Services.AddScoped<IEmployeeRoleService, EmployeeRoleService>();
 builder.Services.AddMemoryCache();
-
+builder.Services.AddScoped<MobileOtpService>();
+builder.Services.AddHttpClient<SmsGatewayService>();
 var app = builder.Build();
 
 

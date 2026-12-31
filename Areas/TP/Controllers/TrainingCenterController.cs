@@ -16,6 +16,11 @@ using Microsoft.EntityFrameworkCore;
 using QUIZAPP;
 using QUIZAPP.Models;
 using QUIZAPP.Services;
+using System.Globalization;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using TSSC.Unified.Models;
 using TSSC.Unified.ViewModel;
 namespace TSSC.Unified.Areas.TP.Controllers
@@ -28,17 +33,19 @@ namespace TSSC.Unified.Areas.TP.Controllers
         private readonly UserManager<AppUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly EmailService _emailService;
-
+        private readonly IConfiguration _configuration;
         public TrainingCenter(AppdbContext context,
         IWebHostEnvironment environment,
         UserManager<AppUser> userManager,
-        RoleManager<IdentityRole> roleManager, EmailService emailService)
+        RoleManager<IdentityRole> roleManager, EmailService emailService,
+        IConfiguration configuration)
         {
             _context = context;
             _environment = environment;
             _userManager = userManager;
             _roleManager = roleManager;
             _emailService = emailService;
+            _configuration = configuration;
         }
         [HttpGet]
         public async Task<IActionResult> SelectJobRole()
@@ -93,23 +100,38 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 .ToListAsync();
         }
 
+        //private async Task LoadProjects(TrainingCenterViewModel model)
+        //{
+        //    if (model == null)
+        //        throw new ArgumentNullException(nameof(model));
+
+        //    model.Project = await _context.Project
+        //        .AsNoTracking()
+        //        .Where(x => x.IsActive)
+        //        .OrderBy(x => x.Id)
+        //        .Select(x => new SelectListItem
+        //        {
+        //            Value = x.Id.ToString(),
+        //            Text = x.ProjectName
+        //        })
+        //        .ToListAsync();
+        //}
         private async Task LoadProjects(TrainingCenterViewModel model)
         {
             if (model == null)
                 throw new ArgumentNullException(nameof(model));
 
-            model.Project = await _context.Project
+            model.Project = await _context.AdminProjects
                 .AsNoTracking()
                 .Where(x => x.IsActive)
-                .OrderBy(x => x.Id)
+                .OrderBy(x => x.ProjectId)
                 .Select(x => new SelectListItem
                 {
-                    Value = x.Id.ToString(),
+                    Value = x.ProjectId.ToString(),
                     Text = x.ProjectName
                 })
                 .ToListAsync();
         }
-
         [HttpGet]
         public async Task<IActionResult> Create(int jobRoleId,int? schemeId, int? projectId)
         {
@@ -571,12 +593,43 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
         //    return View(centers);
         //}
+        //[HttpGet]
+        //public async Task<IActionResult> Payment(int id)
+        //{
+        //    var center = await _context.TrainingCenter
+        //        .AsNoTracking()
+        //        .FirstOrDefaultAsync(x => x.Id == id);
+
+        //    if (center == null)
+        //        return NotFound();
+
+        //    var model = new TrainingCenterViewModel
+        //    {
+        //        Id = center.Id,
+        //        TrainingCenterName = center.TrainingCenterName,
+        //        PaymentStatus = center.PaymentStatus
+        //    };
+
+        //    return View(model);
+        //}
+
+
         [HttpGet]
         public async Task<IActionResult> Payment(int id)
         {
+            var email = User.Identity?.Name;
+
+            if (string.IsNullOrWhiteSpace(email))
+                return RedirectToAction("Login", "Account");
+
+            email = email.Trim().ToLowerInvariant();
+
             var center = await _context.TrainingCenter
                 .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.Id == id);
+                .FirstOrDefaultAsync(x =>
+                    x.Id == id &&
+                    x.CreatedBy != null &&
+                    x.CreatedBy.Trim().ToLower() == email);
 
             if (center == null)
                 return NotFound();
@@ -585,59 +638,59 @@ namespace TSSC.Unified.Areas.TP.Controllers
             {
                 Id = center.Id,
                 TrainingCenterName = center.TrainingCenterName,
-                PaymentStatus = center.PaymentStatus
+                PaymentStatus = center.PaymentStatus,
+                FinanceStatus = center.FinanceStatus
             };
 
             return View(model);
         }
 
+        //[HttpPost]
+        //[ValidateAntiForgeryToken]
+        //public async Task<IActionResult> Payment(int id,TrainingCenterViewModel model)
+        //{
+        //    var center = await _context.TrainingCenter
+        //        .FirstOrDefaultAsync(x => x.Id == id);
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Payment(int id,TrainingCenterViewModel model)
-        {
-            var center = await _context.TrainingCenter
-                .FirstOrDefaultAsync(x => x.Id == id);
+        //    if (center == null)
+        //        return NotFound();
 
-            if (center == null)
-                return NotFound();
+        //    if (string.Equals(center.PaymentStatus, "Success",
+        //        StringComparison.OrdinalIgnoreCase))
+        //    {
+        //        TempData["Error"] = "Payment is already recorded.";
+        //        return RedirectToAction(nameof(CenterList));
+        //    }
 
-            if (string.Equals(center.PaymentStatus, "Success",
-                StringComparison.OrdinalIgnoreCase))
-            {
-                TempData["Error"] = "Payment is already recorded.";
-                return RedirectToAction(nameof(CenterList));
-            }
+        //    var currentUser = await _userManager.GetUserAsync(User);
 
-            var currentUser = await _userManager.GetUserAsync(User);
+        //    if (currentUser == null)
+        //        return Challenge();
 
-            if (currentUser == null)
-                return Challenge();
+        //    // Find employee linked to the logged-in Identity user
+        //    var TrainingPartner = await _context.TPRegistrations
+        //        .FirstOrDefaultAsync(x =>
+        //            x.ApplicationUserId == currentUser.Id);
 
-            // Find employee linked to the logged-in Identity user
-            var TrainingPartner = await _context.TPRegistrations
-                .FirstOrDefaultAsync(x =>
-                    x.ApplicationUserId == currentUser.Id);
+        //    if (TrainingPartner == null)
+        //    {
+        //        TempData["Error"] =
+        //            "Employee record not found for the logged-in user.";
 
-            if (TrainingPartner == null)
-            {
-                TempData["Error"] =
-                    "Employee record not found for the logged-in user.";
+        //        return RedirectToAction(nameof(CenterList));
+        //    }
 
-                return RedirectToAction(nameof(CenterList));
-            }
+        //    // Save payment details
+        //    center.PaymentBy = TrainingPartner.Id.ToString();
+        //    center.PaymentDate = DateTime.Now;
+        //    center.PaymentStatus = "Success";
+        //    center.FinanceStatus = "Pending";
+        //    await _context.SaveChangesAsync();
 
-            // Save payment details
-            center.PaymentBy = TrainingPartner.Id.ToString();
-            center.PaymentDate = DateTime.Now;
-            center.PaymentStatus = "Success";
-            center.FinanceStatus = "Pending";
-            await _context.SaveChangesAsync();
+        //    TempData["Success"] = "Payment details saved successfully.";
 
-            TempData["Success"] = "Payment details saved successfully.";
-
-            return RedirectToAction(nameof(CenterList));
-        }
+        //    return RedirectToAction(nameof(CenterList));
+        //}
         [HttpGet]
         public async Task<IActionResult> Details(int id)
         {
@@ -868,5 +921,382 @@ namespace TSSC.Unified.Areas.TP.Controllers
             }
         }
 
+
+        //initiate payment 
+
+        private string GeneratePayUHash(
+     string key,
+     string txnid,
+     string amount,
+     string productInfo,
+     string firstName,
+     string email,
+     string udf1 = "",
+     string udf2 = "",
+     string udf3 = "",
+     string udf4 = "",
+     string udf5 = "",
+     string udf6 = "",
+     string udf7 = "",
+     string udf8 = "",
+     string udf9 = "",
+     string udf10 = "")
+        {
+            string salt = _configuration["PayU:Salt"];
+
+            string hashString = string.Join("|", new[]
+            {
+        key, txnid, amount, productInfo,
+        firstName, email,
+        udf1, udf2, udf3, udf4, udf5,
+        udf6, udf7, udf8, udf9, udf10,
+        salt
+    });
+
+            using var sha512 = SHA512.Create();
+
+            byte[] hashBytes = sha512.ComputeHash(
+                Encoding.UTF8.GetBytes(hashString));
+
+            return Convert.ToHexString(hashBytes).ToLowerInvariant();
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> InitiateTrainingCenterPayment(int id)
+        {
+            var email = User.Identity?.Name;
+
+            if (string.IsNullOrWhiteSpace(email))
+                return RedirectToAction("Login", "Account");
+
+            email = email.Trim().ToLowerInvariant();
+
+            var center = await _context.TrainingCenter
+                .FirstOrDefaultAsync(x =>
+                    x.Id == id &&
+                    x.CreatedBy != null &&
+                    x.CreatedBy.Trim().ToLower() == email);
+
+            if (center == null)
+                return NotFound("Training Center not found.");
+
+            if (string.Equals(center.PaymentStatus, "Success",
+                StringComparison.OrdinalIgnoreCase) && center.PaymentVerified)
+            {
+                TempData["msg"] = "Payment already completed.";
+
+                return RedirectToAction("Payment", new { id });
+            }
+
+            var amount = await _context.AdminProjects
+                .AsNoTracking()
+                .Where(x => x.ProjectId == center.ProjectId && x.IsActive)
+                .Select(x => (decimal?)x.CenterAmount)
+                .FirstOrDefaultAsync();
+
+            if (!amount.HasValue || amount.Value <= 0)
+            {
+                TempData["error"] = "Center amount is not configured.";
+                return RedirectToAction("Payment", new { id });
+            }
+
+            string key = _configuration["PayU:Key"];
+            string salt = _configuration["PayU:Salt"];
+            string paymentUrl = _configuration["PayU:PaymentUrl"];
+
+            if (string.IsNullOrWhiteSpace(key) ||
+                string.IsNullOrWhiteSpace(salt) ||
+                string.IsNullOrWhiteSpace(paymentUrl))
+            {
+                return BadRequest("PayU configuration is missing.");
+            }
+
+            string txnid = "TC" + Guid.NewGuid()
+                .ToString("N").Substring(0, 20);
+
+            string amountText = amount.Value.ToString(
+                "0.00", CultureInfo.InvariantCulture);
+
+            string productInfo = "Training Center Registration Fee";
+            string firstName = "Training Partner";
+            string udf1 = center.Id.ToString();
+
+            string hash = GeneratePayUHash(
+                key, txnid, amountText,
+                productInfo, firstName, email, udf1);
+
+            var parameters = new Dictionary<string, string>
+            {
+                ["key"] = key,
+                ["txnid"] = txnid,
+                ["amount"] = amountText,
+                ["productinfo"] = productInfo,
+                ["firstname"] = firstName,
+                ["email"] = email,
+                ["phone"] = "",
+
+                ["udf1"] = udf1,
+                ["udf2"] = "",
+                ["udf3"] = "",
+                ["udf4"] = "",
+                ["udf5"] = "",
+                ["udf6"] = "",
+                ["udf7"] = "",
+                ["udf8"] = "",
+                ["udf9"] = "",
+                ["udf10"] = "",
+
+                ["surl"] = Url.Action(
+                    nameof(PayUTrainingCenterResponse),
+                    "TrainingCenter",
+                    new { area = "TP" },
+                    Request.Scheme),
+
+                ["furl"] = Url.Action(
+                    nameof(PayUTrainingCenterResponse),
+                    "TrainingCenter",
+                    new { area = "TP" },
+                    Request.Scheme),
+
+                ["hash"] = hash
+            };
+
+            // Save pending transaction before redirecting to PayU.
+            center.PaymentAmount = amount.Value;
+            center.PaymentTransactionId = txnid;
+            center.PaymentReferenceId = null;
+            center.PaymentStatus = "Pending";
+            center.PaymentVerified = false;
+
+            await _context.SaveChangesAsync();
+
+            var checkoutModel = new PayUTrainerCheckoutViewModel
+            {
+                PaymentUrl = paymentUrl,
+                Parameters = parameters
+            };
+
+            TempData["PayUParameters"] =
+                System.Text.Json.JsonSerializer.Serialize(checkoutModel);
+
+            return RedirectToAction(nameof(PayUTrainingCenterCheckout));
+        }
+        [HttpGet]
+        public IActionResult PayUTrainingCenterCheckout()
+        {
+            var json = TempData["PayUParameters"] as string;
+
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                TempData["error"] = "Payment session expired.";
+                return RedirectToAction("CenterList");
+            }
+
+            var model =
+                System.Text.Json.JsonSerializer
+                .Deserialize<PayUTrainerCheckoutViewModel>(json);
+
+            if (model == null ||
+                string.IsNullOrWhiteSpace(model.PaymentUrl) ||
+                model.Parameters == null ||
+                model.Parameters.Count == 0)
+            {
+                return BadRequest("Invalid payment details.");
+            }
+
+            return View("PayUTrainingCenterCheckout", model);
+        }
+        private bool IsValidTrainerPayUHash(IFormCollection form)
+        {
+            string salt = _configuration["PayU:Salt"];
+            string key = _configuration["PayU:Key"];
+
+            if (string.IsNullOrWhiteSpace(salt) ||
+                string.IsNullOrWhiteSpace(key) ||
+                string.IsNullOrWhiteSpace(form["hash"]))
+                return false;
+
+            string F(string name) => form[name].ToString();
+
+            string hashString;
+
+            if (!string.IsNullOrWhiteSpace(F("additionalCharges")))
+            {
+                hashString =
+                    F("additionalCharges") + "|" +
+                    salt + "|" +
+                    F("status") + "||||||" +
+                    F("udf5") + "|" +
+                    F("udf4") + "|" +
+                    F("udf3") + "|" +
+                    F("udf2") + "|" +
+                    F("udf1") + "|" +
+                    F("email") + "|" +
+                    F("firstname") + "|" +
+                    F("productinfo") + "|" +
+                    F("amount") + "|" +
+                    F("txnid") + "|" +
+                    key;
+            }
+            else
+            {
+                hashString =
+                    salt + "|" +
+                    F("status") + "||||||" +
+                    F("udf5") + "|" +
+                    F("udf4") + "|" +
+                    F("udf3") + "|" +
+                    F("udf2") + "|" +
+                    F("udf1") + "|" +
+                    F("email") + "|" +
+                    F("firstname") + "|" +
+                    F("productinfo") + "|" +
+                    F("amount") + "|" +
+                    F("txnid") + "|" +
+                    key;
+            }
+
+            using var sha512 = SHA512.Create();
+
+            var computed = Convert.ToHexString(
+                sha512.ComputeHash(Encoding.UTF8.GetBytes(hashString)))
+                .ToLowerInvariant();
+
+            return CryptographicOperations.FixedTimeEquals(
+                Encoding.ASCII.GetBytes(computed),
+                Encoding.ASCII.GetBytes(F("hash").ToLowerInvariant()));
+        }
+        [AllowAnonymous]
+        [HttpPost]
+        [IgnoreAntiforgeryToken]
+        public async Task<IActionResult> PayUTrainingCenterResponse()
+        {
+            var form = await Request.ReadFormAsync();
+
+            string txnid = form["txnid"].ToString();
+            string status = form["status"].ToString();
+            string referenceId = form["mihpayid"].ToString();
+
+            if (string.IsNullOrWhiteSpace(status))
+            {
+                return BadRequest("Payment status missing.");
+            }
+            if (string.IsNullOrWhiteSpace(txnid))
+                return BadRequest("Transaction ID missing.");
+
+            var center = await _context.TrainingCenter
+                .FirstOrDefaultAsync(x => x.PaymentTransactionId == txnid);
+
+            if (center == null)
+                return BadRequest("Training Center payment not found.");
+
+            // Validate PayU response hash
+            if (!IsValidTrainerPayUHash(form))
+            {
+                TempData["ErrorMessage"] =
+                    "Payment could not be verified. Please contact support.";
+
+                return RedirectToAction(
+                    nameof(TrainingCenterPaymentError));
+            }
+            if (form["udf1"].ToString() != center.Id.ToString())
+            {
+                return BadRequest("Training Center mismatch.");
+            }
+
+            // Validate payment amount
+            bool amountOk = decimal.TryParse(
+                form["amount"],
+                NumberStyles.Number,
+                CultureInfo.InvariantCulture,
+                out decimal paidAmount)
+                && center.PaymentAmount.HasValue
+                && paidAmount == center.PaymentAmount.Value;
+
+            if (!amountOk)
+                return BadRequest("Payment amount mismatch.");
+
+            // Prevent duplicate successful callback
+            if (center.PaymentStatus == "Success" && center.PaymentVerified)
+            {
+                return RedirectToAction(
+                    nameof(TrainingCenterPaymentResult),
+                    new { txnid });
+            }
+
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            var trainingPartner = await _context.TPRegistrations
+                .FirstOrDefaultAsync(x => x.ApplicationUserId == currentUser.Id);
+
+            if (status.Equals("success",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                center.PaymentReferenceId = referenceId;
+                center.PaymentStatus = "Success";
+                center.PaymentDate = DateTime.Now;
+                center.PaymentVerified = true;
+                center.PaymentBy = trainingPartner.Id.ToString();
+            }
+            else
+            {
+                center.PaymentReferenceId = referenceId;
+
+                center.PaymentStatus =
+                    status.Equals("pending",
+                        StringComparison.OrdinalIgnoreCase)
+                        ? "Pending"
+                        : "Failed";
+
+                center.PaymentVerified = false;
+            }
+
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(
+                nameof(TrainingCenterPaymentResult),
+                new { txnid });
+        }
+
+        [AllowAnonymous]
+        [HttpGet]
+        public async Task<IActionResult> TrainingCenterPaymentResult(string txnid)
+        {
+            if (string.IsNullOrWhiteSpace(txnid))
+                return BadRequest("Transaction ID missing.");
+
+            var center = await _context.TrainingCenter
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.PaymentTransactionId == txnid);
+
+            if (center == null)
+                return NotFound("Payment record not found.");
+
+            ViewBag.PaymentStatus = center.PaymentStatus ?? "Pending";
+            ViewBag.PaymentAmount = center.PaymentAmount ?? 0;
+            ViewBag.TransactionId = center.PaymentTransactionId ?? "N/A";
+            ViewBag.ReferenceId = center.PaymentReferenceId ?? "N/A";
+            ViewBag.PaymentVerified = center.PaymentVerified;
+
+            ViewBag.PaymentMessage =
+                center.PaymentStatus == "Success" && center.PaymentVerified
+                    ? "Payment completed successfully."
+                    : center.PaymentStatus == "Failed"
+                        ? "Payment failed. Please try again."
+                        : "Payment is awaiting confirmation.";
+
+            return View("PaymentResult");
+        }
+
+        [AllowAnonymous]
+        [HttpGet]
+        public IActionResult TrainingCenterPaymentError()
+        {
+            ViewBag.PaymentStatus = "Pending";
+            ViewBag.PaymentMessage = TempData["ErrorMessage"]?.ToString()
+                ?? "Payment status could not be verified. Please contact support.";
+
+            return View("PaymentResult");
+        }
     }
 }

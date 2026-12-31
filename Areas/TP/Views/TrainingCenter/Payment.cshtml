@@ -16,7 +16,7 @@
 </div>
 
 <div class="card card-bordered">
-    <div class="card-inner">
+   @*  <div class="card-inner">
 
         <h5 class="title mb-3">Payment Details</h5>
 
@@ -56,6 +56,55 @@
                 </a>
             </form>
         }
+
+    </div> *@
+    <div class="card-inner">
+
+        <h5 class="title mb-3">Payment Details</h5>
+
+        <p>
+            <strong>Training Center:</strong>
+            @Model.TrainingCenterName
+        </p>
+
+        <p>
+            <strong>Payment Status:</strong>
+            @(Model.PaymentStatus ?? "Pending")
+        </p>
+
+        @if (Model.PaymentStatus == "Success")
+        {
+            <div class="alert alert-success">
+                Payment has already been completed successfully.
+            </div>
+        }
+        else
+        {
+            <div class="d-flex align-items-center gap-2">
+
+                <form action="@Url.Action(
+                                                "InitiateTrainingCenterPayment",
+                                                "TrainingCenter",
+                                                new { area = "TP", id = Model.Id })"
+                  method="post"
+                  class="mb-0">
+
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="btn btn-success">
+                        <em class="icon ni ni-wallet me-1"></em>
+                        Pay Now
+                    </button>
+
+                </form>
+
+                <a href="/TP/TrainingCenter/CenterList"
+                   class="btn btn-light">
+                    Back to List
+                </a>
+
+            </div>
+                }
 
     </div>
 </div>

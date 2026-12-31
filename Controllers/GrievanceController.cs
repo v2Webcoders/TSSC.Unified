@@ -8,6 +8,7 @@ using QUIZAPP.Services;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using TSSC.Unified.Models;
+using TSSC.Unified.Services;
 using TSSC.Unified.ViewModel;
 namespace TSSC.Unified.Controllers
 {
@@ -23,6 +24,8 @@ namespace TSSC.Unified.Controllers
         private readonly IWebHostEnvironment _environment;
         private readonly ILogger<GrievanceController> _logger;
         private readonly IPasswordHasher<string> _passwordHasher;
+        private readonly MobileOtpService _mobileOtpService;
+        private readonly SmsGatewayService _smsGatewayService;
 
         private const int OtpExpiryMinutes = 10;
         private const int MaxOtpAttempts = 5;
@@ -46,7 +49,7 @@ namespace TSSC.Unified.Controllers
             EmailService emailService,
             IWebHostEnvironment environment,
             ILogger<GrievanceController> logger,
-            IPasswordHasher<string> passwordHasher)
+            IPasswordHasher<string> passwordHasher, MobileOtpService mobileOtpService, SmsGatewayService smsGatewayService)
         {
             _us = us;
             _userManager = userManager;
@@ -56,6 +59,8 @@ namespace TSSC.Unified.Controllers
             _environment = environment;
             _logger = logger;
             _passwordHasher = passwordHasher;
+            _mobileOtpService = mobileOtpService;
+            _smsGatewayService = smsGatewayService;
         }
         private static string NormalizeEmail(string? email)
         {
@@ -676,5 +681,106 @@ namespace TSSC.Unified.Controllers
 
             return View();
         }
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SendMobileOtp(string mobileNumber)
+        {
+            if (string.IsNullOrWhiteSpace(mobileNumber) ||
+                !System.Text.RegularExpressions.Regex.IsMatch(
+                    mobileNumber, @"^[6-9]\d{9}$"))
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Please enter a valid 10-digit mobile number."
+                });
+            }
+
+            try
+            {
+                // Step 1: Generate OTP using MobileOtpService
+                string otp = await _mobileOtpService.GenerateOtpAsync(mobileNumber);
+
+                // Step 2: Prepare DLT-approved SMS message
+                string message =
+                    $"Your OTP for TSSC Grievance verification is {otp}. " +
+                    "Valid for 10 minutes. Do not share this OTP with anyone.\n\n" +
+                    "Regards,\n" +
+                    "Telecom Sector Skill Council";
+
+                // Step 3: Send OTP through SMS Gateway
+                await _smsGatewayService.SendSmsAsync(mobileNumber, message);
+
+                return Json(new
+                {
+                    success = true,
+                    message = "OTP sent successfully to your mobile number."
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Mobile OTP sending failed.");
+
+                return Json(new
+                {
+                    success = false,
+                    message = "Unable to send OTP. Please try again."
+                });
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> VerifyMobileOtp(
+    string mobileNumber,
+    string otp)
+        {
+            if (string.IsNullOrWhiteSpace(mobileNumber) ||
+                string.IsNullOrWhiteSpace(otp))
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Mobile number and OTP are required."
+                });
+            }
+
+            try
+            {
+                bool isVerified =
+                    await _mobileOtpService.VerifyOtpAsync(
+                        mobileNumber,
+                        otp.Trim()
+                    );
+
+                if (!isVerified)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Invalid or expired OTP."
+                    });
+                }
+
+                return Json(new
+                {
+                    success = true,
+                    message = "Mobile number verified successfully."
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Mobile OTP verification failed.");
+
+                return Json(new
+                {
+                    success = false,
+                    message = "OTP verification failed. Please try again."
+                });
+            }
+        }
+
     }
 }

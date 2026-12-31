@@ -106,27 +106,53 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             }
 
             int employeeId = employee.EmployeeId;
+            
             if (!model.SubSectorId.HasValue)
             {
                 ModelState.AddModelError(
                     nameof(model.SubSectorId),
                     "Please select a Sub Sector.");
+            }
+            else if (model.SubSectorId.Value == -1)
+            {
+                if (string.IsNullOrWhiteSpace(model.NewSubSectorName))
+                {
+                    ModelState.AddModelError(
+                        nameof(model.NewSubSectorName),
+                        "Please enter Sub Sector Name.");
+                }
+                else
+                {
+                    bool alreadyExists = await _context.SubSectors
+                        .AnyAsync(x =>
+                            x.SubSectorName.ToLower() ==
+                            model.NewSubSectorName.Trim().ToLower());
 
-                await LoadSubSectors();
-                return View(model);
+                    if (alreadyExists)
+                    {
+                        ModelState.AddModelError(
+                            nameof(model.NewSubSectorName),
+                            "This Sub Sector already exists.");
+                    }
+                }
+            }
+            else
+            {
+                bool subSectorExists = await _context.SubSectors
+                    .AnyAsync(x =>
+                        x.Id == model.SubSectorId.Value &&
+                        x.Status == "Active");
+
+                if (!subSectorExists)
+                {
+                    ModelState.AddModelError(
+                        nameof(model.SubSectorId),
+                        "Selected Sub Sector is invalid.");
+                }
             }
 
-            bool subSectorExists = await _context.SubSectors
-                .AnyAsync(x =>
-                    x.Id == model.SubSectorId.Value &&
-                    x.Status == "Active");
-
-            if (!subSectorExists)
+            if (!ModelState.IsValid)
             {
-                ModelState.AddModelError(
-                    nameof(model.SubSectorId),
-                    "Selected Sub Sector is invalid.");
-
                 await LoadSubSectors();
                 return View(model);
             }
@@ -240,31 +266,24 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     JobRoleCategory = model.JobRoleCategory,
                     Occupation = model.Occupation
                 };
+                
                 if (model.SubSectorId == -1)
                 {
-                    if (string.IsNullOrWhiteSpace(model.NewSubSectorName))
-                    {
-                        ModelState.AddModelError(
-                            "NewSubSectorName",
-                            "Please enter Sub Sector Name."
-                        );
-
-                        // Reload your existing dropdowns here.
-                        return View(model);
-                    }
-
+                    
                     var newSubSector = new SubSector
                     {
-                        SubSectorName = model.NewSubSectorName.Trim()
+                        SubSectorName = model.NewSubSectorName.Trim(),
+                        Status = "Active",
+                        CreatedBy = employeeId,
+                        CreatedDate = DateTime.Now
                     };
-
                     _context.SubSectors.Add(newSubSector);
 
                     await _context.SaveChangesAsync();
 
-                    model.SubSectorId = newSubSector.Id;
+                    // Assign newly generated ID to JobRole
+                    jobRole.SubSectorId = newSubSector.Id;
                 }
-
                 model.Credits = model.QPHours.GetValueOrDefault() / 30m;
                 _context.JobRoles.Add(jobRole);
                 await _context.SaveChangesAsync();
@@ -310,6 +329,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 TempData["ClearJobRoleUploads"] = true;
                 return RedirectToAction(nameof(Index1));
             }
+           
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
@@ -1376,6 +1396,8 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                             && x.IsActive)
                 .OrderByDescending(x => x.CreatedDate)
                 .ToListAsync();
+            ViewBag.Status = "Draft";
+            ViewBag.ReturnTo = "Draft";
 
             return View("Approval", jobRoles);
         }

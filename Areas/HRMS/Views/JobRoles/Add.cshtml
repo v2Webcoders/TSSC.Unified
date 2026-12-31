@@ -88,6 +88,7 @@
                 @Html.AntiForgeryToken()
 
                 <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="UploadFormKey" />
                 <input type="hidden"
                        name="isReopen"
                        value="@(ViewBag.IsReopen == true ? "true" : "false")" />
@@ -241,9 +242,9 @@
                                class="form-label">
 
                             QP Version
-
+                            <span class="text-danger">*</span>
                         </label>
-
+                        
                         <input asp-for="QPVersion"
                                class="form-control"
                                placeholder="Enter QP Version" />
@@ -263,9 +264,9 @@
                                class="form-label">
 
                             NSQF Level
-
+                            <span class="text-danger">*</span>
                         </label>
-
+                        
                         <input asp-for="NSQFLevel"
                                class="form-control"
                                placeholder="Enter NSQF Level" />
@@ -300,28 +301,24 @@
 
                     </div>
 
-
-                    <!-- Education Qualification -->
-
                     <div class="col-md-4">
+                        <div class="form-group">
+                            <label class="form-label" asp-for="Credits">
+                                Credits
+                            </label>
 
-                        <label asp-for="EducationQualification"
-                               class="form-label">
+                            <input asp-for="Credits"
+                                   type="number"
+                                   class="form-control"
+                                   id="Credits"
+                                   step="0.01"
+                                   readonly />
 
-                            Education Qualification
-
-                        </label>
-
-                        <input asp-for="EducationQualification"
-                               class="form-control"
-                               placeholder="Enter Education Qualification" />
-
-                        <span asp-validation-for="EducationQualification"
-                              class="text-danger">
-                        </span>
-
+                            <span asp-validation-for="Credits"
+                                  class="text-danger"></span>
+                        </div>
                     </div>
-
+                    
 
                     <!-- Valid From -->
 
@@ -369,7 +366,7 @@
 
                     </div>
 
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <div class="form-group">
 
                             <label class="form-label" asp-for="JobRoleCategory">
@@ -398,25 +395,7 @@
                         </div>
                     </div>
 
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label class="form-label" asp-for="Credits">
-                                Credits
-                            </label>
-
-                            <input asp-for="Credits"
-                                   type="number"
-                                   class="form-control"
-                                   id="Credits"
-                                   step="0.01"
-                                   readonly />
-
-                            <span asp-validation-for="Credits"
-                                  class="text-danger"></span>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <div class="form-group">
                             <label asp-for="Occupation" class="form-label">
                                 Occupation
@@ -431,17 +410,54 @@
                                   class="text-danger"></span>
                         </div>
                     </div>
+                    <!-- Education Qualification -->
+
+                   @*  <div class="col-md-4">
+
+                        <label asp-for="EducationQualification"
+                               class="form-label">
+
+                            Education Qualification
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <input asp-for="EducationQualification"
+                               class="form-control"
+                               placeholder="Enter Education Qualification" />
+
+                        <span asp-validation-for="EducationQualification"
+                              class="text-danger">
+                        </span>
+
+                    </div> *@
+                    <div class="col-md-6">
+
+                        <label asp-for="EducationQualification" class="form-label">
+                            Education Qualification
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <textarea asp-for="EducationQualification"
+                                  class="form-control"
+                                  rows="3"
+                                  placeholder="Enter Education Qualification"></textarea>
+
+                        <span asp-validation-for="EducationQualification"
+                              class="text-danger"></span>
+
+                    </div>
+                   
                     <!-- Description -->
 
-                    <div class="col-md-12">
+                    <div class="col-md-6">
 
                         <label asp-for="Description"
                                class="form-label">
 
                             Description
-
+                            <span class="text-danger">*</span>
                         </label>
-
+                        
                         <textarea asp-for="Description"
                                   rows="4"
                                   class="form-control"
@@ -1170,7 +1186,9 @@
                 document.querySelectorAll(".jobrole-file").forEach(function (input) {
 
                     const tx = db.transaction("files", "readonly");
-                    const request = tx.objectStore("files").get(input.name);
+                    // const request = tx.objectStore("files").get(input.name);
+                            const formKey = document.getElementById("UploadFormKey").value;
+        const request = tx.objectStore("files").get(formKey + "_" + input.name);
 
                     request.onsuccess = function () {
 
@@ -1197,7 +1215,8 @@
                     const tx = db.transaction("files", "readwrite");
 
                     tx.objectStore("files").put({
-                        id: input.name,
+                        // id: input.name,
+                        id: document.getElementById("UploadFormKey").value + "_" + input.name,
                         file: file
                     });
 

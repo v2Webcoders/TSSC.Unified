@@ -5,17 +5,22 @@
 
 @{
     Layout = "~/Views/Shared/_RegistrationLayout.cshtml";
-    ViewData["Title"] = "Grievance";
+    ViewData["Title"] = "Submit Your Grievance";
 }
 
-<div class="reg-hero">
+<!-- PAGE HEADER -->
+<div class="reg-hero grievance-hero">
+
+    <span class="portal-tag">TSSC UNIFIED PORTAL</span>
+
     <h1 id="formTitle">Submit Your Grievance</h1>
+
     <p>Please provide the required details to submit your grievance.</p>
+
 </div>
 
-<div class="form-shell">
 
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<div class="form-shell grievance-shell">
 
     <form asp-controller="Grievance"
           asp-action="SubmitGrievance"
@@ -25,31 +30,41 @@
 
         @Html.AntiForgeryToken()
 
-        <div asp-validation-summary="All" class="text-danger"></div>
+        <div asp-validation-summary="All"
+             class="text-danger"></div>
 
-        <p class="alert alert-primary">
+
+        <!-- MANDATORY NOTE -->
+        <div class="mandatory-note">
             Note: Fields marked <span class="req">*</span> are mandatory.
-        </p>
+        </div>
 
 
-        <!-- STEP 1 : PERSONAL DETAILS -->
+        <!-- =========================================
+             STEP 1 : PERSONAL DETAILS
+        ========================================== -->
+
         <div class="accordion open" data-step="1">
 
             <div class="acc-head" onclick="toggleAcc(this)">
+
                 <div class="left">
                     <div class="step-num">1</div>
                     <div class="title">Personal Details</div>
                 </div>
+
             </div>
+
 
             <div class="acc-body">
 
-                <div class="form-grid">
+                <div class="personal-grid">
 
                     <!-- NAME -->
-                    <div class="field">
+                    <div class="field full">
+
                         <label asp-for="Name">
-                            Name <span class="req">*</span>
+                            Full Name <span class="req">*</span>
                         </label>
 
                         <input asp-for="Name"
@@ -59,37 +74,90 @@
 
                         <span asp-validation-for="Name"
                               class="text-danger"></span>
+
                     </div>
 
 
-                    <!-- MOBILE -->
-                    <div class="field">
+                    <!-- =================================
+                         MOBILE VERIFICATION
+                    ================================== -->
+
+                    <div class="field verification-field">
 
                         <label asp-for="MobileNumber">
                             Mobile Number <span class="req">*</span>
                         </label>
 
-                        <input asp-for="MobileNumber"
-                               type="text"
-                               maxlength="10"
-                               inputmode="numeric"
-                               placeholder="Enter 10 digit mobile number"
-                               autocomplete="tel" />
+
+                        <div class="send-otp-row">
+
+                            <input asp-for="MobileNumber"
+                                   id="MobileNumber"
+                                   type="text"
+                                   maxlength="10"
+                                   inputmode="numeric"
+                                   placeholder="Enter your mobile number"
+                                   autocomplete="tel" />
+
+                            <button type="button"
+                                    id="btnSendMobileOtp"
+                                    class="btn-verify">
+
+                                Send OTP
+
+                            </button>
+
+                        </div>
+
 
                         <span asp-validation-for="MobileNumber"
                               class="text-danger"></span>
 
+
+                        <div class="otp-divider"></div>
+
+
+                        <label>Mobile Verification OTP</label>
+
+
+                        <div class="otp-input-row">
+
+                            <input type="text"
+                                   id="MobileOtp"
+                                   maxlength="6"
+                                   inputmode="numeric"
+                                   placeholder="Enter 6 digit OTP"
+                                   autocomplete="one-time-code" />
+
+                            <button type="button"
+                                    id="btnVerifyMobileOtp"
+                                    class="btn-otp">
+
+                                Verify OTP
+
+                            </button>
+
+                        </div>
+
+
+                        <div id="mobileOtpMessage"
+                             class="verification-status"></div>
+
                     </div>
 
 
-                    <!-- EMAIL -->
-                    <div class="field full">
+                    <!-- =================================
+                         EMAIL VERIFICATION
+                    ================================== -->
+
+                    <div class="field verification-field">
 
                         <label asp-for="Email">
                             Email Address <span class="req">*</span>
                         </label>
 
-                        <div class="email-verification-row">
+
+                        <div class="send-otp-row">
 
                             <input asp-for="Email"
                                    id="Email"
@@ -100,49 +168,25 @@
                             <button type="button"
                                     id="btnSendOtp"
                                     class="btn-verify">
-                                Verify Email
+
+                                Send OTP
+
                             </button>
 
                         </div>
 
+
                         <span asp-validation-for="Email"
                               class="text-danger"></span>
 
-                        <div id="emailStatus"
-                             class="verification-status">
-                        </div>
 
-                    </div>
-
-                </div>
-
-            </div>
-        </div>
+                        <div class="otp-divider"></div>
 
 
-        <!-- STEP 2 : EMAIL VERIFICATION -->
-        <div class="accordion open" data-step="2">
+                        <label>Email Verification OTP</label>
 
-            <div class="acc-head">
 
-                <div class="left">
-                    <div class="step-num">2</div>
-                    <div class="title">Email Verification</div>
-                </div>
-
-            </div>
-
-            <div class="acc-body">
-
-                <div class="form-grid">
-
-                    <div class="field full">
-
-                        <label>
-                            Email Verification OTP
-                        </label>
-
-                        <div class="otp-area">
+                        <div class="otp-input-row">
 
                             <input type="text"
                                    id="Otp"
@@ -153,40 +197,45 @@
 
                             <button type="button"
                                     id="btnVerifyOtp"
-                                    class="btn-primary otp-btn">
+                                    class="btn-otp">
+
                                 Verify OTP
+
                             </button>
 
                         </div>
 
+
                         <div id="otpStatus"
-                             class="verification-status">
-                        </div>
+                             class="verification-status"></div>
+
+                        <div id="emailStatus"
+                             class="verification-status"></div>
 
                     </div>
 
                 </div>
 
             </div>
+
         </div>
 
 
-        <!-- STEP 3 : GRIEVANCE DETAILS -->
-        <div class="accordion open" data-step="3">
+        <!-- =========================================
+             STEP 2 : GRIEVANCE DETAILS
+        ========================================== -->
+
+        <div class="accordion open grievance-step" data-step="2">
 
             <div class="acc-head" onclick="toggleAcc(this)">
 
                 <div class="left">
-
-                    <div class="step-num">3</div>
-
-                    <div class="title">
-                        Grievance Details
-                    </div>
-
+                    <div class="step-num">2</div>
+                    <div class="title">Grievance Details</div>
                 </div>
 
             </div>
+
 
             <div class="acc-body">
 
@@ -246,16 +295,12 @@
                value="false" />
 
 
-        <!-- SUBMIT -->
-        <div class="form-actions"
-             style="justify-content:flex-end;">
+        <!-- SUBMIT BUTTON -->
+        <div class="form-actions grievance-actions">
 
             <button type="submit"
                     id="btnSubmit"
-                    class="btn-primary"
-                    style="width:auto;
-                           flex:0 0 auto;
-                           padding:13px 28px;">
+                    class="btn-primary submit-grievance-btn">
 
                 Submit Grievance
 
@@ -270,26 +315,135 @@
 
 <style>
 
-    .email-verification-row {
-        display: flex;
-        gap: 10px;
-        align-items: center;
+    /* =====================================
+           PAGE HEADER
+        ====================================== */
+
+    .grievance-hero {
+        margin-bottom: 22px;
     }
 
-        .email-verification-row input {
-            flex: 1;
+    .portal-tag {
+        display: inline-block;
+        padding: 6px 13px;
+        margin-bottom: 12px;
+        background: #fff2e9;
+        color: #c46b37;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .7px;
+    }
+
+    .grievance-hero h1 {
+        color: #10264c;
+        font-weight: 750;
+        margin-bottom: 8px;
+    }
+
+    .grievance-hero p {
+        color: #697386;
+        margin-bottom: 0;
+    }
+
+    .grievance-shell {
+        width: 100%;
+    }
+
+
+    /* =====================================
+           MANDATORY NOTE
+        ====================================== */
+
+    .mandatory-note {
+        padding: 13px 16px;
+        background: #fff5ed;
+        border: 1px solid #f6e4d7;
+        border-radius: 9px;
+        color: #344054;
+        font-size: 13px;
+        margin-bottom: 24px;
+    }
+
+
+    /* =====================================
+           PERSONAL DETAILS GRID
+        ====================================== */
+
+    .personal-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 28px;
+        row-gap: 22px;
+        width: 100%;
+    }
+
+        .personal-grid .full {
+            grid-column: 1 / -1;
         }
+
+    .verification-field {
+        min-width: 0;
+        padding: 2px 0 18px;
+        border-bottom: 1px solid #e9edf2;
+    }
+
+
+        /* =====================================
+           LABELS AND INPUTS
+        ====================================== */
+
+        .verification-field label {
+            display: block;
+            margin-bottom: 9px;
+            color: #26364f;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .verification-field input {
+            box-sizing: border-box;
+        }
+
+    .send-otp-row,
+    .otp-input-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+    }
+
+        .send-otp-row input,
+        .otp-input-row input {
+            flex: 1 1 0;
+            width: 0;
+            min-width: 0;
+            height: 46px;
+        }
+
+        .otp-input-row input {
+            letter-spacing: 4px;
+            text-align: center;
+        }
+
+
+    /* =====================================
+           SEND OTP BUTTON
+        ====================================== */
 
     .btn-verify {
         height: 46px;
-        padding: 0 20px;
-        border: 0;
-        border-radius: 6px;
+        flex: 0 0 105px;
+        padding: 0 10px;
+        border: none;
+        border-radius: 7px;
         background: #198754;
         color: #fff;
+        font-size: 12px;
         font-weight: 600;
         white-space: nowrap;
         cursor: pointer;
+        transition: background .2s ease;
     }
 
         .btn-verify:hover {
@@ -297,32 +451,61 @@
         }
 
         .btn-verify:disabled {
-            opacity: .7;
+            opacity: .65;
             cursor: not-allowed;
         }
 
-    .otp-area {
-        display: flex;
-        gap: 10px;
-        align-items: center;
+
+    /* =====================================
+           OTP DIVIDER
+        ====================================== */
+
+    .otp-divider {
+        width: 100%;
+        border-top: 1px solid #e9edf2;
+        margin: 19px 0;
     }
 
-        .otp-area input {
-            max-width: 300px;
-            letter-spacing: 4px;
-            text-align: center;
+
+    /* =====================================
+           VERIFY OTP BUTTON
+        ====================================== */
+
+    .btn-otp {
+        height: 46px;
+        flex: 0 0 105px;
+        padding: 0 10px;
+        border: none;
+        border-radius: 7px;
+        background: #10264c;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        box-shadow: 0 3px 9px rgba(16, 38, 76, .12);
+        transition: background .2s ease;
+    }
+
+        .btn-otp:hover {
+            background: #1b3b70;
         }
 
-    .otp-btn {
-        width: auto !important;
-        flex: 0 0 auto !important;
-        padding: 13px 24px !important;
-    }
+        .btn-otp:disabled {
+            opacity: .65;
+            cursor: not-allowed;
+        }
+
+
+    /* =====================================
+           STATUS MESSAGES
+        ====================================== */
 
     .verification-status {
-        margin-top: 8px;
-        font-size: 13px;
+        margin-top: 7px;
+        font-size: 12px;
         font-weight: 500;
+        min-height: 16px;
     }
 
     .success-text {
@@ -333,35 +516,101 @@
         color: #dc3545;
     }
 
+
+    /* =====================================
+           GRIEVANCE DETAILS
+        ====================================== */
+
+    .grievance-step {
+        margin-top: 24px;
+    }
+
+        .grievance-step textarea {
+            min-height: 155px;
+            resize: vertical;
+        }
+
     .file-help {
         display: block;
-        margin-top: 6px;
-        color: #777;
+        margin-top: 7px;
+        color: #7b8494;
         font-size: 12px;
     }
 
 
-    @@media (max-width: 767px) {
+    /* =====================================
+           SUBMIT BUTTON
+        ====================================== */
 
-        .email-verification-row {
-            flex-direction: column;
-            align-items: stretch;
+    .grievance-actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 24px;
+    }
+
+    .submit-grievance-btn {
+        width: auto !important;
+        flex: 0 0 auto !important;
+        padding: 13px 28px !important;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+
+
+    /* =====================================
+           TABLET
+        ====================================== */
+
+    @@media (max-width: 900px) {
+
+        .personal-grid {
+            column-gap: 18px;
         }
 
-        .btn-verify {
+        .btn-verify,
+        .btn-otp {
+            flex-basis: 95px;
+        }
+    }
+
+
+    /* =====================================
+           MOBILE
+        ====================================== */
+
+    @@media (max-width: 767px) {
+
+        .personal-grid {
+            grid-template-columns: 1fr;
+            row-gap: 20px;
+        }
+
+            .personal-grid .full {
+                grid-column: 1;
+            }
+
+        .send-otp-row,
+        .otp-input-row {
+            flex-wrap: wrap;
+        }
+
+            .send-otp-row input,
+            .otp-input-row input {
+                flex: 1 1 100%;
+                width: 100%;
+            }
+
+        .btn-verify,
+        .btn-otp {
+            flex: 1 1 100%;
             width: 100%;
         }
 
-        .otp-area {
-            flex-direction: column;
-            align-items: stretch;
+        .grievance-actions {
+            justify-content: stretch;
         }
 
-            .otp-area input {
-                max-width: 100%;
-            }
-
-        .otp-btn {
+        .submit-grievance-btn {
             width: 100% !important;
         }
     }
@@ -371,137 +620,108 @@
 
 <script>
 
+    // =========================================
+    // GLOBAL VARIABLES
+    // =========================================
+
     let emailVerified = false;
+    let mobileVerified = false;
 
-    const emailInput =
-        document.getElementById("Email");
+    const emailInput = document.getElementById("Email");
+    const otpInput = document.getElementById("Otp");
 
-    const otpInput =
-        document.getElementById("Otp");
+    const btnSendOtp = document.getElementById("btnSendOtp");
+    const btnVerifyOtp = document.getElementById("btnVerifyOtp");
 
-    const btnSendOtp =
-        document.getElementById("btnSendOtp");
+    const emailStatus = document.getElementById("emailStatus");
+    const otpStatus = document.getElementById("otpStatus");
 
-    const btnVerifyOtp =
-        document.getElementById("btnVerifyOtp");
+    const emailVerifiedInput = document.getElementById("EmailVerified");
 
-    const emailStatus =
-        document.getElementById("emailStatus");
+    const mobileInput = document.getElementById("MobileNumber");
+    const mobileOtpInput = document.getElementById("MobileOtp");
 
-    const otpStatus =
-        document.getElementById("otpStatus");
+    const btnSendMobileOtp = document.getElementById("btnSendMobileOtp");
+    const btnVerifyMobileOtp = document.getElementById("btnVerifyMobileOtp");
 
-    const emailVerifiedInput =
-        document.getElementById("EmailVerified");
+    const mobileOtpMessage = document.getElementById("mobileOtpMessage");
 
 
-    /*
-     * SEND OTP
-     */
+    // =========================================
+    // SEND EMAIL OTP
+    // =========================================
+
     btnSendOtp.addEventListener("click", async function () {
 
-        const email =
-            emailInput.value.trim();
+        const email = emailInput.value.trim();
 
         if (!email) {
-
             emailStatus.innerHTML =
-                '<span class="error-text">' +
-                'Please enter your email address.' +
-                '</span>';
-
+                '<span class="error-text">Please enter your email address.</span>';
             return;
         }
 
         if (!isValidEmail(email)) {
-
             emailStatus.innerHTML =
-                '<span class="error-text">' +
-                'Please enter a valid email address.' +
-                '</span>';
-
+                '<span class="error-text">Please enter a valid email address.</span>';
             return;
         }
-
 
         btnSendOtp.disabled = true;
         btnSendOtp.innerText = "Sending...";
 
-
         try {
 
-            const token =
-                document.querySelector(
-                    'input[name="__RequestVerificationToken"]'
-                ).value;
+            const token = document.querySelector(
+                'input[name="__RequestVerificationToken"]'
+            ).value;
 
-
-            const formData =
-                new FormData();
+            const formData = new FormData();
 
             formData.append("email", email);
+            formData.append("__RequestVerificationToken", token);
 
-            formData.append(
-                "__RequestVerificationToken",
-                token
+            const response = await fetch(
+                '@Url.Action("SendEmailOtp", "Grievance")',
+                {
+                    method: "POST",
+                    body: formData
+                }
             );
 
-
-            const response =
-                await fetch(
-                    '@Url.Action("SendEmailOtp", "Grievance")',
-                    {
-                        method: "POST",
-                        body: formData
-                    }
-                );
-
-
-            const result =
-                await response.json();
-
+            const result = await response.json();
 
             if (result.success) {
 
                 emailStatus.innerHTML =
-                    '<span class="success-text">' +
-                    'OTP has been sent to your email address.' +
-                    '</span>';
+                    '<span class="success-text">OTP sent successfully to your email.</span>';
 
                 otpStatus.innerHTML =
-                    '<span class="success-text">' +
-                    'Please enter the OTP received on your email.' +
-                    '</span>';
+                    '<span class="success-text">Please enter the OTP received on your email.</span>';
 
                 otpInput.focus();
 
-            }
-            else {
+            } else {
 
                 emailStatus.innerHTML =
                     '<span class="error-text">' +
-                    (result.message ||
-                        "Unable to send OTP.") +
+                    (result.message || "Unable to send OTP.") +
                     '</span>';
 
             }
 
-        }
-        catch {
+        } catch (error) {
+
+            console.error("Email OTP error:", error);
 
             emailStatus.innerHTML =
-                '<span class="error-text">' +
-                'Something went wrong while sending OTP.' +
-                '</span>';
+                '<span class="error-text">Something went wrong while sending OTP.</span>';
 
-        }
-        finally {
+        } finally {
 
             if (!emailVerified) {
-
                 btnSendOtp.disabled = false;
-                btnSendOtp.innerText = "Verify Email";
-
+                btnSendOtp.innerText = "Send OTP";
             }
 
         }
@@ -509,100 +729,76 @@
     });
 
 
-    /*
-     * VERIFY OTP
-     */
+    // =========================================
+    // VERIFY EMAIL OTP
+    // =========================================
+
     btnVerifyOtp.addEventListener("click", async function () {
 
-        const email =
-            emailInput.value.trim();
+        const email = emailInput.value.trim();
+        const otp = otpInput.value.trim();
 
-        const otp =
-            otpInput.value.trim();
-
-
-        if (!/^\d{6}$/.test(otp)) {
-
+        if (!isValidEmail(email)) {
             otpStatus.innerHTML =
-                '<span class="error-text">' +
-                'Please enter a valid 6 digit OTP.' +
-                '</span>';
-
+                '<span class="error-text">Please enter a valid email address.</span>';
             return;
         }
 
+        if (!/^\d{6}$/.test(otp)) {
+            otpStatus.innerHTML =
+                '<span class="error-text">Please enter a valid 6 digit OTP.</span>';
+            return;
+        }
 
         btnVerifyOtp.disabled = true;
         btnVerifyOtp.innerText = "Verifying...";
 
-
         try {
 
-            const token =
-                document.querySelector(
-                    'input[name="__RequestVerificationToken"]'
-                ).value;
+            const token = document.querySelector(
+                'input[name="__RequestVerificationToken"]'
+            ).value;
 
-
-            const formData =
-                new FormData();
+            const formData = new FormData();
 
             formData.append("email", email);
             formData.append("otp", otp);
+            formData.append("__RequestVerificationToken", token);
 
-            formData.append(
-                "__RequestVerificationToken",
-                token
+            const response = await fetch(
+                '@Url.Action("VerifyEmailOtp", "Grievance")',
+                {
+                    method: "POST",
+                    body: formData
+                }
             );
 
-
-            const response =
-                await fetch(
-                    '@Url.Action("VerifyEmailOtp", "Grievance")',
-                    {
-                        method: "POST",
-                        body: formData
-                    }
-                );
-
-
-            const result =
-                await response.json();
-
+            const result = await response.json();
 
             if (result.success) {
 
                 emailVerified = true;
-
                 emailVerifiedInput.value = "true";
 
                 emailInput.readOnly = true;
-
                 otpInput.readOnly = true;
 
                 btnSendOtp.disabled = true;
-
-                btnSendOtp.innerText = "Verified";
-
                 btnVerifyOtp.disabled = true;
 
+                btnSendOtp.innerText = "Verified";
                 btnVerifyOtp.innerText = "Verified";
 
-
                 emailStatus.innerHTML =
-                    '<span class="success-text">' +
-                    '✓ Email verified successfully.' +
-                    '</span>';
+                    '<span class="success-text">✓ Email verified successfully.</span>';
 
                 otpStatus.innerHTML = "";
 
-            }
-            else {
+            } else {
 
                 otpStatus.innerHTML =
                     '<span class="error-text">' +
-                    (result.message ||
-                        "Invalid OTP.") +
+                    (result.message || "Invalid or expired OTP.") +
                     '</span>';
 
                 btnVerifyOtp.disabled = false;
@@ -610,13 +806,12 @@
 
             }
 
-        }
-        catch {
+        } catch (error) {
+
+            console.error("Email verification error:", error);
 
             otpStatus.innerHTML =
-                '<span class="error-text">' +
-                'Something went wrong while verifying OTP.' +
-                '</span>';
+                '<span class="error-text">Something went wrong while verifying OTP.</span>';
 
             btnVerifyOtp.disabled = false;
             btnVerifyOtp.innerText = "Verify OTP";
@@ -626,42 +821,256 @@
     });
 
 
-    /*
-     * EMAIL CHANGE
-     */
+    // =========================================
+    // EMAIL CHANGE
+    // =========================================
+
     emailInput.addEventListener("input", function () {
 
         if (emailVerified) {
 
             emailVerified = false;
-
             emailVerifiedInput.value = "false";
 
             emailInput.readOnly = false;
-
             otpInput.readOnly = false;
 
             btnSendOtp.disabled = false;
-
-            btnSendOtp.innerText = "Verify Email";
-
             btnVerifyOtp.disabled = false;
 
+            btnSendOtp.innerText = "Send OTP";
             btnVerifyOtp.innerText = "Verify OTP";
 
             emailStatus.innerHTML =
-                '<span class="error-text">' +
-                'Email changed. Please verify again.' +
-                '</span>';
+                '<span class="error-text">Email changed. Please verify again.</span>';
+
+            otpStatus.innerHTML = "";
 
         }
 
     });
 
 
-    /*
-     * FORM SUBMIT
-     */
+    // =========================================
+    // SEND MOBILE OTP
+    // =========================================
+
+    btnSendMobileOtp.addEventListener("click", async function () {
+
+        const mobileNumber = mobileInput.value.trim();
+
+        if (!/^[6-9]\d{9}$/.test(mobileNumber)) {
+
+            mobileOtpMessage.innerHTML =
+                '<span class="error-text">Please enter a valid 10-digit mobile number.</span>';
+
+            return;
+        }
+
+        btnSendMobileOtp.disabled = true;
+        btnSendMobileOtp.innerText = "Sending...";
+
+        try {
+
+            const token = document.querySelector(
+                'input[name="__RequestVerificationToken"]'
+            ).value;
+
+            const formData = new FormData();
+
+            formData.append("mobileNumber", mobileNumber);
+            formData.append("__RequestVerificationToken", token);
+
+            const response = await fetch(
+                '@Url.Action("SendMobileOtp", "Grievance")',
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+            const result = await response.json();
+
+            if (result.success) {
+
+                mobileOtpMessage.innerHTML =
+                    '<span class="success-text">' +
+                    (result.message || "OTP sent successfully. Please enter the OTP received on your mobile.") +
+                    '</span>';
+
+                mobileOtpInput.focus();
+
+            } else {
+
+                mobileOtpMessage.innerHTML =
+                    '<span class="error-text">' +
+                    (result.message || "Unable to send OTP.") +
+                    '</span>';
+
+            }
+
+        } catch (error) {
+
+            console.error("Mobile OTP error:", error);
+
+            mobileOtpMessage.innerHTML =
+                '<span class="error-text">Unable to send OTP. Please try again.</span>';
+
+        } finally {
+
+            if (!mobileVerified) {
+                btnSendMobileOtp.disabled = false;
+                btnSendMobileOtp.innerText = "Send OTP";
+            }
+
+        }
+
+    });
+
+
+    // =========================================
+    // VERIFY MOBILE OTP
+    // =========================================
+
+    btnVerifyMobileOtp.addEventListener("click", async function () {
+
+        const mobileNumber = mobileInput.value.trim();
+        const otp = mobileOtpInput.value.trim();
+
+        if (!/^[6-9]\d{9}$/.test(mobileNumber)) {
+
+            mobileOtpMessage.innerHTML =
+                '<span class="error-text">Please enter a valid mobile number.</span>';
+
+            return;
+        }
+
+        if (!/^\d{6}$/.test(otp)) {
+
+            mobileOtpMessage.innerHTML =
+                '<span class="error-text">Please enter a valid 6-digit OTP.</span>';
+
+            return;
+        }
+
+        btnVerifyMobileOtp.disabled = true;
+        btnVerifyMobileOtp.innerText = "Verifying...";
+
+        try {
+
+            const token = document.querySelector(
+                'input[name="__RequestVerificationToken"]'
+            ).value;
+
+            const formData = new FormData();
+
+            formData.append("mobileNumber", mobileNumber);
+            formData.append("otp", otp);
+            formData.append("__RequestVerificationToken", token);
+
+            const response = await fetch(
+                '@Url.Action("VerifyMobileOtp", "Grievance")',
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+            const result = await response.json();
+
+            if (result.success) {
+
+                mobileVerified = true;
+
+                mobileInput.readOnly = true;
+                mobileOtpInput.readOnly = true;
+
+                btnSendMobileOtp.disabled = true;
+                btnVerifyMobileOtp.disabled = true;
+
+                btnSendMobileOtp.innerText = "Verified";
+                btnVerifyMobileOtp.innerText = "Verified";
+
+                mobileOtpMessage.innerHTML =
+                    '<span class="success-text">✓ Mobile number verified successfully.</span>';
+
+            } else {
+
+                mobileOtpMessage.innerHTML =
+                    '<span class="error-text">' +
+                    (result.message || "Invalid or expired OTP.") +
+                    '</span>';
+
+                btnVerifyMobileOtp.disabled = false;
+                btnVerifyMobileOtp.innerText = "Verify OTP";
+
+            }
+
+        } catch (error) {
+
+            console.error("Mobile verification error:", error);
+
+            mobileOtpMessage.innerHTML =
+                '<span class="error-text">OTP verification failed. Please try again.</span>';
+
+            btnVerifyMobileOtp.disabled = false;
+            btnVerifyMobileOtp.innerText = "Verify OTP";
+
+        }
+
+    });
+
+
+    // =========================================
+    // MOBILE NUMBER CHANGE
+    // =========================================
+
+    mobileInput.addEventListener("input", function () {
+
+        this.value = this.value.replace(/\D/g, "").substring(0, 10);
+
+        if (mobileVerified) {
+
+            mobileVerified = false;
+
+            mobileInput.readOnly = false;
+            mobileOtpInput.readOnly = false;
+
+            btnSendMobileOtp.disabled = false;
+            btnVerifyMobileOtp.disabled = false;
+
+            btnSendMobileOtp.innerText = "Send OTP";
+            btnVerifyMobileOtp.innerText = "Verify OTP";
+
+            mobileOtpMessage.innerHTML =
+                '<span class="error-text">Mobile number changed. Please verify again.</span>';
+
+        }
+
+    });
+
+
+    // =========================================
+    // OTP INPUT - NUMBERS ONLY
+    // =========================================
+
+    otpInput.addEventListener("input", function () {
+
+        this.value = this.value.replace(/\D/g, "").substring(0, 6);
+
+    });
+
+    mobileOtpInput.addEventListener("input", function () {
+
+        this.value = this.value.replace(/\D/g, "").substring(0, 6);
+
+    });
+
+
+    // =========================================
+    // FORM SUBMIT VALIDATION
+    // =========================================
+
     document.getElementById("grievanceForm")
         .addEventListener("submit", function (e) {
 
@@ -670,88 +1079,56 @@
                 e.preventDefault();
 
                 emailStatus.innerHTML =
-                    '<span class="error-text">' +
-                    'Please verify your email before submitting the grievance.' +
-                    '</span>';
+                    '<span class="error-text">Please verify your email before submitting the grievance.</span>';
 
                 emailInput.focus();
+                return;
 
-                return false;
+            }
+
+            if (!mobileVerified) {
+
+                e.preventDefault();
+
+                mobileOtpMessage.innerHTML =
+                    '<span class="error-text">Please verify your mobile number before submitting.</span>';
+
+                mobileInput.focus();
+                return;
+
             }
 
         });
 
 
-    /*
-     * MOBILE NUMBER
-     */
-    document.getElementById("MobileNumber")
-        .addEventListener("input", function () {
+    // =========================================
+    // FILE VALIDATION
+    // =========================================
 
-            this.value =
-                this.value
-                    .replace(/\D/g, "")
-                    .substring(0, 10);
-
-        });
-
-
-    /*
-     * OTP NUMBER ONLY
-     */
-    otpInput.addEventListener("input", function () {
-
-        this.value =
-            this.value
-                .replace(/\D/g, "")
-                .substring(0, 6);
-
-    });
-
-
-    /*
-     * FILE VALIDATION
-     */
     document.getElementById("Attachment")
         .addEventListener("change", function () {
 
             const file = this.files[0];
 
-            if (!file)
-                return;
+            if (!file) return;
 
+            const allowed = [".pdf", ".jpg", ".jpeg", ".png"];
+            const fileName = file.name.toLowerCase();
 
-            const allowed =
-                [".pdf", ".jpg", ".jpeg", ".png"];
-
-
-            const fileName =
-                file.name.toLowerCase();
-
-
-            const valid =
-                allowed.some(ext =>
-                    fileName.endsWith(ext)
-                );
-
+            const valid = allowed.some(ext => fileName.endsWith(ext));
 
             if (!valid) {
 
-                alert(
-                    "Only PDF, JPG, JPEG and PNG files are allowed."
-                );
+                alert("Only PDF, JPG, JPEG and PNG files are allowed.");
 
                 this.value = "";
-
                 return;
-            }
 
+            }
 
             if (file.size > 5 * 1024 * 1024) {
 
-                alert(
-                    "File size must not exceed 5 MB."
-                );
+                alert("File size must not exceed 5 MB.");
 
                 this.value = "";
 
@@ -760,22 +1137,26 @@
         });
 
 
+    // =========================================
+    // EMAIL VALIDATION
+    // =========================================
+
     function isValidEmail(email) {
 
-        return /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/
-            .test(email);
+        return /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/.test(email);
 
     }
 
 
- 
+    // =========================================
+    // ACCORDION
+    // =========================================
+
     function toggleAcc(element) {
 
-        const accordion =
-            element.closest(".accordion");
+        const accordion = element.closest(".accordion");
 
-        if (!accordion)
-            return;
+        if (!accordion) return;
 
         accordion.classList.toggle("open");
 

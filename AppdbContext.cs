@@ -98,6 +98,7 @@ namespace QUIZAPP
         public DbSet<Grievance> Grievance { get; set; }
 
         public DbSet<GrievanceEmailVerification> GrievanceEmailVerification { get; set; }
+        public DbSet<GrievanceMobileVerification> GrievanceMobileVerification { get; set; }
         // ------------------------- JOBROLES AND TC APPROVAL MODULE---------------------------------------
         public DbSet<Scheme> Scheme { get; set; }
         public DbSet<Project> Project { get; set; }

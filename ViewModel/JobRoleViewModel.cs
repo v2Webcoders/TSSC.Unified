@@ -36,6 +36,7 @@ namespace TSSC.Unified.ViewModel
         public string? Occupation { get; set; }
         public List<JobRoleDocumentViewModel> Documents { get; set; }
             = new List<JobRoleDocumentViewModel>();
+        public string UploadFormKey { get; set; } = Guid.NewGuid().ToString();
     }
 
     public class JobRoleDocumentViewModel

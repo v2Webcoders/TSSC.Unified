@@ -89,7 +89,7 @@
                         <label class="form-label">Sub Sector</label>
                         <div class="form-control-wrap">
                             <div class="form-control bg-light">
-                                @Model.SubSectorId
+                                @Model.SubSector?.SubSectorName
                             </div>
                         </div>
                     </div>
@@ -131,19 +131,17 @@
                     </div>
                 </div>
 
-
                 <div class="col-md-4">
                     <div class="form-group">
-                        <label class="form-label">Education Qualification</label>
+                        <label class="form-label">Credits</label>
                         <div class="form-control-wrap">
                             <div class="form-control bg-light">
-                                @Model.EducationQualification
+                                @Model.Credits
                             </div>
                         </div>
                     </div>
                 </div>
-
-
+              
                 <div class="col-md-4">
                     <div class="form-group">
                         <label class="form-label">Valid From</label>
@@ -162,7 +160,16 @@
                         </div>
                     </div>
                 </div>
-
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label class="form-label">Occupation</label>
+                        <div class="form-control-wrap">
+                            <div class="form-control bg-light">
+                                @Model.Occupation
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
                 <div class="col-md-4">
                     <div class="form-group">
@@ -203,8 +210,30 @@
 
                     </div>
                 </div>
-
+                @*  <div class="col-md-4">
+                    <div class="form-group">
+                        <label class="form-label">Education Qualification</label>
+                        <div class="form-control-wrap">
+                            <div class="form-control bg-light">
+                                @Model.EducationQualification
+                            </div>
+                        </div>
+                    </div>
+                </div>
+ *@
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label class="form-label">Education Qualification</label>
+                        <div class="form-control-wrap">
+                            <div class="form-control bg-light"
+                                 style="white-space: pre-line; min-height: 80px; height: auto; text-align: left;">
+                                @Model.EducationQualification
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
+           
 
 
             <!-- DESCRIPTION -->
