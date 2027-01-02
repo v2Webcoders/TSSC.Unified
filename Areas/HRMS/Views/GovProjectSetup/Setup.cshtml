@@ -41,7 +41,7 @@
     <!-- mode -->
     <div class="card card-bordered mb-3"><div class="card-inner">
       <h6 class="sec-title mb-3">1. Project mode</h6>
-      <div class="row g-3">
+      @* <div class="row g-3">
         <div class="col-md-6"><label class="mode-card d-block @(Model.Mode == "AssessmentOnly" ? "sel" : "")">
           <input type="radio" name="Mode" value="AssessmentOnly" @(Model.Mode == "AssessmentOnly" ? "checked" : null) />
           <strong>Assessment only</strong>
@@ -50,7 +50,30 @@
           <input type="radio" name="Mode" value="TrainingAndAssessment" @(Model.Mode == "TrainingAndAssessment" ? "checked" : null) />
           <strong>Training + Assessment</strong>
           <div class="small text-soft mt-1">TSSC runs the full flow: TP and centre readiness, mobilisation, training with monitoring, then assessment, certification and claims.</div></label></div>
-      </div>
+      </div> *@
+                                @{
+                                    var aoLocked = Model.Mode != "AssessmentOnly";
+                                } @* Non-PIA on hold *@
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="mode-card d-block @(Model.Mode == "AssessmentOnly" ? "sel" : "")" style="@(aoLocked ? "opacity:.55; cursor:not-allowed; background:#f5f6fa;" : "")">
+                                            <input type="radio" name="Mode" value="AssessmentOnly" checked="@(Model.Mode == "AssessmentOnly")" disabled="@aoLocked" />
+                                            <strong>Assessment only</strong>
+                                            @if (aoLocked)
+                                            {
+                                                <span class="badge bg-secondary ms-2">Coming soon</span>
+                                            }
+                                            <div class="small text-soft mt-1">Batches come from the TP or an external portal. TSSC aligns an assessment agency, assesses, declares results, certifies and claims. Training and monitoring stages are skipped.</div>
+                                        </label>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="mode-card d-block @(Model.Mode == "TrainingAndAssessment" ? "sel" : "")">
+                                            <input type="radio" name="Mode" value="TrainingAndAssessment" checked="@(Model.Mode == "TrainingAndAssessment")" />
+                                            <strong>Training + Assessment</strong>
+                                            <div class="small text-soft mt-1">TSSC runs the full flow: TP and centre readiness, mobilisation, training with monitoring, then assessment, certification and claims.</div>
+                                        </label>
+                                    </div>
+                                </div>
     </div></div>
 
     <!-- targets -->

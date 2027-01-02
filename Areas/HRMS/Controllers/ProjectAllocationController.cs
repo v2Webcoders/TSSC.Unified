@@ -102,9 +102,8 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 .ToListAsync(),
                 "Id", "OrganizationName");
         }
-        public record AllocationRow(int Id, string ProjectName, string TpName,
-        int Target, DateTime StartDate, DateTime EndDate, bool IsActive);
-
+        public record AllocationRow(int Id, string ProjectName, int ProjectTypeId, string TpName,
+    int Target, DateTime StartDate, DateTime EndDate, bool IsActive);
         //[HttpGet]
         //public async Task<IActionResult> AllocationList() =>
         //    View(await _db.ProjectAllocation.AsNoTracking()
@@ -124,6 +123,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                 .Select(a => new AllocationRow(
                     a.Id,
                     a.Project.ProjectName,
+                    a.Project.ProjectTypeId,   // new
                     a.Tp.OrganizationName,
                     a.Target,
                     a.StartDate,

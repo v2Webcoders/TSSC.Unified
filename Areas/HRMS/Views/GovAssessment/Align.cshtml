@@ -1,0 +1,66 @@
+@using TSSC.Unified.ViewModel
+@model PiaAlignVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Align batch to agency";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content">
+      <h3 class="nk-block-title page-title">@(Model.WasAligned ? "Change alignment" : "Align batch to agency") - @Model.BatchId</h3>
+      <div class="nk-block-des text-soft">@Model.ProjectName | @Model.JobRole | @Model.Candidates approved candidates</div>
+    </div>
+    <div class="nk-block-head-content"><a href="/HRMS/GovAssessment/Index" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em> Back</a></div>
+  </div></div>
+
+  @if (!string.IsNullOrWhiteSpace(Model.ReturnNote)) { <div class="alert alert-warning"><strong>The agency's last results were returned:</strong> @Model.ReturnNote. Re-align if needed; the agency can then upload again.</div> }
+  @if (!ViewData.ModelState.IsValid) { <div class="alert alert-danger"><div asp-validation-summary="All"></div></div> }
+
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <form method="post" action="/HRMS/GovAssessment/Align">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="id" value="@Model.Id" />
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Assessment agency <span class="text-danger">*</span></label>
+          <select name="AgencyId" class="form-select" required>
+            <option value="">Select agency</option>
+            @foreach (var a in Model.Agencies) { <option value="@a.Id" selected="@(a.Id == Model.AgencyId)">@a.Name @(string.IsNullOrWhiteSpace(a.Email) ? "(no email)" : "")</option> }
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Assessment date <span class="text-danger">*</span></label>
+          <input type="date" name="AssessmentDate" class="form-control" value="@(Model.AssessmentDate?.ToString("yyyy-MM-dd"))" min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Start time</label>
+          <input type="time" name="StartTime" class="form-control" value="@Model.StartTime" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Mode <span class="text-danger">*</span></label>
+          <select name="Mode" class="form-select" required>
+            <option value="Online" selected="@(Model.Mode == "Online")">Online</option>
+            <option value="Offline" selected="@(Model.Mode == "Offline")">Offline</option>
+          </select>
+        </div>
+        <div class="col-md-9">
+          <label class="form-label">Remarks for the agency</label>
+          <input type="text" name="Remarks" class="form-control" maxlength="500" value="@Model.Remarks" />
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-primary"><em class="icon ni ni-check"></em> @(Model.WasAligned ? "Save and notify the agency" : "Align and notify the agency")</button>
+          <span class="text-soft ms-2 small">The agency and you receive an email. The date can be changed until the agency submits results.</span>
+        </div>
+      </div>
+    </form>
+  </div></div>
+
+  @if (Model.Logs.Any())
+  {
+    <div class="card card-bordered"><div class="card-inner">
+      <h6 class="mb-3">History</h6>
+      @foreach (var l in Model.Logs) { <div class="small mb-1"><strong>@l.Action</strong> <span class="text-soft">| @l.By | @l.On.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if (!string.IsNullOrWhiteSpace(l.Note)) { <span class="text-soft"> - @l.Note</span> }</div> }
+    </div></div>
+  }
+</div></div></div></div>

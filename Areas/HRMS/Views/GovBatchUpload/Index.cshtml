@@ -1,0 +1,263 @@
+@using TSSC.Unified.ViewModel
+@model GovBatchUploadIndexVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Government batch upload";
+    var inr = new System.Globalization.CultureInfo("en-IN");
+    string ModeText(string? m) => m == "AssessmentOnly" ? "Assessment only" : m == "TrainingAndAssessment" ? "Training + Assessment" : "-";
+}
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+                @if (TempData["SuccessMessage"] is string ok)
+                {
+                    <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                }
+                @if (TempData["WarningMessage"] is string w)
+                {
+                    <div class="alert alert-warning alert-dismissible fade show"><em class="icon ni ni-alert-circle"></em> @w<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                }
+                @if (TempData["ErrorMessage"] is string er)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-cross-circle"></em> @er<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                }
+
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">Government Batch Upload</h3>
+                            <div class="nk-block-des text-soft"><p>Upload the batches received from the Government portal. The file is checked first; nothing is saved until you confirm.</p></div>
+                        </div>
+                        <div class="nk-block-head-content"><a href="/HRMS/GovBatchUpload/Template" class="btn btn-outline-primary"><em class="icon ni ni-download"></em> Download template</a></div>
+                    </div>
+                </div>
+
+                <div class="card card-bordered mb-3">
+                    <div class="card-inner">
+                        <form method="get" action="/HRMS/GovBatchUpload/Index" class="row g-3 align-items-end">
+                            <div class="col-md-6">
+                                <label class="form-label">Project (setup marked ready)</label>
+                                <select name="projectId" class="form-select" onchange="this.form.submit()">
+                                    <option value="">Select a Government project</option>
+                                    @foreach (var p in Model.Projects)
+                                    {
+                                        <option value="@p.Value" selected="@p.Selected">@p.Text</option>
+                                    }
+                                </select>
+                            </div>
+                            @if (!Model.Projects.Any())
+                            {
+                                <div class="col-md-6 text-soft">No project is ready yet. Mark a project ready in Government Projects first.</div>
+                            }
+                        </form>
+                    </div>
+                </div>
+
+                @if (Model.ProjectId.HasValue)
+                {
+                    <style>
+                        .gb-stat {
+                            display: flex;
+                            align-items: center;
+                            gap: 14px;
+                            padding: 14px 16px;
+                            background: #fff;
+                            border: 1px solid #e9ecf3;
+                            border-left-width: 4px;
+                            border-radius: 6px;
+                            height: 100%;
+                        }
+
+                            .gb-stat .gb-ico {
+                                width: 38px;
+                                height: 38px;
+                                border-radius: 50%;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                font-size: 18px;
+                                flex: 0 0 38px;
+                            }
+
+                            .gb-stat .gb-lbl {
+                                font-size: 11px;
+                                letter-spacing: .06em;
+                                text-transform: uppercase;
+                                color: #8091a7;
+                                line-height: 1.2;
+                            }
+
+                            .gb-stat .gb-val {
+                                font-size: 20px;
+                                font-weight: 700;
+                                color: #28285a;
+                                line-height: 1.25;
+                            }
+
+                        .gb-orange {
+                            border-left-color: #e8731a;
+                        }
+
+                            .gb-orange .gb-ico {
+                                background: #fdeee0;
+                                color: #e8731a;
+                            }
+
+                        .gb-crimson {
+                            border-left-color: #a3304c;
+                        }
+
+                            .gb-crimson .gb-ico {
+                                background: #f6e3e8;
+                                color: #a3304c;
+                            }
+
+                        .gb-navy {
+                            border-left-color: #28285a;
+                        }
+
+                            .gb-navy .gb-ico {
+                                background: #e6e6f0;
+                                color: #28285a;
+                            }
+                    </style>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-4">
+                            <div class="gb-stat gb-navy">
+                                <div class="gb-ico"><em class="icon ni ni-layers"></em></div>
+                                <div><div class="gb-lbl">Project mode</div><div class="gb-val" style="font-size:16px;">@ModeText(Model.Mode)</div></div>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="gb-stat gb-orange">
+                                <div class="gb-ico"><em class="icon ni ni-package"></em></div>
+                                <div><div class="gb-lbl">Batches uploaded</div><div class="gb-val">@Model.BatchCount</div></div>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="gb-stat gb-crimson">
+                                <div class="gb-ico"><em class="icon ni ni-users"></em></div>
+                                <div><div class="gb-lbl">Candidates enrolled</div><div class="gb-val">@Model.EnrolledTotal.ToString("N0", inr)</div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (Model.CanUpload)
+                    {
+                        <div class="card card-bordered mb-3">
+                            <div class="card-inner">
+                                <h6 class="mb-3">Upload batches for @Model.ProjectName</h6>
+                                <form method="post" action="/HRMS/GovBatchUpload/Upload" enctype="multipart/form-data">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="projectId" value="@Model.ProjectId" />
+                                    <div class="row g-3 align-items-center">
+                                        <div class="col-md-7"><input type="file" name="file" accept=".xlsx" class="form-control" required /></div>
+                                        <div class="col-md-5"><button type="submit" class="btn btn-primary"><em class="icon ni ni-upload"></em> Upload &amp; Validate</button></div>
+                                    </div>
+                                    <small class="text-muted d-block mt-2">.xlsx, up to 5 MB and 2,000 rows. Use the template so the headers match. The file is only validated first: you will see a preview of every row, and nothing is saved until you click <strong>Import</strong>.</small>
+                                </form>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="card card-bordered">
+                        <div class="card-inner">
+                            <h6 class="mb-3">Uploaded batches</h6>
+                            @if (!Model.Batches.Any())
+                            {
+                                <p class="text-soft mb-0">No batches uploaded for this project yet.</p>
+                            }
+                            else
+                            {
+                                <div class="table-responsive">
+                                    <table class="datatable-init-export table table-tranx table_custom table-bordered" data-auto-responsive="false">
+                                        <thead>
+                                            <tr>
+                                                <th>#</th>
+                                                <th>Tracker Source</th>
+                                                <th>Scheme</th>
+                                                <th>Scheme / Program / Model</th>
+                                                <th>Sub Scheme</th>
+                                                <th>Batch ID</th>
+                                                <th>Job Role (QP Code)</th>
+                                                <th>Batch Type</th>
+                                                <th class="text-end">Batch Size</th>
+                                                <th>Start</th>
+                                                <th>End</th>
+                                                <th>TP</th>
+                                                <th>TC</th>
+                                                <th>State</th>
+                                                <th class="text-end">Enrolled</th>
+                                                <th>Assessment Agency</th>
+                                                <th>TP SPOC</th>
+                                                <th>SPOC Email</th>
+                                                <th>SPOC Mobile</th>
+                                                <th>Aligned</th>
+                                                <th>Received</th>
+                                                <th>Assigned</th>
+                                                <th class="text-end">Rate</th>
+                                                <th class="text-end">Amount</th>
+                                                <th>Manager</th>
+                                                <th>Current Status</th>
+                                                <th>Assessed</th>
+                                                <th>Assessment Date</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @{
+                                                var n = 1;
+                                            }
+                                            @foreach (var b in Model.Batches)
+                                            {
+                                                <tr>
+                                                    <td>@(n++)</td>
+                                                    <td>@b.TrackerSource</td>
+                                                    <td>@b.SchemeType</td>
+                                                    <td>@b.SchemeProgramModel</td>
+                                                    <td>@b.SubScheme</td>
+                                                    <td class="fw-bold">@b.BatchId</td>
+                                                    <td>@b.JobRole @if (!string.IsNullOrWhiteSpace(b.QpCode))
+                                                        {
+                                                            <div class="small text-soft">@b.QpCode</div>
+                                                        }</td>
+                                                    <td>@b.BatchType</td>
+                                                    <td class="text-end">@b.BatchSize</td>
+                                                    <td>@b.StartDate.ToString("dd/MM/yyyy")</td>
+                                                    <td>@b.EndDate.ToString("dd/MM/yyyy")</td>
+                                                    <td>@b.TP</td>
+                                                    <td>@b.TC</td>
+                                                    <td>@b.State</td>
+                                                    <td class="text-end">@b.Enrolled</td>
+                                                    <td>@b.AAName @if (!string.IsNullOrWhiteSpace(b.AAId))
+                                                        {
+                                                            <div class="small text-soft">@b.AAId</div>
+                                                        }</td>
+                                                    <td>@b.SpocName</td>
+                                                    <td>@b.SpocEmail</td>
+                                                    <td>@b.SpocMobile</td>
+                                                    <td>@(b.Aligned == true ? "Yes" : b.Aligned == false ? "No" : "-")</td>
+                                                    <td>@(b.ReceivedDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                                                    <td>@(b.AssignedDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                                                    <td class="text-end">@(b.Rate.HasValue ? b.Rate.Value.ToString("N2", inr) : "-")</td>
+                                                    <td class="text-end">@(b.Amount.HasValue ? b.Amount.Value.ToString("N2", inr) : "-")</td>
+                                                    <td>@b.Manager</td>
+                                                    <td>@b.CurrentStatus</td>
+                                                    <td>@(b.AssessmentDone == true ? "Yes" : b.AssessmentDone == false ? "No" : "-")</td>
+                                                    <td>@(b.ActualAssessmentDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+                                                    <td><span class="badge bg-success">@b.Status</span></td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

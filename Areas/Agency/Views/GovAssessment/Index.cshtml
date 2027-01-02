@@ -1,0 +1,43 @@
+@using TSSC.Unified.ViewModel
+@model List<PiaAgencyBatchVM>
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Government assessments";
+    string Badge(string s) => s switch { "Approved" => "bg-success", "Submitted" => "bg-info", "Returned" => "bg-danger", _ => "bg-warning text-dark" };
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  <div class="nk-block-head nk-block-head-sm">
+    <h3 class="nk-block-title page-title">Government Assessments</h3>
+    <div class="nk-block-des text-soft"><p>Batches aligned to your agency. Download the template, enter the results and upload them with the attendance sheet and marks sheet.</p></div>
+  </div>
+  <div class="card card-bordered"><div class="card-inner p-0">
+  @if (!Model.Any())
+  { <div class="text-center py-5"><em class="icon ni ni-folder-open" style="font-size:36px;"></em><h6 class="mt-2">No batches aligned to you yet</h6></div> }
+  else
+  {
+    <div class="table-responsive">
+    <table class="datatable-init-export table table-tranx table_custom table-bordered">
+      <thead><tr><th>#</th><th>Batch ID</th><th>Project</th><th>Job role</th><th class="text-end">Candidates</th><th>Assessment</th><th>Remarks</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+      @{ var n = 1; }
+      @foreach (var b in Model)
+      {
+        <tr>
+          <td>@(n++)</td><td class="fw-bold">@b.BatchId</td><td>@b.ProjectName</td><td>@b.JobRole</td><td class="text-end">@b.Candidates</td>
+          <td><div>@b.AssessmentDate?.ToString("dd/MM/yyyy")</div><div class="small text-soft">@b.Mode @(b.StartTime.HasValue ? DateTime.Today.Add(b.StartTime.Value).ToString("hh:mm tt") : "")</div></td>
+          <td>@b.Remarks</td>
+          <td><span class="badge @Badge(b.State)">@b.State</span>@if (b.State == "Returned" && !string.IsNullOrWhiteSpace(b.ReturnNote)) { <div class="small text-danger mt-1">@b.ReturnNote</div> }</td>
+          <td class="text-end">
+            @if (b.CanUpload) { <a href="/Agency/GovAssessment/Upload?id=@b.Id" class="btn btn-sm btn-primary"><em class="icon ni ni-upload"></em> @(b.State == "Returned" ? "Upload again" : "Upload results")</a> }
+            else { <a href="/Agency/GovAssessment/Upload?id=@b.Id" class="btn btn-sm btn-outline-light">View</a> }
+          </td>
+        </tr>
+      }
+      </tbody>
+    </table>
+    </div>
+  }
+  </div></div>
+</div></div></div></div>

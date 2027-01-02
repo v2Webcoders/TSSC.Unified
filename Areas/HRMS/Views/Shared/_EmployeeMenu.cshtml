@@ -811,13 +811,13 @@
 		bool isCsrOrCoe = User.IsInRole("CSRTeam") || User.IsInRole("COETeam");
 		bool isAssessment = User.IsInRole("AssessmentTeam");
 		bool isCertification = User.IsInRole("CertificationTeam");
-		bool isFinance = User.IsInRole("Finance");
-		bool isClosure = User.IsInRole("CSRTeam") || User.IsInRole("CSRHead") || User.IsInRole("Finance");
+		bool isFinancePaid = User.IsInRole("FinancePaid");                                                   @* changed *@
+		bool isFinanceCsr = User.IsInRole("FinanceCSR");                                                    @* changed *@
+		bool isClosure = User.IsInRole("CSRTeam") || User.IsInRole("CSRHead") || isFinanceCsr;               @* changed *@
 
 		bool showCsrPaidGroup = isPaidOps || isPaidPrograms || isCsrOrCoe || isAssessment
-		|| isCertification || isFinance || isClosure || User.IsInRole("GovProjectsTeam") || User.IsInRole("PIATeam") || User.IsInRole("PIAHead");
+		|| isCertification || isFinancePaid || isFinanceCsr || isClosure;
 	}
-	
 
 	@if (showCsrPaidGroup)
 	{
@@ -827,16 +827,8 @@
 			</div>
 		</li>
 	}
-	@* put inside the CSR & PAID PROGRAMS section; add the three roles to showCsrPaidGroup *@
-	@if (User.IsInRole("GovProjectsTeam") || User.IsInRole("PIATeam") || User.IsInRole("PIAHead"))
-	{
-		<li class="nk-menu-item">
-			<a href="/HRMS/GovProjectSetup/Index?scope=all" class="nk-menu-link">
-				<span class="nk-menu-icon"><em class="icon ni ni-building"></em></span>
-				<span class="nk-menu-text">Government Projects</span>
-			</a>
-		</li>
-	}
+
+	
 	@if (isPaidOps)
 	{
 		<li class="nk-menu-item has-sub">
@@ -881,7 +873,15 @@
 			</ul>
 		</li>
 	}
-
+	@if (isClosure)
+	{
+		<li class="nk-menu-item">
+			<a href="/HRMS/CsrProjectClosure/Index?scope=open" class="nk-menu-link">
+				<span class="nk-menu-icon"><em class="icon ni ni-check-circle"></em></span>
+				<span class="nk-menu-text">CSR Project Closure</span>
+			</a>
+		</li>
+	}
 	@if (isAssessment)
 	{
 		<li class="nk-menu-item has-sub">
@@ -891,7 +891,13 @@
 			</a>
 			<ul class="nk-menu-sub">
 				<li class="nk-menu-item"><a href="/HRMS/CsrAssessmentSchedule/Index" class="nk-menu-link"><span class="nk-menu-text">Schedule Assessment</span></a></li>
-				<li class="nk-menu-item"><a href="/HRMS/CsrAssessmentMarks/Index" class="nk-menu-link"><span class="nk-menu-text">Upload Marks</span></a></li>
+				@if (User.IsInRole("AssessmentTeam"))
+				{
+					<li class="nk-menu-item"><a href="/HRMS/AgencyResults/Index" class="nk-menu-link"><span class="nk-menu-text">Agency Results Approval</span></a></li>
+				}
+
+				<li class="nk-menu-item"><a href="/HRMS/CsrAssessmentMarks/Index" class="nk-menu-link"><span class="nk-menu-text">Upload Marks(Direct)</span></a></li>
+
 			</ul>
 		</li>
 	}
@@ -906,7 +912,7 @@
 		</li>
 	}
 
-	@if (isFinance)
+	@if (isFinancePaid)
 	{
 		<li class="nk-menu-item">
 			<a href="/HRMS/PaidPayments/Index" class="nk-menu-link">
@@ -916,16 +922,105 @@
 		</li>
 	}
 
-	@if (isClosure)
-	{
-		<li class="nk-menu-item">
-			<a href="/HRMS/CsrProjectClosure/Index?scope=open" class="nk-menu-link">
-				<span class="nk-menu-icon"><em class="icon ni ni-check-circle"></em></span>
-				<span class="nk-menu-text">CSR Project Closure</span>
-			</a>
-		</li>
-	}
 	
+	
+	@* ===== GOVERNMENT PROJECTS ===== *@
+	@{
+		bool isGovTeam = User.IsInRole("GovProjectsTeam");
+		bool isPia = User.IsInRole("PIATeam") || User.IsInRole("PIAHead");
+		//bool isAssessment = User.IsInRole("AssessmentTeam");
+		bool isGovFinance = User.IsInRole("FinanceGov");
+	}
+	@if (isGovTeam || isPia || isAssessment || isGovFinance || isCertification)
+	{
+		<li class="nk-menu-heading">
+			<div class="nk-menu-heading-content">
+				<span class="nk-menu-heading-text">GOVERNMENT PROGRAMS</span>
+			</div>
+		</li>
+		if (isGovTeam || isPia)
+		{
+			<li class="nk-menu-item">
+				<a href="/HRMS/GovProjectSetup/Index?scope=all" class="nk-menu-link">
+					<span class="nk-menu-icon"><em class="icon ni ni-building"></em></span>
+					<span class="nk-menu-text">Project Setup</span>
+				</a>
+			</li>
+			<li class="nk-menu-item">
+				<a href="/HRMS/GovBatchUpload/Index" class="nk-menu-link">
+					<span class="nk-menu-icon"><em class="icon ni ni-upload-cloud"></em></span>
+					<span class="nk-menu-text">Upload Batches</span>
+				</a>
+			</li>
+		}
+		if (isGovTeam)
+		{
+			<li class="nk-menu-item">
+				<a href="/HRMS/GovCandidateApproval/Index" class="nk-menu-link">
+					<span class="nk-menu-icon"><em class="icon ni ni-user-check"></em></span>
+					<span class="nk-menu-text">Assign TP &amp; Approve Candidates</span>
+				</a>
+			</li>
+		}
+		if (isGovTeam)
+		{
+			<li class="nk-menu-item">
+				<a href="/HRMS/GovTraining/Index" class="nk-menu-link">
+					<span class="nk-menu-icon"><em class="icon ni ni-calender-date"></em></span>
+					<span class="nk-menu-text">Training Progress</span>
+				</a>
+			</li>
+			<li class="nk-menu-item">
+				<a href="/HRMS/GovGrievances/Index" class="nk-menu-link">
+					<span class="nk-menu-icon"><em class="icon ni ni-comments"></em></span>
+					<span class="nk-menu-text">Grievances</span>
+				</a>
+			</li>
+		}
+		@if (isCertification)
+		{
+			<li class="nk-menu-item">
+				<a href="/HRMS/CsrCertificates/Government" class="nk-menu-link">
+					<span class="nk-menu-icon"><em class="icon ni ni-award"></em></span>
+					<span class="nk-menu-text">Certificates</span>
+				</a>
+			</li>
+		}
+
+
+
+		if (isAssessment)
+		{
+			<li class="nk-menu-item">
+				<a href="/HRMS/GovAssessment/Index" class="nk-menu-link">
+					<span class="nk-menu-icon"><em class="icon ni ni-clipboard-check"></em></span>
+					<span class="nk-menu-text">Assessment & Certificates</span>
+				</a>
+			</li>
+		}
+
+
+		@* Non-PIA: on hold until client requirements
+	    if (isAssessment || isGovTeam)
+		{
+			<li class="nk-menu-item">
+				<a href="/HRMS/GovCandidateUpload/Index" class="nk-menu-link">
+					<span class="nk-menu-icon"><em class="icon ni ni-users"></em></span>
+					<span class="nk-menu-text">Assessment-Only Candidates</span>
+				</a>
+			</li>
+		} *@
+		
+		if (isGovTeam || isPia || isGovFinance)
+		{
+			<li class="nk-menu-item">
+				<a href="/HRMS/GovClaims/Index" class="nk-menu-link">
+					<span class="nk-menu-icon"><em class="icon ni ni-coins"></em></span>
+					<span class="nk-menu-text">Claims &amp; Closure</span>
+				</a>
+			</li>
+		}
+	}
 	@if (isCEO)
 	{
 		<li class="nk-menu-heading">

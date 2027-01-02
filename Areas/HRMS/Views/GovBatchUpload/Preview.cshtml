@@ -1,0 +1,139 @@
+@using TSSC.Unified.ViewModel
+@model GovUploadPreviewVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Review uploaded file";
+    var inr = new System.Globalization.CultureInfo("en-IN");
+    string D(DateTime? d) => d.HasValue ? d.Value.ToString("dd/MM/yyyy") : "-";
+}
+<div class="nk-content">
+    <div class="container-fluid">
+        <div class="nk-content-inner">
+            <div class="nk-content-body">
+                <div class="nk-block-head nk-block-head-sm">
+                    <div class="nk-block-between">
+                        <div class="nk-block-head-content">
+                            <h3 class="nk-block-title page-title">Review Uploaded File</h3>
+                            <div class="nk-block-des text-soft">@Model.ProjectName | @Model.FileName | <strong>Not saved yet</strong>: review the rows below, then click Import.</div>
+                        </div>
+                        <div class="nk-block-head-content"><a href="/HRMS/GovBatchUpload/Index?projectId=@Model.ProjectId" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em> Back</a></div>
+                    </div>
+                </div>
+
+                @foreach (var fe in Model.FileErrors)
+                {
+                    <div class="alert alert-danger"><em class="icon ni ni-cross-circle"></em> @fe</div>
+                }
+
+                @if (Model.Rows.Count > 0)
+                {
+                    <div class="row g-gs mb-3">
+                        <div class="col-6 col-lg-3"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">Rows in file</span><h4 class="mt-1 mb-0">@Model.Total</h4></div></div></div>
+                        <div class="col-6 col-lg-3"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">Ready to import</span><h4 class="mt-1 mb-0 text-success">@Model.ValidRows</h4></div></div></div>
+                        <div class="col-6 col-lg-3"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">With errors</span><h4 class="mt-1 mb-0 @(Model.ErrorRows > 0 ? "text-danger" : "")">@Model.ErrorRows</h4></div></div></div>
+                        <div class="col-6 col-lg-3"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">With warnings</span><h4 class="mt-1 mb-0 @(Model.WarningRows > 0 ? "text-warning" : "")">@Model.WarningRows</h4></div></div></div>
+                    </div>
+
+                    @if (Model.ErrorRows > 0)
+                    {
+                        <div class="alert alert-danger d-flex justify-content-between align-items-center">
+                            <span><em class="icon ni ni-cross-circle"></em> <strong>@Model.ErrorRows row(s) have errors.</strong> Nothing can be imported until the file is corrected. Fix the file and upload it again.</span>
+                            <a href="/HRMS/GovBatchUpload/ErrorReport?token=@Model.Token" class="btn btn-sm btn-outline-danger">Download error report</a>
+                        </div>
+                    }
+
+                    @if (Model.RoleChecks.Any())
+                    {
+                        <div class="card card-bordered mb-3">
+                            <div class="card-inner">
+                                <h6 class="mb-3">Target check by job role</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-tranx table_custom table-bordered mb-0">
+                                        <thead><tr><th>#</th><th>Job role</th><th class="text-end">Target</th><th class="text-end">Already uploaded</th><th class="text-end">In this file</th><th class="text-end">After import</th><th>Status</th></tr></thead>
+                                        <tbody>
+                                            @{
+                                                var k = 1;
+                                            }
+                                            @foreach (var c in Model.RoleChecks)
+                                            {
+                                                <tr>
+                                                    <td>@(k++)</td>
+                                                    <td>@c.JobRole</td>
+                                                    <td class="text-end">@c.Target.ToString("N0", inr)</td>
+                                                    <td class="text-end">@c.Existing.ToString("N0", inr)</td>
+                                                    <td class="text-end">@c.InFile.ToString("N0", inr)</td>
+                                                    <td class="text-end fw-bold">@c.After.ToString("N0", inr)</td>
+                                                    <td>@if (c.Over)
+                                                        {
+                                                            <span class="badge bg-warning text-dark">Above target</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-success">Within target</span>
+                                                        }</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="card card-bordered mb-3">
+                        <div class="card-inner">
+                            <h6 class="mb-3">Rows</h6>
+                            <div class="table-responsive">
+                                <table class="datatable-init-export table table-tranx table_custom table-bordered">
+                                    <thead><tr><th>Excel row</th><th>Batch ID</th><th>Job role</th><th>State</th><th>TP / TC</th><th>Start</th><th>End</th><th class="text-end">Enrolled</th><th style="min-width:260px;">Result</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var r in Model.Rows)
+                                        {
+                                            <tr class="@(r.IsValid ? "" : "table-danger")">
+                                                <td>@r.RowNo</td>
+                                                <td class="fw-bold">@r.BatchId</td>
+                                                <td>@(r.JobRoleTitle ?? r.QpCode ?? r.JobRoleText)</td>
+                                                <td>@r.State</td>
+                                                <td><div>@r.TPName</div><div class="small text-soft">@r.TCName</div></td>
+                                                <td>@D(r.StartDate)</td>
+                                                <td>@D(r.EndDate)</td>
+                                                <td class="text-end">@r.Enrolled</td>
+                                                <td style="white-space:normal;">
+                                                    @if (r.IsValid && r.Warnings.Count == 0)
+                                                    {
+                                                        <span class="badge bg-success">OK</span>
+                                                    }
+                                                    @foreach (var e in r.Errors)
+                                                    {
+                                                        <div class="text-danger small"><em class="icon ni ni-cross-circle"></em> @e</div>
+                                                    }
+                                                    @foreach (var wn in r.Warnings)
+                                                    {
+                                                        <div class="text-warning small"><em class="icon ni ni-alert-circle"></em> @wn</div>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end align-items-center gap-2 mb-4">
+                        <a href="/HRMS/GovBatchUpload/Index?projectId=@Model.ProjectId" class="btn btn-outline-light">Cancel</a>
+                        @if (Model.CanImport)
+                        {
+                            <form method="post" action="/HRMS/GovBatchUpload/Confirm" onsubmit="return confirm('Import @Model.ValidRows batches into @Model.ProjectName?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="token" value="@Model.Token" />
+                                <button type="submit" class="btn btn-success"><em class="icon ni ni-check-circle"></em> Import @Model.ValidRows batches</button>
+                            </form>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -3,7 +3,9 @@
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = "_Layout";
-    ViewData["Title"] = "CSR Certificates";
+    var programme = ViewData["Programme"] as string;
+    var title = programme == null ? "Certificates" : programme + " Certificates";
+    ViewData["Title"] = title;
     var tpView = ViewData["TpView"] is true;
 }
 <div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
@@ -13,11 +15,11 @@
   { <div class="alert alert-danger alert-dismissible fade show">@err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
 
   <div class="nk-block-head nk-block-head-sm">
-    <h3 class="nk-block-title page-title">Certificates</h3>
+    <h3 class="nk-block-title page-title">@title</h3>
     <p class="text-soft">@(tpView ? "Certificates issued for your batches." : "Batches with candidates who passed the assessment.")</p>
   </div>
   <div class="card card-bordered"><div class="card-inner">
-    <table class="datatable-init-export nowrap table" data-export-title="CSR Certificates">
+    <table class="datatable-init-export nowrap table" data-export-title="@title">
       <thead><tr><th>Batch</th><th>Project</th>@if (!tpView) { <th>Training partner</th> }<th>Passed</th><th>Certificates issued</th>@if (!tpView) { <th>Pending</th> }<th></th></tr></thead>
       <tbody>
       @foreach (var i in Model)

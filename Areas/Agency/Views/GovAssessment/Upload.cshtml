@@ -1,0 +1,54 @@
+@using TSSC.Unified.ViewModel
+@model PiaAgencyUploadVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    var b = Model.Batch;
+    ViewData["Title"] = "Upload results - " + b.BatchId;
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content">
+      <h3 class="nk-block-title page-title">Upload results - @b.BatchId <span class="badge @(b.State == "Approved" ? "bg-success" : b.State == "Submitted" ? "bg-info" : b.State == "Returned" ? "bg-danger" : "bg-warning text-dark") ms-2">@b.State</span></h3>
+      <div class="nk-block-des text-soft">@b.ProjectName | @b.JobRole | @b.Candidates candidates | Assessment @b.AssessmentDate?.ToString("dd/MM/yyyy") @b.Mode</div>
+    </div>
+    <div class="nk-block-head-content"><a href="/Agency/GovAssessment/Index" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em> Back</a></div>
+  </div></div>
+
+  @if (b.State == "Returned" && !string.IsNullOrWhiteSpace(b.ReturnNote)) { <div class="alert alert-warning"><strong>Returned by the Assessment Team:</strong> @b.ReturnNote</div> }
+  @if (!string.IsNullOrWhiteSpace(b.Remarks)) { <div class="alert alert-info"><strong>Note from the Assessment Team:</strong> @b.Remarks</div> }
+
+  @if (Model.Errors.Any())
+  {
+    <div class="alert alert-danger"><strong>The results could not be submitted. Fix the points below and upload again.</strong></div>
+    <div class="card card-bordered mb-3"><div class="card-inner p-0"><div class="table-responsive" style="max-height:340px;">
+      <table class="table table-sm table-bordered mb-0"><thead><tr><th>Row</th><th>Column</th><th>Problem</th></tr></thead>
+      <tbody>@foreach (var e in Model.Errors) { <tr><td>@(e.Row > 0 ? e.Row.ToString() : "-")</td><td>@e.Column</td><td>@e.Message</td></tr> }</tbody></table>
+    </div></div></div>
+  }
+
+  @if (b.State == "Approved") { <div class="alert alert-success">The results of this batch are approved. Nothing more to upload.</div> }
+  else if (b.State == "Submitted") { <div class="alert alert-info">Your results are submitted and waiting for the Assessment Team's review.</div> }
+  else
+  {
+    <div class="card card-bordered mb-3"><div class="card-inner">
+      <h6 class="mb-2">Step 1. Download the results template</h6>
+      <p class="text-soft mb-2">It already lists the @b.Candidates candidates. Enter the assessment date, theory, practical and total marks, and the result (Pass / Fail / Absent) for each. Leave marks blank for Absent candidates. Do not add or remove candidates.</p>
+      <a href="/Agency/GovAssessment/Template?id=@b.Id" class="btn btn-outline-primary"><em class="icon ni ni-download"></em> Download template</a>
+    </div></div>
+
+    <div class="card card-bordered mb-4"><div class="card-inner">
+      <h6 class="mb-3">Step 2. Upload the results and the two documents</h6>
+      <form method="post" action="/Agency/GovAssessment/Upload" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@b.Id" />
+        <div class="row g-3">
+          <div class="col-md-4"><label class="form-label">Results file (Excel) <span class="text-danger">*</span></label><input type="file" name="resultFile" accept=".xlsx" class="form-control" required /><small class="text-soft">The filled template, .xlsx up to 5 MB.</small></div>
+          <div class="col-md-4"><label class="form-label">Attendance sheet <span class="text-danger">*</span></label><input type="file" name="attendanceFile" accept=".pdf,.jpg,.jpeg,.png" class="form-control" required /><small class="text-soft">Signed attendance. PDF, JPG or PNG up to 5 MB.</small></div>
+          <div class="col-md-4"><label class="form-label">Marks sheet <span class="text-danger">*</span></label><input type="file" name="marksSheetFile" accept=".pdf,.jpg,.jpeg,.png" class="form-control" required /><small class="text-soft">Signed marks sheet. PDF, JPG or PNG up to 5 MB.</small></div>
+          <div class="col-12"><button type="submit" class="btn btn-success" onclick="return confirm('Submit the results for batch @b.BatchId? You cannot change them after submitting unless the Assessment Team returns them.');"><em class="icon ni ni-check-circle"></em> Submit results</button></div>
+        </div>
+      </form>
+    </div></div>
+  }
+</div></div></div></div>

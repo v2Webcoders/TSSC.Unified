@@ -176,6 +176,9 @@ namespace TSSC.Unified.Models
         public DateTime? SidhConfirmedOn { get; set; }
         [StringLength(450)] public string? SidhConfirmedByUserId { get; set; }
         [StringLength(100)] public string? SidhReference { get; set; }
+
+        public DateTime? GovAssessmentApprovedOn { get; set; }
+
     }
 
     [Table("Candidates")]

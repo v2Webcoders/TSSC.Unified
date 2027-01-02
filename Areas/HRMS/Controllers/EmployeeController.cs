@@ -2276,6 +2276,170 @@ namespace QUIZAPP.Areas.HRMS.Controllers
 
             await _context.SaveChangesAsync();
         }
+
+
+        // ============================================================================
+        // TEST ONLY. Paste these members inside your Employee controller (same class as Create).
+        // Runs only when ASPNETCORE_ENVIRONMENT = Development. Remove after testing.
+        // Open:  <your Employee controller URL>/SeedTestEmployees   (logged in as HR)
+        // No welcome e-mails are sent.
+        // ============================================================================
+
+        private static readonly (string Code, string Alias, string First, string Role, string? ReportsTo)[] TestEmployees =
+        {
+    // heads first, so that team members can report to them
+    ("TEST001", "csrhead",       "CSR Head",        "CSRHead",          null),
+    ("TEST002", "piahead",       "PIA Head",        "PIAHead",          null),
+    ("TEST003", "csrteam",       "CSR Team",        "CSRTeam",          "csrhead"),
+    ("TEST004", "coeteam",       "COE Team",        "COETeam",          "csrhead"),
+    ("TEST005", "paidteam",      "Paid Programs",   "PaidProgramsTeam", null),
+    ("TEST006", "paidops",       "Paid Operations", "PaidTrainingOps",  null),
+    ("TEST007", "monitoring",    "Monitoring",      "MonitoringTeam",   null),
+    ("TEST008", "assessment",    "Assessment",      "AssessmentTeam",   null),
+    ("TEST009", "certification", "Certification",   "CertificationTeam",null),
+    ("TEST010", "govteam",       "Gov Projects",    "GovProjectsTeam",  null),
+    ("TEST011", "pia",           "PIA Team",        "PIATeam",          "piahead"),
+    ("TEST012", "financecsr",    "Finance CSR",     "FinanceCSR",       null),
+    ("TEST013", "financepaid",   "Finance Paid",    "FinancePaid",      null),
+    ("TEST014", "financegov",    "Finance Gov",     "FinanceGov",       null)
+};
+
+        private static string TestUserName(string alias) => $"subodh+{alias}@v2web.in";
+
+        [HttpGet]
+        [Authorize(Roles = "HR")]
+        public IActionResult SeedTestEmployees()
+        {
+            if (!_environment.IsDevelopment()) return NotFound();
+
+            var antiforgery = HttpContext.RequestServices
+                .GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>();
+            var token = antiforgery.GetAndStoreTokens(HttpContext);
+            var db = _context.Database.GetDbConnection();
+
+            string Enc(string? s) => System.Net.WebUtility.HtmlEncode(s ?? "");
+
+            return Content($@"<!DOCTYPE html><html><body style='font-family:Arial;padding:30px'>
+<h3>Create {TestEmployees.Length} test employees</h3>
+<p>Database: <b>{Enc(db.Database)}</b> on <b>{Enc(db.DataSource)}</b></p>
+<form method='post'>
+  <input type='hidden' name='{token.FormFieldName}' value='{token.RequestToken}' />
+  <p>Password for all test logins:<br/><input type='password' name='password' required /></p>
+  <button type='submit'>Create test employees</button>
+</form></body></html>", "text/html");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "HR")]
+        [ActionName("SeedTestEmployees")]
+        public async Task<IActionResult> SeedTestEmployeesPost(string password)
+        {
+            if (!_environment.IsDevelopment()) return NotFound();
+
+            var log = new List<string>();
+
+            var departmentId = await _context.Department.Where(x => x.IsActive)
+                .OrderBy(x => x.DepartmentId).Select(x => (int?)x.DepartmentId).FirstOrDefaultAsync();
+            var designationId = await _context.Designation.Where(x => x.IsActive)
+                .OrderBy(x => x.DesignationId).Select(x => (int?)x.DesignationId).FirstOrDefaultAsync();
+
+            if (departmentId == null || designationId == null)
+                return Content("Create at least one active Department and Designation first.");
+
+            var number = 0;
+            foreach (var t in TestEmployees)
+            {
+                number++;
+                var userName = TestUserName(t.Alias);
+
+                if (await _userManager.FindByNameAsync(userName) != null)
+                {
+                    log.Add($"SKIPPED  {userName}  (login already exists)");
+                    continue;
+                }
+
+                if (!await _context.Roles.AnyAsync(r => r.Name == t.Role))
+                {
+                    log.Add($"FAILED   {userName}  (role {t.Role} not found)");
+                    continue;
+                }
+
+                await using var tx = await _context.Database.BeginTransactionAsync();
+                try
+                {
+                    // The plain-text Password property is deliberately not set.
+                    var user = new AppUser
+                    {
+                        UserName = userName,
+                        Email = userName,
+                        Password=password,
+                        PhoneNumber = $"90000001{number:D2}",
+                        EmailConfirmed = true
+                    };
+
+                    var result = await _userManager.CreateAsync(user, password);
+                    if (result.Succeeded)
+                        result = await _userManager.AddToRoleAsync(user, t.Role);
+
+                    if (!result.Succeeded)
+                    {
+                        await tx.RollbackAsync();
+                        _context.ChangeTracker.Clear();
+                        log.Add($"FAILED   {userName}  ({string.Join(" ", result.Errors.Select(e => e.Description))})");
+                        continue;
+                    }
+
+                    int? managerId = null;
+                    if (t.ReportsTo != null)
+                    {
+                        var headName = TestUserName(t.ReportsTo);
+                        var head = await _userManager.FindByNameAsync(headName);
+                        if (head != null)
+                            managerId = await _context.Employee.Where(e => e.ApplicationUserId == head.Id)
+                                .Select(e => (int?)e.EmployeeId).FirstOrDefaultAsync();
+                    }
+
+                    var employee = new Employee
+                    {
+                        ApplicationUserId = user.Id,
+                        EmployeeCode = t.Code,
+                        BiometricCode = "0",
+                        FirstName = t.First,
+                        LastName = "Test",
+                        Gender = "Other",
+                        DepartmentId = departmentId.Value,
+                        DesignationId = designationId.Value,
+                        ReportingManagerId = managerId,
+                        JoiningDate = DateTime.Today,
+                        EmployeeType = "Permanent",
+                        EmploymentStatus = "Active",
+                        ProfileStatus = "Active",
+                        OfficialEmail = userName,
+                        MobileNo = user.PhoneNumber,
+                        IsActive = true,
+                        CreatedBy = User.Identity!.Name,
+                        CreatedDate = DateTime.Now
+                    };
+
+                    _context.Employee.Add(employee);
+                    await _context.SaveChangesAsync();
+                    await InitializeLeaveBalanceAsync(employee.EmployeeId);
+                    await tx.CommitAsync();
+
+                    log.Add($"CREATED  {userName}  {t.Role}");
+                }
+                catch (Exception ex)
+                {
+                    await tx.RollbackAsync();
+                    _context.ChangeTracker.Clear();
+                    log.Add($"FAILED   {userName}  ({ex.GetBaseException().Message})");
+                }
+            }
+
+            return Content(string.Join(Environment.NewLine, log), "text/plain");
+        }
+
     }
 }
 

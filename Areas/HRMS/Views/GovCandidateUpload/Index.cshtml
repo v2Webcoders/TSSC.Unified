@@ -1,0 +1,117 @@
+@using TSSC.Unified.ViewModel
+@model GovCandUploadIndexVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Government candidate upload";
+    var inr = new System.Globalization.CultureInfo("en-IN");
+}
+<style>
+    .gc-stat { display:flex; align-items:center; gap:14px; padding:14px 16px; background:#fff; border:1px solid #e9ecf3; border-left-width:4px; border-radius:6px; height:100%; }
+    .gc-ico { width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; flex:0 0 38px; }
+    .gc-lbl { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:#8091a7; line-height:1.2; }
+    .gc-val { font-size:20px; font-weight:700; color:#28285a; line-height:1.25; }
+    .gc-orange { border-left-color:#e8731a; } .gc-orange .gc-ico { background:#fdeee0; color:#e8731a; }
+    .gc-crimson { border-left-color:#a3304c; } .gc-crimson .gc-ico { background:#f6e3e8; color:#a3304c; }
+    .gc-navy { border-left-color:#28285a; } .gc-navy .gc-ico { background:#e6e6f0; color:#28285a; }
+</style>
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string er) { <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-cross-circle"></em> @er<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content">
+      <h3 class="nk-block-title page-title">Government Candidate Upload</h3>
+      <div class="nk-block-des text-soft"><p>Upload the candidate list for the batches of a project. The file is checked first; nothing is saved until you confirm.</p></div>
+    </div>
+    <div class="nk-block-head-content"><a href="/HRMS/GovCandidateUpload/Template" class="btn btn-outline-primary"><em class="icon ni ni-download"></em> Download template</a></div>
+  </div></div>
+
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <form method="get" action="/HRMS/GovCandidateUpload/Index" class="row g-3 align-items-end">
+      <div class="col-md-6">
+        <label class="form-label">Project (Assessment only, setup marked ready)</label>
+        <select name="projectId" class="form-select" onchange="this.form.submit()">
+          <option value="">Select a project</option>
+          @foreach (var p in Model.Projects) { <option value="@p.Value" selected="@p.Selected">@p.Text</option> }
+        </select>
+      </div>
+      @if (!Model.Projects.Any()) { <div class="col-md-6 text-soft">No Assessment-only project is ready yet. Set the project mode to Assessment only and mark it ready in Government Projects.</div> }
+    </form>
+  </div></div>
+
+  @if (Model.ProjectId.HasValue)
+  {
+    <div class="row g-3 mb-3">
+      <div class="col-sm-4"><div class="gc-stat gc-navy"><div class="gc-ico"><em class="icon ni ni-package"></em></div><div><div class="gc-lbl">Batches</div><div class="gc-val">@Model.BatchCount</div></div></div></div>
+      <div class="col-sm-4"><div class="gc-stat gc-orange"><div class="gc-ico"><em class="icon ni ni-users"></em></div><div><div class="gc-lbl">Enrolled (as per batches)</div><div class="gc-val">@Model.DeclaredTotal.ToString("N0", inr)</div></div></div></div>
+      <div class="col-sm-4"><div class="gc-stat gc-crimson"><div class="gc-ico"><em class="icon ni ni-user-check"></em></div><div><div class="gc-lbl">Candidates uploaded</div><div class="gc-val">@Model.UploadedTotal.ToString("N0", inr)</div></div></div></div>
+    </div>
+
+    @if (Model.CanUpload && Model.BatchCount > 0)
+    {
+      <div class="card card-bordered mb-3"><div class="card-inner">
+        <h6 class="mb-3">Upload candidates for @Model.ProjectName</h6>
+        <form method="post" action="/HRMS/GovCandidateUpload/Upload" enctype="multipart/form-data">
+          @Html.AntiForgeryToken()
+          <input type="hidden" name="projectId" value="@Model.ProjectId" />
+          <div class="row g-3 align-items-center">
+            <div class="col-md-7"><input type="file" name="file" accept=".xlsx" class="form-control" required /></div>
+            <div class="col-md-5"><button type="submit" class="btn btn-primary"><em class="icon ni ni-upload"></em> Upload &amp; Validate</button></div>
+          </div>
+          <small class="text-muted d-block mt-2">.xlsx, up to 5 MB and 5,000 rows. One file can contain candidates of several batches. You will see a preview of every row first; nothing is saved until you click <strong>Import</strong>.</small>
+        </form>
+      </div></div>
+    }
+    @if (Model.BatchCount == 0) { <div class="alert alert-info">This project has no batches yet. Upload batches in Government Batch Upload first.</div> }
+
+    <div class="card card-bordered mb-3"><div class="card-inner">
+      <h6 class="mb-3">Candidates by batch</h6>
+      @if (!Model.Batches.Any()) { <p class="text-soft mb-0">No batches.</p> }
+      else
+      {
+        <div class="table-responsive">
+        <table class="table table-tranx table_custom table-bordered mb-0">
+          <thead><tr><th>#</th><th>Batch ID</th><th>Job role</th><th>TP</th><th>TC</th><th class="text-end">Enrolled</th><th class="text-end">Uploaded</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+          @{ var n = 1; }
+          @foreach (var b in Model.Batches)
+          {
+            <tr>
+              <td>@(n++)</td><td class="fw-bold">@b.BatchId</td><td>@b.JobRole</td><td>@b.TP</td><td>@b.TC</td>
+              <td class="text-end">@b.Declared</td><td class="text-end">@b.Uploaded</td>
+              <td>@if (b.Uploaded == 0) { <span class="badge bg-light text-dark">Not uploaded</span> }
+                  else if (b.Uploaded < b.Declared) { <span class="badge bg-warning text-dark">Partial (@(b.Declared - b.Uploaded) pending)</span> }
+                  else { <span class="badge bg-success">Complete</span> }</td>
+              <td class="text-end"><a href="/HRMS/GovCandidateUpload/Details?projectId=@Model.ProjectId&batchId=@Uri.EscapeDataString(b.BatchId)" class="btn btn-sm btn-outline-primary"><em class="icon ni ni-eye"></em> View Details</a></td>
+            </tr>
+          }
+          </tbody>
+        </table>
+        </div>
+      }
+    </div></div>
+
+    <div class="card card-bordered"><div class="card-inner">
+      <h6 class="mb-3">Uploaded candidates</h6>
+      @if (!Model.Candidates.Any()) { <p class="text-soft mb-0">No candidates uploaded for this project yet.</p> }
+      else
+      {
+        <div class="table-responsive">
+        <table class="datatable-init-export table table-tranx table_custom table-bordered" data-auto-responsive="false">
+          <thead><tr><th>#</th><th>Batch ID</th><th>Candidate ID</th><th>Name</th><th>Date of Birth</th><th>Gender</th><th>Mobile</th><th>Email</th><th>Qualification</th><th>State</th><th>District</th><th>Status</th></tr></thead>
+          <tbody>
+          @{ var k = 1; }
+          @foreach (var c in Model.Candidates)
+          {
+            <tr><td>@(k++)</td><td>@c.BatchId</td><td>@c.CandidateId</td><td class="fw-bold">@c.Name</td><td>@(c.DOB?.ToString("dd/MM/yyyy") ?? "-")</td><td>@c.Gender</td>
+                <td>@c.Mobile</td><td>@c.Email</td><td>@c.Qualification</td><td>@c.State</td><td>@c.District</td><td><span class="badge bg-success">@c.Status</span></td></tr>
+          }
+          </tbody>
+        </table>
+        </div>
+        @if (Model.UploadedTotal > Model.Candidates.Count) { <p class="small text-soft mt-2 mb-0">Showing the first @Model.Candidates.Count.ToString("N0", inr) candidates.</p> }
+      }
+    </div></div>
+  }
+</div></div></div></div>

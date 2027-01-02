@@ -1,0 +1,67 @@
+@using TSSC.Unified.ViewModel
+@model PiaBatchPageVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Batch candidates";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string er) { <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-cross-circle"></em> @er<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content"><h3 class="nk-block-title page-title">Batch @Model.Batch.BatchId</h3><div class="nk-block-des text-soft"><p>Upload the candidate list, then wait for the Gov Projects Team to approve it.</p></div></div>
+    <div class="nk-block-head-content"><a href="/TP/TPGovCandidates/Index" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em> Back to Batches</a> <a href="/TP/TPGovCandidates/Template/@Model.Batch.Id" class="btn btn-outline-primary ms-2"><em class="icon ni ni-download"></em> Download Template</a></div>
+  </div></div>
+  <div class="card card-bordered mb-3"><div class="card-inner"><div class="row g-3">
+    <div class="col-md-3"><div class="small text-soft">Project</div><div class="fw-bold">@Model.Batch.ProjectName</div></div>
+    <div class="col-md-3"><div class="small text-soft">Job role</div><div class="fw-bold">@Model.Batch.JobRole</div></div>
+    <div class="col-md-2"><div class="small text-soft">Training centre</div><div class="fw-bold">@Model.Batch.TC</div></div>
+    <div class="col-md-2"><div class="small text-soft">Dates</div><div class="fw-bold">@Model.Batch.StartDate?.ToString("dd/MM/yyyy") - @Model.Batch.EndDate?.ToString("dd/MM/yyyy")</div></div>
+    <div class="col-md-2"><div class="small text-soft">Enrolled</div><div class="fw-bold">@Model.Batch.Enrolled</div></div>
+  </div></div></div>
+  @if (Model.Batch.Remaining > 0 || Model.Batch.Returned > 0)
+  {
+    <div class="card card-bordered mb-3"><div class="card-inner">
+      <h6 class="mb-3">Upload candidates (@Model.Batch.Remaining seat(s) open, @Model.Batch.Returned returned)</h6>
+      <form method="post" action="/TP/TPGovCandidates/Upload/@Model.Batch.Id" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <div class="row g-3 align-items-center">
+          <div class="col-md-7"><input type="file" name="file" accept=".xlsx" class="form-control" required /></div>
+          <div class="col-md-5"><button type="submit" class="btn btn-primary"><em class="icon ni ni-upload"></em> Upload &amp; Validate</button></div>
+        </div>
+        <small class="text-muted d-block mt-2">One file is for this batch only. To correct returned candidates, upload just those rows again with the same Candidate ID.</small>
+      </form>
+    </div></div>
+  }
+  <div class="card card-bordered"><div class="card-inner">
+    @if (!Model.Candidates.Any()) { <p class="text-soft mb-0">No candidates uploaded yet.</p> }
+    else
+    {
+      <div class="table-responsive">
+      <table class="datatable-init-export table table-tranx table_custom table-bordered">
+        <thead><tr><th>#</th><th>Candidate ID</th><th>Name</th><th>Gender</th><th>DOB</th><th>Mobile</th><th>Email</th><th>Education</th><th>State / District</th><th>Status</th><th>All details</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+        @{ var n = 1; }
+        @foreach (var c in Model.Candidates)
+        {
+          <tr><td>@(n++)</td><td class="fw-bold">@c.CandidateId</td><td>@c.Name</td><td>@c.Gender</td><td>@c.DOB?.ToString("dd/MM/yyyy")</td><td>@c.Mobile</td><td>@c.Email</td><td>@c.Education</td><td>@c.State / @c.District</td>
+              <td>@if (c.Status == "Pending") { <span class="badge bg-warning text-dark">Pending approval</span> }
+                  else if (c.Status == "Returned") { <span class="badge bg-danger">Returned</span> <div class="small text-danger">@c.Note</div> }
+                  else { <span class="badge bg-success">Approved</span> }</td>
+              <td><partial name="~/Areas/HRMS/Views/GovCandidateApproval/_PiaDetails.cshtml" model="c" /></td>
+              <td class="text-end">
+                @if (c.Status != "Enrolled")
+                {
+                  <form method="post" action="/TP/TPGovCandidates/Remove/@Model.Batch.Id" onsubmit="return confirm('Remove this candidate from the batch?');">
+                    @Html.AntiForgeryToken()<input type="hidden" name="linkId" value="@c.LinkId" />
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><em class="icon ni ni-trash"></em> Remove</button>
+                  </form>
+                }
+              </td></tr>
+        }
+        </tbody>
+      </table>
+      </div>
+    }
+  </div></div>
+</div></div></div></div>

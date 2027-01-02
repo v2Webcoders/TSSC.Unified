@@ -16,17 +16,19 @@
       <h3 class="nk-block-title page-title">Certificates - @Model.BatchCode</h3>
       <p class="text-soft">@Model.ProjectName @(Model.TpName != null ? "| " + Model.TpName : "") | Course: @(Model.JobRole ?? "-")</p>
     </div>
-    <div class="nk-block-head-content">
-      @if (Model.CanGenerate && Model.Pending > 0)
-      {
-          <form asp-action="GenerateAll" asp-route-id="@Model.BatchRecordId" method="post">
-            <button type="submit" class="btn btn-primary" onclick="return confirm('Generate @Model.Pending certificate(s)?');">Generate pending (@Model.Pending)</button>
-          </form>
-      }
-      @if (Model.IssuedCount > 0)
-      { <a asp-action="DownloadZip" asp-route-id="@Model.BatchRecordId" class="btn btn-outline-primary">Download all (ZIP)</a> }
-      <a asp-action="Index" class="btn btn-outline-light">Back</a>
-    </div>
+                        <div class="nk-block-head-content d-flex gap-2 align-items-center">
+                            @if (Model.CanGenerate && Model.Pending > 0)
+                            {
+                                <form asp-action="GenerateAll" asp-route-id="@Model.BatchRecordId" method="post" class="mb-0">
+                                    <button type="submit" class="btn btn-primary" onclick="return confirm('Generate @Model.Pending certificate(s)?');">Generate pending (@Model.Pending)</button>
+                                </form>
+                            }
+                            @if (Model.IssuedCount > 0)
+                            {
+                                <a asp-action="DownloadZip" asp-route-id="@Model.BatchRecordId" class="btn btn-outline-primary">Download all (ZIP)</a>
+                            }
+                            <a asp-action="@((ViewData["Programme"] as string) == "Government" ? "Government" : "Index")" class="btn btn-outline-light">Back</a>
+                        </div>
   </div></div>
 
   <div class="card card-bordered"><div class="card-inner">

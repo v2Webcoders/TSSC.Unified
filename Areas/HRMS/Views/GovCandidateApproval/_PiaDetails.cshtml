@@ -1,0 +1,16 @@
+@model TSSC.Unified.ViewModel.PiaCandidateVM
+<button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#cand@(Model.LinkId)"><em class="icon ni ni-eye"></em> View</button>
+<div class="modal fade" id="cand@(Model.LinkId)" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content text-start">
+    <div class="modal-header"><h5 class="modal-title">@Model.Name (@Model.CandidateId)</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <dl class="row mb-0">
+        @foreach (var f in Model.Profile)
+        {
+          <dt class="col-sm-5 text-soft fw-normal">@f.Key</dt><dd class="col-sm-7 mb-1 text-break">@f.Value</dd>
+        }
+      </dl>
+    </div>
+  </div></div>
+</div>

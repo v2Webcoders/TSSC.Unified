@@ -130,6 +130,22 @@
 										</ul>
 
 									</li>
+									@if (User.IsInRole("Agency"))
+									{
+										<li class="nk-menu-item">
+											<a href="/Agency/GovAssessment/Index" class="nk-menu-link">
+												<span class="nk-menu-icon"><em class="icon ni ni-clipboard-check"></em></span>
+												<span class="nk-menu-text">Government Assessments</span>
+											</a>
+										</li>
+										<li class="nk-menu-item">
+											<a href="/Agency/AssessmentResults/Index" class="nk-menu-link">
+												<span class="nk-menu-icon"><em class="icon ni ni-task"></em></span>
+												<span class="nk-menu-text">Paid Assessments</span>
+											</a>
+										</li>
+									}
+
 								</ul>
 
 							</div>

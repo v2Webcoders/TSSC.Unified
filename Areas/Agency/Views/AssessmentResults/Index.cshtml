@@ -1,0 +1,34 @@
+@using TSSC.Unified.ViewModel
+@model List<AgencyResultRowVM>
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Paid assessments";
+    string Badge(string s) => s switch { "Approved" or "Completed" => "bg-success", "Submitted" => "bg-info", "Returned" => "bg-danger", _ => "bg-warning text-dark" };
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string err) { <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-alert-circle"></em> @err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content"><h3 class="nk-block-title page-title">Paid Assessments</h3><div class="nk-block-des text-soft">Batches scheduled with your agency.</div></div>
+  </div></div>
+  <div class="card card-bordered"><div class="card-inner"><div class="table-responsive">
+    <table class="datatable-init-export table table-tranx table_custom table-bordered">
+      <thead><tr><th>#</th><th>Batch ID</th><th>Project</th><th>Assessment date</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+      @{ var n = 1; }
+      @foreach (var b in Model)
+      {
+        <tr>
+          <td>@(n++)</td><td class="fw-bold">@b.BatchCode</td><td>@b.ProjectName</td><td>@b.ScheduledDate?.ToString("dd/MM/yyyy")</td>
+          <td><span class="badge @Badge(b.State)">@b.State</span>@if (b.State == "Returned") { <div class="small text-danger mt-1">@b.ReturnRemarks</div> }</td>
+          <td class="text-end">
+            @if (b.State != "Submitted" && b.NextAttempt != null)
+            { <a href="/Agency/AssessmentResults/Upload?id=@b.BatchRecordId" class="btn btn-sm btn-primary"><em class="icon ni ni-upload"></em> @(b.NextAttempt > 1 ? "Upload re-assessment" : "Upload results")</a> }
+          </td>
+        </tr>
+      }
+      </tbody>
+    </table>
+  </div></div></div>
+</div></div></div></div>

@@ -1,0 +1,74 @@
+@using TSSC.Unified.ViewModel
+@model PiaApprovalIndexVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Candidate approval";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string er) { <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-cross-circle"></em> @er<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content"><h3 class="nk-block-title page-title">Government Candidate Approval</h3><div class="nk-block-des text-soft"><p>Training + Assessment projects: assign a registered Training Partner, then approve the candidates it uploads.</p></div></div>
+    <div class="nk-block-head-content"></div>
+  </div></div>
+  @if (!Model.Batches.Any()) { <div class="alert alert-info">No batches found. The project must be Training + Assessment, marked ready, with batches uploaded in Government Batch Upload.</div> }
+  @if (Model.Batches.Any())
+  {
+    <div class="card card-bordered"><div class="card-inner">
+      <h6 class="mb-3">Batches</h6>
+      <div class="table-responsive">
+      <table class="datatable-init-export table table-tranx table_custom table-bordered">
+        <thead><tr><th>#</th><th>Batch ID</th><th>Project</th><th>Job role</th><th>TP in batch file</th><th>Assigned TP</th><th>Enrolled</th><th>Candidates</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+        @{ var n = 1; }
+        @foreach (var b in Model.Batches)
+        {
+          <tr><td>@(n++)</td><td class="fw-bold">@b.BatchId</td><td>@b.ProjectName</td><td>@b.JobRole</td>
+            <td>@b.TpText</td>
+            <td>@if (b.TpName == null) { <span class="badge bg-light text-dark">Not assigned</span> } else { @b.TpName }</td><td>@b.Enrolled</td>
+            <td><span class="badge bg-warning text-dark">Pending @b.Pending</span> <span class="badge bg-success">Approved @b.Approved</span> @if (b.Returned > 0) { <span class="badge bg-danger">Returned @b.Returned</span> }</td>
+            <td class="text-end text-nowrap">
+              @if (b.Pending + b.Approved + b.Returned == 0)
+              {
+                var suggested = b.TpId ?? Model.Tps.FirstOrDefault(t => t.HasLogin && string.Equals(t.Name.Trim(), b.TpText?.Trim(), StringComparison.OrdinalIgnoreCase))?.Id;
+                <button type="button" class="btn btn-sm btn-primary me-2" data-bs-toggle="modal" data-bs-target="#assignTp"
+                        data-batch="@b.Id" data-code="@b.BatchId" data-tp="@suggested"><em class="icon ni ni-user-check"></em> @(b.TpId == null ? "Assign TP" : "Change TP")</button>
+              }
+              <a href="/HRMS/GovCandidateApproval/Batch/@b.Id" class="btn btn-sm btn-outline-primary"><em class="icon ni ni-eye"></em> Review Candidates</a></td></tr>
+        }
+        </tbody>
+      </table>
+      </div>
+    </div></div>
+  }
+  <div class="modal fade" id="assignTp" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <form method="post" action="/HRMS/GovCandidateApproval/Assign">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="batchId" />
+        <div class="modal-header"><h5 class="modal-title">Assign Training Partner - Batch <span id="assignCode"></span></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body">
+          <label class="form-label" for="assignTpId">Registered Training Partner</label>
+          <select id="assignTpId" name="tpId" class="form-select" required>
+            <option value="">Select</option>
+            @foreach (var t in Model.Tps.Where(t => t.HasLogin)) { <option value="@t.Id">@(t.Name + (string.IsNullOrEmpty(t.Status) ? "" : " (" + t.Status + ")"))</option> }
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-light me-2" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary"><em class="icon ni ni-user-check"></em> Assign TP</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+  <script>
+    document.getElementById('assignTp').addEventListener('show.bs.modal', function (e) {
+      var b = e.relatedTarget.dataset;
+      this.querySelector('[name=batchId]').value = b.batch;
+      this.querySelector('#assignCode').textContent = b.code;
+      this.querySelector('[name=tpId]').value = b.tp || '';
+    });
+  </script>
+</div></div></div></div>

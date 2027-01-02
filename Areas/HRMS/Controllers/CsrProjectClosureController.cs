@@ -13,7 +13,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
     // CSR project closure (flow stage 07):
     //   target vs achievement (automatic) -> Finance reconciliation -> CSR Head: impact notes, donor report, close
     [Area("HRMS")]
-    [Authorize(Roles = "CSRTeam,CSRHead,Finance,Admin")]
+    [Authorize(Roles = "CSRTeam,CSRHead,FinanceCSR")]
     public class CsrProjectClosureController : Controller
     {
         private readonly AppdbContext _db;
@@ -158,7 +158,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
         }
 
         // ---------------- Finance reconciliation ----------------
-        [HttpGet, Authorize(Roles = "Finance")]
+        [HttpGet, Authorize(Roles = "FinanceCSR")]
         public async Task<IActionResult> Reconcile(int id)
         {
             var vm = await BuildAsync(id);
@@ -167,7 +167,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             return View(vm);
         }
 
-        [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "Finance")]
+        [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "FinanceCSR")]
         public async Task<IActionResult> Reconcile(int id, CsrProjectClosureVM form)
         {
             var vm = await BuildAsync(id);
@@ -249,7 +249,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
             // optional logo: put the TSSC logo at wwwroot/images/tssc-logo.png (or .jpg)
             byte[]? logo = null;
             var web = _env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot");
-            foreach (var f in new[] { "assets/images/logo.png", "images/tssc-logo.jpg" })
+            foreach (var f in new[] { "images/tssc-logo.png", "images/tssc-logo.jpg" })
             {
                 var full = Path.Combine(web, f.Replace('/', Path.DirectorySeparatorChar));
                 if (System.IO.File.Exists(full)) { logo = await System.IO.File.ReadAllBytesAsync(full); break; }

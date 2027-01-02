@@ -139,6 +139,14 @@ namespace QUIZAPP
         public DbSet<GovProjectTarget> GovProjectTargets { get; set; }
         public DbSet<GovProjectMilestone> GovProjectMilestones { get; set; }
 
+        public DbSet<GovProjectClaim> GovProjectClaims { get; set; }
+        public DbSet<GovFundRelease> GovFundReleases { get; set; }
+        public DbSet<GovClaimLog> GovClaimLogs { get; set; }
+        public DbSet<GovProjectClosure> GovProjectClosures { get; set; }
+
+        public DbSet<AgencyResultSubmission> AgencyResultSubmissions { get; set; }
+
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

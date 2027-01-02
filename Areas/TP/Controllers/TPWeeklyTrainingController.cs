@@ -92,11 +92,17 @@ namespace TSSC.Unified.Areas.TP.Controllers
             vm.CompletionRemarks = batch.TrainingCompletionRemarks;
             vm.AllWeeksComplete = vm.Weeks.All(w => w.IsComplete);
             vm.MissingWeeks = vm.Weeks.Where(w => !w.IsComplete).Select(w => w.WeekNo).ToList();
+            //if (!vm.IsCompleted)
+            //{
+            //    if (DateTime.Today < batch.EndDate.Date)
+            //        vm.CompleteBlockedReason = $"Training can be marked complete on or after the end date ({batch.EndDate:dd/MM/yyyy}).";
+            //    else if (vm.CandidateCount == 0)
+            //        vm.CompleteBlockedReason = "This batch has no candidates.";
+            //    vm.CanComplete = vm.CompleteBlockedReason == null;
+            //}
             if (!vm.IsCompleted)
             {
-                if (DateTime.Today < batch.EndDate.Date)
-                    vm.CompleteBlockedReason = $"Training can be marked complete on or after the end date ({batch.EndDate:dd/MM/yyyy}).";
-                else if (vm.CandidateCount == 0)
+                if (vm.CandidateCount == 0)
                     vm.CompleteBlockedReason = "This batch has no candidates.";
                 vm.CanComplete = vm.CompleteBlockedReason == null;
             }
@@ -347,11 +353,6 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 TempData["ErrorMessage"] = "Training is already marked as completed.";
                 return RedirectToAction(nameof(Index), new { id });
             }
-            if (DateTime.Today < batch.EndDate.Date)
-            {
-                TempData["ErrorMessage"] = $"Training can be marked complete on or after {batch.EndDate:dd/MM/yyyy}.";
-                return RedirectToAction(nameof(Index), new { id });
-            }
             if (!await _db.BatchCandidates.AnyAsync(x => x.BatchRecordId == id))
             {
                 TempData["ErrorMessage"] = "This batch has no candidates.";
@@ -364,6 +365,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                             s.Media.Any(m => m.MediaType == "Photo"))
                 .Select(s => s.WeekNo).ToListAsync();
             var missing = weeks.Where(w => !done.Contains(w.WeekNo)).Select(w => w.WeekNo).ToList();
+            var missingText = string.Join(", ", missing.Select(n => "Week " + n));
 
             reason = reason?.Trim();
             if (missing.Count > 0)
@@ -371,8 +373,7 @@ namespace TSSC.Unified.Areas.TP.Controllers
                 // Completion with missing weeks is allowed, but the TP must give a reason.
                 if (string.IsNullOrWhiteSpace(reason))
                 {
-                    TempData["ErrorMessage"] = "Weeks not complete: " +
-                        string.Join(", ", missing.Select(n => "Week " + n)) + ". Enter a reason to complete the training anyway.";
+                    TempData["ErrorMessage"] = $"Weeks not complete: {missingText}. Enter a reason to complete the training anyway.";
                     return RedirectToAction(nameof(Index), new { id });
                 }
                 if (reason.Length > 500) reason = reason[..500];
@@ -386,8 +387,71 @@ namespace TSSC.Unified.Areas.TP.Controllers
             await _db.SaveChangesAsync();
 
             TempData["SuccessMessage"] = "Training marked as completed.";
+
+            var warnings = new List<string>();
+            if (DateTime.Today < batch.EndDate.Date)
+                warnings.Add($"Completed before the batch end date ({batch.EndDate:dd/MM/yyyy}).");
+            if (missing.Count > 0)
+                warnings.Add($"Weeks not complete: {missingText}.");
+            if (warnings.Count > 0)
+                TempData["WarningMessage"] = string.Join(" ", warnings);
+
             return RedirectToAction(nameof(Index), new { id });
         }
+        //[HttpPost, ValidateAntiForgeryToken]
+        //public async Task<IActionResult> Complete(int id, string? reason)
+        //{
+        //    var tpId = await GetTpIdAsync();
+        //    if (!tpId.HasValue) return Forbid();
+        //    var batch = await GetBatchAsync(id, tpId.Value);
+        //    if (batch == null) return NotFound();
+
+        //    if (batch.TrainingCompletedOn.HasValue)
+        //    {
+        //        TempData["ErrorMessage"] = "Training is already marked as completed.";
+        //        return RedirectToAction(nameof(Index), new { id });
+        //    }
+        //    if (DateTime.Today < batch.EndDate.Date)
+        //    {
+        //        TempData["ErrorMessage"] = $"Training can be marked complete on or after {batch.EndDate:dd/MM/yyyy}.";
+        //        return RedirectToAction(nameof(Index), new { id });
+        //    }
+        //    if (!await _db.BatchCandidates.AnyAsync(x => x.BatchRecordId == id))
+        //    {
+        //        TempData["ErrorMessage"] = "This batch has no candidates.";
+        //        return RedirectToAction(nameof(Index), new { id });
+        //    }
+
+        //    var weeks = WeeklyTrainingHelper.Weeks(batch.StartDate, batch.EndDate);
+        //    var done = await _db.BatchWeeklySubmissions.AsNoTracking()
+        //        .Where(s => s.BatchRecordId == id && s.AttendanceFilePath != null &&
+        //                    s.Media.Any(m => m.MediaType == "Photo"))
+        //        .Select(s => s.WeekNo).ToListAsync();
+        //    var missing = weeks.Where(w => !done.Contains(w.WeekNo)).Select(w => w.WeekNo).ToList();
+
+        //    reason = reason?.Trim();
+        //    if (missing.Count > 0)
+        //    {
+        //        // Completion with missing weeks is allowed, but the TP must give a reason.
+        //        if (string.IsNullOrWhiteSpace(reason))
+        //        {
+        //            TempData["ErrorMessage"] = "Weeks not complete: " +
+        //                string.Join(", ", missing.Select(n => "Week " + n)) + ". Enter a reason to complete the training anyway.";
+        //            return RedirectToAction(nameof(Index), new { id });
+        //        }
+        //        if (reason.Length > 500) reason = reason[..500];
+        //        batch.TrainingCompletionRemarks = reason;
+        //    }
+        //    else batch.TrainingCompletionRemarks = null;
+
+        //    batch.TrainingCompletedOn = DateTime.UtcNow;
+        //    batch.TrainingCompletedByUserId = UserId;
+        //    batch.UpdatedOn = DateTime.UtcNow;
+        //    await _db.SaveChangesAsync();
+
+        //    TempData["SuccessMessage"] = "Training marked as completed.";
+        //    return RedirectToAction(nameof(Index), new { id });
+        //}
 
         // ---------------- files ----------------
         [HttpGet]

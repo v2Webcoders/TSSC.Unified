@@ -41,7 +41,7 @@
       </div>
       <div class="nk-block-head-content">
         <a href="/HRMS/CsrProjectClosure/Index?scope=open" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em><span>Back to list</span></a>
-        @if (User.IsInRole("Finance") && !Model.IsClosed)
+        @if (User.IsInRole("FinanceCSR") && !Model.IsClosed)
         { <a href="/HRMS/CsrProjectClosure/Reconcile/@Model.ProjectId" class="btn btn-primary">@(Model.IsOpen ? "Reconcile finances" : "Update reconciliation")</a> }
         @if (User.IsInRole("CSRHead") && Model.IsReconciled)
         { <a href="/HRMS/CsrProjectClosure/Close/@Model.ProjectId" class="btn btn-primary">Impact notes and close</a> }

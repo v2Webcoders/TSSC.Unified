@@ -1,0 +1,36 @@
+@using TSSC.Unified.ViewModel
+@using TSSC.Unified.Services
+@model List<GovTrainingListRowVM>
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Training Progress";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string er) { <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-cross-circle"></em> @er<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content"><h3 class="nk-block-title page-title">Government Training Progress</h3><div class="nk-block-des text-soft"><p>Attendance and completion of batches that have a Training Partner.</p></div></div>
+    <div class="nk-block-head-content"></div>
+  </div></div>
+  <div class="card card-bordered"><div class="card-inner">
+    @if (!Model.Any()) { <p class="text-soft mb-0">No batch has a Training Partner yet.</p> }
+    else
+    {
+      <div class="table-responsive" style="overflow-x:auto;">
+      <table class="datatable-init-export table table-tranx table_custom table-bordered">
+        <thead><tr><th>#</th><th>Batch ID</th><th>Project</th><th>Training Partner</th><th>Approved</th><th>Avg attendance</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+        <tbody>
+        @{ var n = 1; }
+        @foreach (var x in Model)
+        {
+          <tr><td>@(n++)</td><td class="fw-bold">@x.Batch.BatchId</td><td>@x.Batch.ProjectName</td><td>@x.Batch.TpName</td><td>@x.Batch.Approved</td>
+            <td>@(x.AvgPct.HasValue ? x.AvgPct + "%" : "-")</td><td><span class="badge bg-info">@x.Status</span></td>
+            <td class="text-end"><a href="/HRMS/GovTraining/Batch/@x.Batch.Id" class="btn btn-sm btn-outline-primary"><em class="icon ni ni-eye"></em> View Training</a></td></tr>
+        }
+        </tbody>
+      </table>
+      </div>
+    }
+  </div></div>
+</div></div></div></div>

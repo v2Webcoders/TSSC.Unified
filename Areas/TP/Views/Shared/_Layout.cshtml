@@ -166,24 +166,21 @@
 									{
 										<li class="nk-menu-heading">
 											<div class="nk-menu-heading-content">
-												<span class="nk-menu-heading-text">PROJECTS</span>
+												<span class="nk-menu-heading-text">CSR &amp; PAID PROGRAMS</span>
 											</div>
 										</li>
-
 										<li class="nk-menu-item">
 											<a asp-area="TP" asp-controller="TPProject" asp-action="Index" class="nk-menu-link">
 												<span class="nk-menu-icon"><em class="icon ni ni-briefcase"></em></span>
 												<span class="nk-menu-text">My Projects</span>
 											</a>
 										</li>
-
 										<li class="nk-menu-item">
 											<a asp-area="TP" asp-controller="TPPaidRegistration" asp-action="Index" class="nk-menu-link">
 												<span class="nk-menu-icon"><em class="icon ni ni-user-add"></em></span>
 												<span class="nk-menu-text">Register Paid Candidates</span>
 											</a>
 										</li>
-
 										<li class="nk-menu-item has-sub">
 											<a href="#" class="nk-menu-link nk-menu-toggle">
 												<span class="nk-menu-icon"><em class="icon ni ni-layers"></em></span>
@@ -198,14 +195,31 @@
 											</ul>
 										</li>
 										<li class="nk-menu-item">
-											<a href="/TP/TPCertificates/Index" class="nk-menu-link">
+											<a asp-area="TP" asp-controller="TPCertificates" asp-action="Index" class="nk-menu-link">
 												<span class="nk-menu-icon"><em class="icon ni ni-award"></em></span>
 												<span class="nk-menu-text">Certificates</span>
 											</a>
 										</li>
 
+										<li class="nk-menu-heading">
+											<div class="nk-menu-heading-content">
+												<span class="nk-menu-heading-text">GOVERNMENT PROJECTS</span>
+											</div>
+										</li>
+										<li class="nk-menu-item">
+											<a asp-area="TP" asp-controller="TPGovCandidates" asp-action="Index" class="nk-menu-link">
+												<span class="nk-menu-icon"><em class="icon ni ni-users"></em></span>
+												<span class="nk-menu-text">Batches &amp; Candidates</span>
+											</a>
+										</li>
+										<li class="nk-menu-item">
+											<a href="/TP/TPGovGrievances/Index" class="nk-menu-link">
+												<span class="nk-menu-icon"><em class="icon ni ni-comments"></em></span>
+												<span class="nk-menu-text">Grievances</span>
+											</a>
+										</li>
+
 									}
-									
 
 								</ul>
 

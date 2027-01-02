@@ -2012,6 +2012,17 @@ namespace TSSC.Unified.Areas.TP.Controllers
 
 
 
+        //private static string? AttendanceBlockReason(Batch b, int candidateCount)
+        //{
+        //    if (b.TemplateType is not ("CSR" or "Paid")) return "Attendance applies to CSR and Paid batches only.";
+        //    if (b.Status != "Approved") return "Only approved batches can have attendance uploaded.";
+        //    if (candidateCount == 0) return "This batch has no candidates.";
+        //    if (b.AssessmentStatus == "Ready for Assessment")
+        //        return "This batch is marked Ready for Assessment, so attendance can no longer be changed.";
+        //    if (DateTime.Today <= b.EndDate.Date)
+        //        return $"Attendance can be uploaded after the batch end date ({b.EndDate:dd/MM/yyyy}).";
+        //    return null;
+        //}
         private static string? AttendanceBlockReason(Batch b, int candidateCount)
         {
             if (b.TemplateType is not ("CSR" or "Paid")) return "Attendance applies to CSR and Paid batches only.";
@@ -2019,11 +2030,8 @@ namespace TSSC.Unified.Areas.TP.Controllers
             if (candidateCount == 0) return "This batch has no candidates.";
             if (b.AssessmentStatus == "Ready for Assessment")
                 return "This batch is marked Ready for Assessment, so attendance can no longer be changed.";
-            if (DateTime.Today <= b.EndDate.Date)
-                return $"Attendance can be uploaded after the batch end date ({b.EndDate:dd/MM/yyyy}).";
             return null;
         }
-
         private async Task<BatchAttendanceUploadVM> BuildAttendanceVMAsync(Batch batch)
         {
             var count = await _context.BatchCandidates.CountAsync(x => x.BatchRecordId == batch.Id);
@@ -2257,7 +2265,6 @@ namespace TSSC.Unified.Areas.TP.Controllers
             if (full == null) return NotFound();
             return PhysicalFile(full, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", upload.FileName);
         }
-
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> CompletePaidTraining(int id)
         {
@@ -2270,8 +2277,6 @@ namespace TSSC.Unified.Areas.TP.Controllers
             string? error = null;
             if (batch.TrainingCompletedOn.HasValue)
                 error = "Training is already marked as completed.";
-            else if (DateTime.Today < batch.EndDate.Date)
-                error = $"Training can be marked complete on or after {batch.EndDate:dd/MM/yyyy}.";
             else if (!await _context.BatchCandidates.AnyAsync(x => x.BatchRecordId == id))
                 error = "This batch has no candidates.";
             else if (!await _context.BatchAttendanceUploads.AnyAsync(x => x.BatchRecordId == id))
@@ -2289,7 +2294,43 @@ namespace TSSC.Unified.Areas.TP.Controllers
             await _context.SaveChangesAsync();
 
             TempData["SuccessMessage"] = "Training marked as completed.";
+            if (DateTime.Today < batch.EndDate.Date)
+                TempData["WarningMessage"] = $"Completed before the batch end date ({batch.EndDate:dd/MM/yyyy}).";
+
             return RedirectToAction(nameof(Details), new { id });
         }
+        //[HttpPost, ValidateAntiForgeryToken]
+        //public async Task<IActionResult> CompletePaidTraining(int id)
+        //{
+        //    var batch = await OwnedBatchAsync(id, true);          // tracked entity, owned by this TP
+        //    if (batch == null) return NotFound();
+
+        //    if (batch.TemplateType != "Paid" || batch.Status != "Approved")
+        //        return NotFound();
+
+        //    string? error = null;
+        //    if (batch.TrainingCompletedOn.HasValue)
+        //        error = "Training is already marked as completed.";
+        //    else if (DateTime.Today < batch.EndDate.Date)
+        //        error = $"Training can be marked complete on or after {batch.EndDate:dd/MM/yyyy}.";
+        //    else if (!await _context.BatchCandidates.AnyAsync(x => x.BatchRecordId == id))
+        //        error = "This batch has no candidates.";
+        //    else if (!await _context.BatchAttendanceUploads.AnyAsync(x => x.BatchRecordId == id))
+        //        error = "Upload the attendance file first. It is the batch completion record.";
+
+        //    if (error != null)
+        //    {
+        //        TempData["ErrorMessage"] = error;
+        //        return RedirectToAction(nameof(Details), new { id });
+        //    }
+
+        //    batch.TrainingCompletedOn = DateTime.UtcNow;
+        //    batch.TrainingCompletedByUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        //    batch.UpdatedOn = DateTime.UtcNow;
+        //    await _context.SaveChangesAsync();
+
+        //    TempData["SuccessMessage"] = "Training marked as completed.";
+        //    return RedirectToAction(nameof(Details), new { id });
+        //}
     }
 }

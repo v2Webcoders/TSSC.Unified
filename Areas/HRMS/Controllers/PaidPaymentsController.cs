@@ -7,7 +7,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
 {
     // Finance Team verifies (or rejects) successful PayU payments of Paid batches.
     [Area("HRMS")]
-    [Authorize(Roles = "Finance")]
+    [Authorize(Roles = "FinancePaid")]
     public class PaidPaymentsController : Controller
     {
         private readonly BatchPaymentService _pay;

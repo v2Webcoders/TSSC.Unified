@@ -1,0 +1,132 @@
+@using TSSC.Unified.ViewModel
+@using TSSC.Unified.Services
+@model GovTrainingPageVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Government training";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string er) { <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-cross-circle"></em> @er<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content"><h3 class="nk-block-title page-title">Training - Batch @Model.Batch.BatchId</h3><div class="nk-block-des text-soft"><p>@Model.Batch.ProjectName | @Model.Batch.JobRole | @Model.Batch.StartDate?.ToString("dd/MM/yyyy") - @Model.Batch.EndDate?.ToString("dd/MM/yyyy")</p></div></div>
+    <div class="nk-block-head-content"><a href="/TP/TPGovCandidates/Index" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em> Back to Batches</a></div>
+  </div></div>
+  <p><span class="badge bg-info">@Model.Status</span></p>
+  @if (Model.IsOpen && Model.ReturnRemarks != null) { <div class="alert alert-danger">Returned by Gov Projects Team: @Model.ReturnRemarks</div> }
+  @if (Model.Errors.Any())
+  {
+    <div class="alert alert-danger"><strong>Nothing was saved. Correct the file and upload again.</strong>
+      <ul class="mb-0 mt-1" style="max-height:220px; overflow:auto;">@foreach (var e in Model.Errors) { <li>@e</li> }</ul></div>
+  }
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <h6 class="mb-3">Trainer</h6>
+    @if (!Model.IsOpen) { <p class="mb-0">@(Model.TrainerName ?? "Not selected")</p> }
+    else if (!Model.Trainers.Any()) { <p class="text-warning mb-0">No active trainer is registered under your organisation.</p> }
+    else
+    {
+      <form method="post" action="/TP/TPGovTraining/Trainer/@Model.Batch.Id" class="row g-3 align-items-center">
+        @Html.AntiForgeryToken()
+        <div class="col-md-6"><select name="trainerId" class="form-select" required>
+          <option value="">Select trainer</option>
+          @foreach (var t in Model.Trainers) { <option value="@t.Id" selected="@(t.Id == Model.TrainerId)">@(t.Name + " - " + t.JobRole + " (" + t.Status + ")")</option> }
+        </select></div>
+        <div class="col-md-6"><button type="submit" class="btn btn-primary"><em class="icon ni ni-save"></em> Save Trainer</button></div>
+      </form>
+    }
+  </div></div>
+
+  @if (Model.IsOpen && Model.Candidates.Any())
+  {
+    <div class="card card-bordered mb-3"><div class="card-inner">
+      <h6 class="mb-3">Daily attendance</h6>
+      <a href="/TP/TPGovTraining/Template/@Model.Batch.Id" class="btn btn-outline-primary mb-3"><em class="icon ni ni-download"></em> Download Attendance Template</a>
+      <form method="post" action="/TP/TPGovTraining/Upload/@Model.Batch.Id" enctype="multipart/form-data" class="row g-3 align-items-center">
+        @Html.AntiForgeryToken()
+        <div class="col-md-7"><input type="file" name="file" accept=".xlsx" class="form-control" required /></div>
+        <div class="col-md-5"><button type="submit" class="btn btn-primary"><em class="icon ni ni-upload"></em> Upload Attendance</button></div>
+      </form>
+      <small class="text-muted d-block mt-2">Keep one file and add days to it. Each upload replaces the batch attendance with the file's contents.</small>
+    </div></div>
+  }
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <h6 class="mb-3">Candidate attendance</h6>
+    @if (!Model.Candidates.Any()) { <p class="text-soft mb-0">No approved candidates.</p> }
+    else
+    {
+      <div class="table-responsive" style="overflow-x:auto;">
+      <table class="table table-tranx table_custom table-bordered mb-0">
+        <thead><tr><th>#</th><th>Candidate ID</th><th>Name</th><th>Days marked</th><th>Present</th><th>Leave</th><th>Attendance</th></tr></thead>
+        <tbody>
+        @{ var n = 1; }
+        @foreach (var c in Model.Candidates)
+        {
+          <tr><td>@(n++)</td><td class="fw-bold">@c.CandidateId</td><td>@c.Name</td><td>@c.Marked</td><td>@c.Present</td><td>@c.Leave</td><td>@(c.Marked == 0 ? "-" : c.Pct + "%")</td></tr>
+        }
+        </tbody>
+      </table>
+      </div>
+    }
+    @if (Model.Uploads.Any())
+    {
+      <h6 class="mt-4 mb-2">Upload history</h6>
+      @foreach (var u in Model.Uploads)
+      {
+        <div class="small mb-1"><a href="/TP/TPGovTraining/AttendanceFile/@Model.Batch.Id?uploadId=@u.Id">@u.FileName</a>
+          <span class="text-soft">@u.UploadedOn.ToLocalTime().ToString("dd/MM/yyyy HH:mm") by @u.UploadedBy, @u.Marked entries</span>
+          @if (u.IsCurrent) { <span class="badge bg-success ms-1">Current</span> }</div>
+      }
+    }
+  </div></div>
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <h6 class="mb-3">Weekly evidence</h6>
+    @if (Model.IsOpen && Model.Weeks.Any(x => x.IsOpen))
+    {
+      <form method="post" action="/TP/TPGovTraining/Evidence/@Model.Batch.Id" enctype="multipart/form-data" class="row g-3 align-items-end mb-3">
+        @Html.AntiForgeryToken()
+        <div class="col-md-3"><label class="form-label">Week</label><select name="week" class="form-select">
+          @foreach (var x in Model.Weeks.Where(x => x.IsOpen)) { <option value="@x.WeekNo">@("Week " + x.WeekNo + " (from " + x.Start.ToString("dd/MM/yyyy") + ")")</option> }
+        </select></div>
+        <div class="col-md-4"><label class="form-label">Photos (JPG / PNG)</label><input type="file" name="photos" class="form-control" multiple accept=".jpg,.jpeg,.png" /></div>
+        <div class="col-md-5"><label class="form-label">Video links (one per line)</label><textarea name="videoLinks" class="form-control" rows="2"></textarea></div>
+        <div class="col-12"><button type="submit" class="btn btn-primary"><em class="icon ni ni-upload"></em> Save Evidence</button></div>
+      </form>
+    }
+    @foreach (var week in Model.Weeks.Where(x => x.Media.Any()))
+    {
+      <div class="mb-2"><strong>Week @week.WeekNo</strong> <span class="small text-soft">(@week.Start.ToString("dd/MM/yyyy") - @week.End.ToString("dd/MM/yyyy"))</span>
+        @foreach (var m in week.Media)
+        {
+          <div class="d-flex align-items-center mt-1"><span class="badge bg-light text-dark me-2">@m.Type</span>
+            @if (m.Type == "Photo") { <a href="/TP/TPGovTraining/Photo/@Model.Batch.Id?mediaId=@m.Id" target="_blank">@m.Name</a> }
+            else { <a href="@m.Url" target="_blank" rel="noopener noreferrer">@m.Url</a> }
+              @if (Model.IsOpen)
+              {
+                <form method="post" action="/TP/TPGovTraining/DeleteMedia/@Model.Batch.Id" class="d-inline" onsubmit="return confirm('Remove this item?');">
+                  @Html.AntiForgeryToken()<input type="hidden" name="mediaId" value="@m.Id" />
+                  <button type="submit" class="btn btn-sm btn-outline-danger ms-2">Remove</button>
+                </form>
+              }
+          </div>
+        }
+      </div>
+    }
+    @if (!Model.Weeks.Any(x => x.Media.Any())) { <p class="text-soft mb-0">No photos or video links yet.</p> }
+  </div></div>
+
+  @if (Model.IsOpen)
+  {
+    var early = Model.Batch.EndDate.HasValue && DateTime.Today < Model.Batch.EndDate.Value.Date;
+    <div class="card card-bordered"><div class="card-inner">
+      <h6 class="mb-3">Submit training completion</h6>
+      @if (Model.MissingWeeks.Any()) { <p class="text-warning">No photos for week(s): @string.Join(", ", Model.MissingWeeks). A reason is required.</p> }
+      <form method="post" action="/TP/TPGovTraining/Submit/@Model.Batch.Id" onsubmit="return confirm('Submit training? Attendance and evidence will be locked.');" class="row g-3 align-items-center">
+        @Html.AntiForgeryToken()
+        <div class="col-md-8"><input type="text" name="remarks" maxlength="500" class="form-control" placeholder="Remarks or reason for missing evidence" /></div>
+        <div class="col-md-4"><button type="submit" class="btn btn-success" disabled="@early"><em class="icon ni ni-send"></em> Submit Completion</button></div>
+      </form>
+      @if (early) { <small class="text-muted">Available on or after @Model.Batch.EndDate?.ToString("dd/MM/yyyy").</small> }
+    </div></div>
+  }
+</div></div></div></div>

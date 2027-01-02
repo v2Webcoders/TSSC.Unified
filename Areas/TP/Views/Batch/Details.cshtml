@@ -25,7 +25,12 @@
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 }
-                
+                @if (TempData["WarningMessage"] is string warn)
+                {
+                    <div class="alert alert-warning alert-dismissible fade show">
+                        @warn<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
                 <!-- Page Header -->
                 <div class="nk-block-head nk-block-head-sm">
                     <div class="nk-block-between align-items-start">
@@ -86,7 +91,7 @@
                         </div>
 
                         <!-- Right: all actions in one group -->
-                        <div class="nk-block-head-content d-flex flex-wrap justify-content-end gap-2">
+                        <div class="nk-block-head-content d-flex flex-wrap justify-content-end align-items-center gap-2">
 
                             @if (Model.TemplateType == "Paid" && Model.Status == "Approved" && !Model.TrainingCompletedOn.HasValue)
                             {

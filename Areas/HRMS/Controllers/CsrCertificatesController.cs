@@ -20,9 +20,17 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
         private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
 
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public Task<IActionResult> Index() => ListAsync(false);        // CSR & Paid
+
+        [HttpGet]
+        public Task<IActionResult> Government() => ListAsync(true);    // Government Projects (own address, so its menu item highlights)
+
+        private async Task<IActionResult> ListAsync(bool gov)
         {
-            var batches = await (from b in _db.Batches.AsNoTracking().Where(AssessmentRules.Certifiable)
+            ViewData["Programme"] = gov ? "Government" : "CSR & Paid";
+            var source = _db.Batches.AsNoTracking().Where(AssessmentRules.Certifiable)
+                .Where(b => gov ? b.TemplateType == "Government" : b.TemplateType != "Government");
+            var batches = await (from b in source
                                  where _db.BatchAssessmentResults.Any(r => r.BatchRecordId == b.Id)
                                  join t in _db.TPRegistrations on b.TPId equals t.Id into tj from t in tj.DefaultIfEmpty()
                                  join p in _db.AdminProjects on b.ProjectId equals p.ProjectId into pj from p in pj.DefaultIfEmpty()
@@ -40,7 +48,7 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
                     Passed = rows.Count, Issued = rows.Count(r => r.CertificateId != null && r.Status == "Issued")
                 });
             }
-            return View(list);
+            return View("Index", list);
         }
 
         private async Task<CertBatchVM?> BuildAsync(int id)
@@ -62,7 +70,11 @@ namespace TSSC.Unified.Areas.HRMS.Controllers
         public async Task<IActionResult> Batch(int id)
         {
             var vm = await BuildAsync(id);
-            return vm == null ? NotFound() : View(vm);
+            if (vm == null) return NotFound();
+            // so that "Back" returns to the right list
+            var gov = await _db.Batches.AnyAsync(b => b.Id == id && b.TemplateType == "Government");
+            ViewData["Programme"] = gov ? "Government" : "CSR & Paid";
+            return View(vm);
         }
 
         [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "CertificationTeam")]

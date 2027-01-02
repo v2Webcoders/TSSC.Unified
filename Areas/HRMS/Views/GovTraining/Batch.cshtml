@@ -1,0 +1,78 @@
+@using TSSC.Unified.ViewModel
+@using TSSC.Unified.Services
+@model GovTrainingPageVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Verify training";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string er) { <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-cross-circle"></em> @er<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content"><h3 class="nk-block-title page-title">Training - Batch @Model.Batch.BatchId</h3><div class="nk-block-des text-soft"><p>@Model.Batch.ProjectName | @Model.Batch.TpName | Trainer: @(Model.TrainerName ?? "Not selected")</p></div></div>
+    <div class="nk-block-head-content"><a href="/HRMS/GovTraining/Index" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em> Back to Batches</a></div>
+  </div></div>
+  <p><span class="badge bg-info">@Model.Status</span></p>
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <h6 class="mb-3">Candidate attendance</h6>
+    @if (!Model.Candidates.Any()) { <p class="text-soft mb-0">No approved candidates.</p> }
+    else
+    {
+      <div class="table-responsive" style="overflow-x:auto;">
+      <table class="table table-tranx table_custom table-bordered mb-0">
+        <thead><tr><th>#</th><th>Candidate ID</th><th>Name</th><th>Days marked</th><th>Present</th><th>Leave</th><th>Attendance</th></tr></thead>
+        <tbody>
+        @{ var n = 1; }
+        @foreach (var c in Model.Candidates)
+        {
+          <tr><td>@(n++)</td><td class="fw-bold">@c.CandidateId</td><td>@c.Name</td><td>@c.Marked</td><td>@c.Present</td><td>@c.Leave</td><td>@(c.Marked == 0 ? "-" : c.Pct + "%")</td></tr>
+        }
+        </tbody>
+      </table>
+      </div>
+    }
+    @if (Model.Uploads.Any())
+    {
+      <h6 class="mt-4 mb-2">Upload history</h6>
+      @foreach (var u in Model.Uploads)
+      {
+        <div class="small mb-1"><a href="/HRMS/GovTraining/AttendanceFile/@Model.Batch.Id?uploadId=@u.Id">@u.FileName</a>
+          <span class="text-soft">@u.UploadedOn.ToLocalTime().ToString("dd/MM/yyyy HH:mm") by @u.UploadedBy, @u.Marked entries</span>
+          @if (u.IsCurrent) { <span class="badge bg-success ms-1">Current</span> }</div>
+      }
+    }
+  </div></div>
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <h6 class="mb-3">Weekly evidence</h6>
+    @if (Model.MissingWeeks.Any()) { <p class="text-warning">No photos for week(s): @string.Join(", ", Model.MissingWeeks)</p> }
+    @foreach (var week in Model.Weeks.Where(x => x.Media.Any()))
+    {
+      <div class="mb-2"><strong>Week @week.WeekNo</strong> <span class="small text-soft">(@week.Start.ToString("dd/MM/yyyy") - @week.End.ToString("dd/MM/yyyy"))</span>
+        @foreach (var m in week.Media)
+        {
+          <div class="d-flex align-items-center mt-1"><span class="badge bg-light text-dark me-2">@m.Type</span>
+            @if (m.Type == "Photo") { <a href="/HRMS/GovTraining/Photo/@Model.Batch.Id?mediaId=@m.Id" target="_blank">@m.Name</a> }
+            else { <a href="@m.Url" target="_blank" rel="noopener noreferrer">@m.Url</a> }
+          </div>
+        }
+      </div>
+    }
+    @if (!Model.Weeks.Any(x => x.Media.Any())) { <p class="text-soft mb-0">No photos or video links yet.</p> }
+  </div></div>
+  @if (Model.SubmittedOn != null && Model.CompletedOn == null)
+  {
+    <div class="card card-bordered"><div class="card-inner">
+      <h6 class="mb-2">Verify training completion</h6>
+      @if (Model.TpRemarks != null) { <p>Training Partner remarks: @Model.TpRemarks</p> }
+      <form method="post" action="/HRMS/GovTraining/Decide/@Model.Batch.Id" class="row g-3 align-items-center">
+        @Html.AntiForgeryToken()
+        <div class="col-md-6"><input type="text" name="reason" maxlength="500" class="form-control" placeholder="Reason (needed only when returning)" /></div>
+        <div class="col-md-6">
+          <button type="submit" name="decision" value="approve" class="btn btn-success me-3"><em class="icon ni ni-check"></em> Approve Completion</button>
+          <button type="submit" name="decision" value="return" class="btn btn-outline-danger"><em class="icon ni ni-reply"></em> Return to TP</button>
+        </div>
+      </form>
+    </div></div>
+  }
+</div></div></div></div>

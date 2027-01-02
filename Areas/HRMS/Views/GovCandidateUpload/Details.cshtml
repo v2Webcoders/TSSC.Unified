@@ -1,0 +1,81 @@
+@using TSSC.Unified.ViewModel
+@model GovCandBatchDetailsVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    var b = Model.Batch;
+    ViewData["Title"] = "Batch " + b.BatchId;
+    var inr = new System.Globalization.CultureInfo("en-IN");
+    string T(string? s) => string.IsNullOrWhiteSpace(s) ? "-" : s;
+    string D(DateTime? d) => d.HasValue && d.Value > DateTime.MinValue ? d.Value.ToString("dd/MM/yyyy") : "-";
+    string Y(bool? v) => v == true ? "Yes" : v == false ? "No" : "-";
+    string M(decimal? v) => v.HasValue ? "₹ " + v.Value.ToString("N2", inr) : "-";
+
+    var groups = new (string Title, (string Label, string Value)[] Items)[]
+    {
+        ("Batch", new[] { ("Batch ID", T(b.BatchId)), ("Status", T(b.Status)), ("Batch type", T(b.BatchType)), ("Batch size", b.BatchSize?.ToString() ?? "-"),
+                          ("Enrolled candidates", b.Enrolled?.ToString() ?? "-"), ("Start date", D(b.StartDate)), ("End date", D(b.EndDate)), ("Current status", T(b.CurrentStatus)) }),
+        ("Scheme and job role", new[] { ("Tracker source", T(b.TrackerSource)), ("Scheme", T(b.SchemeType)), ("Scheme / program / model", T(b.SchemeProgramModel)), ("Sub scheme", T(b.SubScheme)),
+                          ("Job role", T(b.JobRole)), ("QP code", T(b.QpCode)) }),
+        ("Training partner and centre", new[] { ("Training partner", T(b.TP)), ("Training centre", T(b.TC)), ("State", T(b.State)), ("TP SPOC name", T(b.SpocName)),
+                          ("TP SPOC email", T(b.SpocEmail)), ("TP SPOC mobile", T(b.SpocMobile)) }),
+        ("Assessment and billing", new[] { ("Assessment agency", T(b.AAName)), ("Agency ID", T(b.AAId)), ("Aligned", Y(b.Aligned)), ("Received date", D(b.ReceivedDate)),
+                          ("Assigned date", D(b.AssignedDate)), ("Assessment completed", Y(b.AssessmentDone)), ("Actual assessment date", D(b.ActualAssessmentDate)),
+                          ("Rate", M(b.Rate)), ("Amount", M(b.Amount)), ("Manager", T(b.Manager)) })
+    };
+}
+<style>
+    .bd-card { border:1px solid #e9ecf3; border-radius:8px; background:#fff; height:100%; overflow:hidden; }
+    .bd-title { padding:10px 16px; border-bottom:1px solid #eef0f5; border-left:4px solid #e8731a; color:#28285a; font-weight:700; }
+    .bd-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px 20px; padding:14px 16px; }
+    .bd-lbl { font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:#8091a7; }
+    .bd-val { color:#28285a; font-weight:600; overflow-wrap:anywhere; }
+    .bd-table th, .bd-table td { white-space:nowrap; }
+</style>
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content">
+      <h3 class="nk-block-title page-title">Batch @b.BatchId</h3>
+      <div class="nk-block-des text-soft">@Model.ProjectName | @T(b.JobRole) | @Model.Candidates.Count of @(b.Enrolled ?? 0) candidates uploaded</div>
+    </div>
+    <div class="nk-block-head-content"><a href="/HRMS/GovCandidateUpload/Index?projectId=@Model.ProjectId" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em> Back</a></div>
+  </div></div>
+
+  <div class="row g-3 mb-3">
+    @foreach (var g in groups)
+    {
+      <div class="col-lg-6">
+        <div class="bd-card">
+          <div class="bd-title">@g.Title</div>
+          <div class="bd-grid">
+            @foreach (var i in g.Items) { <div><div class="bd-lbl">@i.Label</div><div class="bd-val">@i.Value</div></div> }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="card card-bordered mb-4"><div class="card-inner">
+    <h6 class="mb-3">Candidates</h6>
+    @if (!Model.Candidates.Any()) { <p class="text-soft mb-0">No candidates uploaded for this batch yet.</p> }
+    else
+    {
+      <div class="table-responsive">
+      <table class="datatable-init-export table table-tranx table_custom table-bordered bd-table" data-auto-responsive="false">
+        <thead><tr><th>#</th><th>Candidate ID</th><th>Name</th><th>Date of Birth</th><th>Gender</th><th>Mobile</th><th>Email</th><th>Qualification</th><th>State</th><th>District</th>
+          <th>Program ID</th><th>Enrolment Date</th><th>Status</th><th>Course / Job Role</th><th>Training Start</th><th>Training End</th><th>Assessment</th><th class="text-end">Score</th>
+          <th>Certification</th><th>Certificate No.</th><th>Placement</th><th>Employer</th><th>Placement Date</th><th>Consent / Reference</th><th>Remarks</th></tr></thead>
+        <tbody>
+        @{ var n = 1; }
+        @foreach (var c in Model.Candidates)
+        {
+          <tr><td>@(n++)</td><td>@T(c.CandidateId)</td><td class="fw-bold">@c.Name</td><td>@D(c.DOB)</td><td>@T(c.Gender)</td><td>@T(c.Mobile)</td><td>@T(c.Email)</td><td>@T(c.Qualification)</td><td>@T(c.State)</td><td>@T(c.District)</td>
+            <td>@T(c.ProgramId)</td><td>@D(c.EnrollmentDate)</td><td><span class="badge bg-success">@c.Status</span></td><td>@T(c.CourseOrJobRole)</td><td>@D(c.TrainingStartDate)</td><td>@D(c.TrainingEndDate)</td><td>@T(c.AssessmentStatus)</td><td class="text-end">@(c.AssessmentScore?.ToString("0.##") ?? "-")</td>
+            <td>@T(c.CertificationStatus)</td><td>@T(c.CertificateNumber)</td><td>@T(c.PlacementStatus)</td><td>@T(c.EmployerName)</td><td>@D(c.PlacementDate)</td><td>@T(c.ConsentOrRecordReference)</td><td>@T(c.Remarks)</td></tr>
+        }
+        </tbody>
+      </table>
+      </div>
+    }
+  </div></div>
+</div></div></div></div>

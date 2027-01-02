@@ -1,0 +1,88 @@
+@using TSSC.Unified.ViewModel
+@model PiaReviewVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Review results - " + Model.BatchId;
+    string Badge(string s) => s switch { "Approved" => "bg-success", "Submitted" => "bg-info", "Returned" => "bg-danger", _ => "bg-light text-dark" };
+    string M(decimal? v) => v.HasValue ? v.Value.ToString("0.##") : "-";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string er) { <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-cross-circle"></em> @er<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content">
+      <h3 class="nk-block-title page-title">Results - @Model.BatchId <span class="badge @Badge(Model.Status) ms-2">@Model.Status</span></h3>
+      <div class="nk-block-des text-soft">@Model.ProjectName | @Model.JobRole | Agency: @(Model.AgencyName ?? "-") | Submitted @Model.SubmittedOn.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</div>
+    </div>
+    <div class="nk-block-head-content"><a href="/HRMS/GovAssessment/Index?scope=@(Model.CanDecide ? "submitted" : "approved")" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em> Back</a></div>
+  </div></div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">Candidates</span><h4 class="mt-1 mb-0">@Model.Rows.Count</h4></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">Pass</span><h4 class="mt-1 mb-0 text-success">@Model.PassCount</h4></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">Fail</span><h4 class="mt-1 mb-0 text-danger">@Model.FailCount</h4></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card card-bordered"><div class="card-inner"><span class="text-soft">Absent</span><h4 class="mt-1 mb-0">@Model.AbsentCount</h4></div></div></div>
+  </div>
+
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <h6 class="mb-3">Documents from the agency</h6>
+    <div class="d-flex gap-2 flex-wrap">
+      <a class="btn btn-outline-primary" href="/HRMS/GovAssessment/DownloadFile?submissionId=@Model.SubmissionId&kind=attendance" target="_blank" rel="noopener"><em class="icon ni ni-file"></em> Attendance sheet</a>
+      <a class="btn btn-outline-primary" href="/HRMS/GovAssessment/DownloadFile?submissionId=@Model.SubmissionId&kind=marks" target="_blank" rel="noopener"><em class="icon ni ni-file"></em> Marks sheet</a>
+      <a class="btn btn-outline-primary" href="/HRMS/GovAssessment/DownloadFile?submissionId=@Model.SubmissionId&kind=result"><em class="icon ni ni-download"></em> Results file (Excel)</a>
+    </div>
+    @if (Model.Status == "Returned") { <div class="alert alert-warning mt-3 mb-0"><strong>Returned:</strong> @Model.ReturnNote</div> }
+    @if (Model.Status == "Approved") { <div class="alert alert-success mt-3 mb-0">Approved. @Model.Certificates certificate(s) issued. @if (User.IsInRole("CertificationTeam")) { <a href="/HRMS/CsrCertificates/Batch/@Model.BatchRecordId" class="alert-link">Open certificates</a> }</div> }
+  </div></div>
+
+  @if (Model.CanDecide)
+  {
+    <div class="card card-bordered mb-3"><div class="card-inner">
+      <div class="row g-3 align-items-start">
+        <div class="col-lg-5">
+          <form method="post" action="/HRMS/GovAssessment/Approve" onsubmit="return confirm('Approve these results? Certificates will be generated for the @Model.PassCount passed candidates.');">
+            @Html.AntiForgeryToken()<input type="hidden" name="submissionId" value="@Model.SubmissionId" />
+            <button type="submit" class="btn btn-success"><em class="icon ni ni-check-circle"></em> Approve and generate certificates</button>
+          </form>
+        </div>
+        <div class="col-lg-7">
+          <form method="post" action="/HRMS/GovAssessment/Return">
+            @Html.AntiForgeryToken()<input type="hidden" name="submissionId" value="@Model.SubmissionId" />
+            <div class="input-group">
+              <input type="text" name="reason" class="form-control" maxlength="500" placeholder="Reason for returning the results" required />
+              <button type="submit" class="btn btn-outline-danger">Return to agency</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div></div>
+  }
+
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <h6 class="mb-3">Candidate results</h6>
+    <div class="table-responsive">
+    <table class="datatable-init-export table table-tranx table_custom table-bordered">
+      <thead><tr><th>#</th><th>Candidate ID</th><th>Name</th><th>Assessment date</th><th class="text-end">Theory</th><th class="text-end">Practical</th><th class="text-end">Total</th><th>Result</th><th>Remarks</th></tr></thead>
+      <tbody>
+      @{ var n = 1; }
+      @foreach (var r in Model.Rows)
+      {
+        <tr><td>@(n++)</td><td>@r.CandidateKey</td><td class="fw-bold">@r.Name</td><td>@r.AssessmentDate.ToString("dd/MM/yyyy")</td>
+            <td class="text-end">@M(r.Theory)</td><td class="text-end">@M(r.Practical)</td><td class="text-end">@M(r.Total)</td>
+            <td><span class="badge @(r.Result == "Pass" ? "bg-success" : r.Result == "Fail" ? "bg-danger" : "bg-light text-dark")">@r.Result</span></td><td>@r.Remarks</td></tr>
+      }
+      </tbody>
+    </table>
+    </div>
+  </div></div>
+
+  @if (Model.Logs.Any())
+  {
+    <div class="card card-bordered mb-4"><div class="card-inner">
+      <h6 class="mb-3">History</h6>
+      @foreach (var l in Model.Logs) { <div class="small mb-1"><strong>@l.Action</strong> <span class="text-soft">| @l.By | @l.On.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if (!string.IsNullOrWhiteSpace(l.Note)) { <span class="text-soft"> - @l.Note</span> }</div> }
+    </div></div>
+  }
+</div></div></div></div>

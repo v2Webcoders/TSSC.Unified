@@ -1,0 +1,59 @@
+@using TSSC.Unified.ViewModel
+@model PiaAssessIndexVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Government assessment";
+    string Badge(string s) => s switch { "Approved" => "bg-success", "Submitted" => "bg-info", "Returned" => "bg-danger", "Aligned" => "bg-primary", "Ready to align" => "bg-warning text-dark", _ => "bg-light text-dark" };
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string er) { <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-cross-circle"></em> @er<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content">
+      <h3 class="nk-block-title page-title">Government Assessment</h3>
+      <div class="nk-block-des text-soft"><p>Upload candidates, align the batch to an assessment agency, review the agency's results and approve. Certificates are generated on approval.</p></div>
+    </div>
+    
+  </div></div>
+
+  <ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><a class="nav-link @(Model.Scope == "todo" ? "active" : "")" href="/HRMS/GovAssessment/Index?scope=todo">To do <span class="badge bg-light text-dark">@Model.TodoCount</span></a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Scope == "submitted" ? "active" : "")" href="/HRMS/GovAssessment/Index?scope=submitted">Results to review <span class="badge bg-info">@Model.SubmittedCount</span></a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Scope == "approved" ? "active" : "")" href="/HRMS/GovAssessment/Index?scope=approved">Approved <span class="badge bg-light text-dark">@Model.ApprovedCount</span></a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Scope == "all" ? "active" : "")" href="/HRMS/GovAssessment/Index?scope=all">All <span class="badge bg-light text-dark">@Model.AllCount</span></a></li>
+  </ul>
+
+  <div class="card card-bordered"><div class="card-inner p-0">
+  @if (!Model.Rows.Any())
+  { <div class="text-center py-5"><em class="icon ni ni-folder-open" style="font-size:36px;"></em><h6 class="mt-2">Nothing here</h6><p class="text-soft mb-0">No Government batches in this view.</p></div> }
+  else
+  {
+    <div class="table-responsive">
+    <table class="datatable-init-export table table-tranx table_custom table-bordered">
+      <thead><tr><th>#</th><th>Batch ID</th><th>Project</th><th>Job role</th><th>TP / TC</th><th class="text-end">Enrolled</th><th class="text-end">Candidates</th><th>Agency</th><th>Assessment</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+      @{ var n = 1; }
+      @foreach (var b in Model.Rows)
+      {
+        <tr>
+          <td>@(n++)</td><td class="fw-bold">@b.BatchId</td><td>@b.ProjectName</td><td>@b.JobRole</td>
+          <td><div>@b.TP</div><div class="small text-soft">@b.TC</div></td>
+          <td class="text-end">@b.Declared</td><td class="text-end">@b.Candidates</td>
+          <td>@(b.AgencyName ?? "-")</td>
+          <td>@if (b.AssessmentDate.HasValue) { <div>@b.AssessmentDate.Value.ToString("dd/MM/yyyy")</div><div class="small text-soft">@b.Mode @(b.StartTime.HasValue ? DateTime.Today.Add(b.StartTime.Value).ToString("hh:mm tt") : "")</div> } else { <span>-</span> }</td>
+          <td><span class="badge @Badge(b.State)">@b.State</span></td>
+          <td class="text-end">
+            @if (b.Approved || b.SubStatus == "Submitted") { <a href="/HRMS/GovAssessment/Review?id=@b.Id" class="btn btn-sm btn-primary">@(b.Approved ? "View" : "Review results")</a> }
+            else if (b.Candidates == 0) { <span class="text-soft">No approved candidates</span> }
+            else { <a href="/HRMS/GovAssessment/Align?id=@b.Id" class="btn btn-sm btn-primary">@(b.AgencyId.HasValue ? "Change alignment" : "Align to agency")</a> }
+          </td>
+        </tr>
+      }
+      </tbody>
+    </table>
+    </div>
+  }
+  </div></div>
+</div></div></div></div>

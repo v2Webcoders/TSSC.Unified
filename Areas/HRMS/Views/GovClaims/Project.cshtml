@@ -1,0 +1,242 @@
+@using TSSC.Unified.ViewModel
+@model GovClaimsProjectVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Claims - " + Model.ProjectName;
+    var inr = new System.Globalization.CultureInfo("en-IN");
+    string Money(decimal? v) => v.HasValue ? "₹ " + v.Value.ToString("N2", inr) : "-";
+    string Badge(string? s) => s switch
+    {
+        "Draft" => "bg-light text-dark", "Submitted" => "bg-info", "Returned" => "bg-danger", "Validated" => "bg-primary",
+        "SubmittedToClient" => "bg-warning text-dark", "Released" => "bg-success", "Reconciled" => "bg-success", _ => "bg-light text-dark"
+    };
+    string Label(string? s) => s switch
+    {
+        null => "No claim yet", "SubmittedToClient" => "Submitted to client", "Submitted" => "With Finance", "Released" => "Fully received", _ => s
+    };
+    bool open = !Model.Closed;
+}
+<style>
+    .gc-stat { display:flex; align-items:center; gap:14px; padding:14px 16px; background:#fff; border:1px solid #e9ecf3; border-left-width:4px; border-radius:6px; height:100%; }
+    .gc-ico { width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; flex:0 0 38px; }
+    .gc-lbl { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:#8091a7; line-height:1.2; }
+    .gc-val { font-size:18px; font-weight:700; color:#28285a; line-height:1.25; }
+    .gc-orange { border-left-color:#e8731a; } .gc-orange .gc-ico { background:#fdeee0; color:#e8731a; }
+    .gc-crimson { border-left-color:#a3304c; } .gc-crimson .gc-ico { background:#f6e3e8; color:#a3304c; }
+    .gc-navy { border-left-color:#28285a; } .gc-navy .gc-ico { background:#e6e6f0; color:#28285a; }
+    .sec-title { border-left:4px solid #e8731a; padding-left:10px; }
+</style>
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string er) { <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-cross-circle"></em> @er<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content">
+      <h3 class="nk-block-title page-title">@Model.ProjectName @if (Model.Closed) { <span class="badge bg-success ms-2">Closed</span> }</h3>
+      <div class="nk-block-des text-soft">@Model.TypeName | Approved cost @Money(Model.Cost)</div>
+    </div>
+    <div class="nk-block-head-content"><a href="/HRMS/GovClaims/Index" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em> Back</a></div>
+  </div></div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6 col-lg-3"><div class="gc-stat gc-navy"><div class="gc-ico"><em class="icon ni ni-coins"></em></div><div><div class="gc-lbl">Total of milestones</div><div class="gc-val">@Money(Model.TotalClaim)</div></div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="gc-stat gc-orange"><div class="gc-ico"><em class="icon ni ni-file-text"></em></div><div><div class="gc-lbl">Claims prepared</div><div class="gc-val">@Model.Milestones.Count(m => m.ClaimId != null) of @Model.Milestones.Count</div></div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="gc-stat gc-crimson"><div class="gc-ico"><em class="icon ni ni-wallet"></em></div><div><div class="gc-lbl">Funds received</div><div class="gc-val">@Money(Model.TotalReleased)</div></div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="gc-stat gc-navy"><div class="gc-ico"><em class="icon ni ni-package"></em></div><div><div class="gc-lbl">Batches / enrolled / assessed</div><div class="gc-val">@Model.BatchCount / @Model.EnrolledCount.ToString("N0", inr) / @Model.AssessedBatchCount</div></div></div></div>
+  </div>
+
+  <div class="card card-bordered mb-3"><div class="card-inner">
+    <h6 class="sec-title mb-3">Milestone claims</h6>
+    <div class="table-responsive">
+    <table class="table table-tranx table_custom table-bordered mb-0">
+      <thead><tr><th>#</th><th>Milestone</th><th class="text-end">Share</th><th>Due</th><th class="text-end">Claim amount</th><th>Status</th><th class="text-end">Received</th><th class="text-end">Outstanding</th><th style="min-width:200px;" class="text-end">Action</th></tr></thead>
+      <tbody>
+      @{ var n = 1; }
+      @foreach (var m in Model.Milestones)
+      {
+        <tr>
+          <td>@(n++)</td><td class="fw-bold">@m.Name</td><td class="text-end">@m.Percent.ToString("0.##")%</td><td>@(m.DueDate?.ToString("dd/MM/yyyy") ?? "-")</td>
+          <td class="text-end">@Money(m.Amount)</td>
+          <td><span class="badge @Badge(m.Status)">@Label(m.Status)</span></td>
+          <td class="text-end">@(m.ClaimId.HasValue ? Money(m.Released) : "-")</td>
+          <td class="text-end">@(m.ClaimId.HasValue ? Money(m.Outstanding) : "-")</td>
+          <td class="text-end">
+            @if (open)
+            {
+              @if (m.ClaimId == null && Model.CanPia)
+              { <button type="button" class="btn btn-sm btn-primary gc-act" data-title="Prepare claim: @m.Name" data-action="/HRMS/GovClaims/CreateClaim" data-idname="milestoneId" data-id="@m.MilestoneId" data-field="notes" data-label="Evidence notes (optional)" data-help="The portal takes a snapshot of batches, enrolled candidates and assessed batches as supporting evidence." data-btn="Prepare claim">Prepare claim</button> }
+              @if ((m.Status == "Draft" || m.Status == "Returned") && Model.CanPia)
+              { <button type="button" class="btn btn-sm btn-primary gc-act" data-title="Submit to Finance: @m.Name" data-action="/HRMS/GovClaims/SubmitClaim" data-idname="claimId" data-id="@m.ClaimId" data-field="notes" data-label="Evidence notes (optional)" data-prefill="@m.EvidenceNotes" data-help="The evidence snapshot is refreshed when you submit." data-btn="Submit to Finance">Submit to Finance</button> }
+              @if (m.Status == "Submitted" && Model.CanFinance)
+              {
+                <form method="post" action="/HRMS/GovClaims/Validate" class="d-inline" onsubmit="return confirm('Validate this claim?');">@Html.AntiForgeryToken()<input type="hidden" name="claimId" value="@m.ClaimId" /><button class="btn btn-sm btn-success">Validate</button></form>
+                <button type="button" class="btn btn-sm btn-outline-danger gc-act" data-title="Return claim: @m.Name" data-action="/HRMS/GovClaims/ReturnClaim" data-idname="claimId" data-id="@m.ClaimId" data-field="note" data-label="Reason for returning" data-required="1" data-btn="Return claim">Return</button>
+              }
+              @if (m.Status == "Validated" && Model.CanPia)
+              { <button type="button" class="btn btn-sm btn-primary gc-client" data-id="@m.ClaimId" data-title="@m.Name">Submitted to client</button> }
+              @if (m.Status == "SubmittedToClient" && Model.CanFinance)
+              { <button type="button" class="btn btn-sm btn-primary gc-release" data-id="@m.ClaimId" data-title="@m.Name" data-outstanding="@m.Outstanding.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)">Record funds</button> }
+              @if ((m.Status == "SubmittedToClient" || m.Status == "Released") && Model.CanFinance && m.Released > 0)
+              { <button type="button" class="btn btn-sm btn-outline-success gc-act" data-title="Reconcile: @m.Name" data-action="/HRMS/GovClaims/Reconcile" data-idname="claimId" data-id="@m.ClaimId" data-field="note" data-label="Reconciliation note" data-required="@(m.Released < m.Amount ? "1" : "0")" data-help="@(m.Released < m.Amount ? "Only part of the claim was received. Explain the difference." : "Optional.")" data-btn="Reconcile">Reconcile</button> }
+            }
+          </td>
+        </tr>
+      }
+      </tbody>
+    </table>
+    </div>
+  </div></div>
+
+  @foreach (var m in Model.Milestones.Where(x => x.ClaimId != null))
+  {
+    <div class="card card-bordered mb-3"><div class="card-inner">
+      <div class="d-flex justify-content-between align-items-start flex-wrap">
+        <h6 class="mb-2">@m.Name <span class="badge @Badge(m.Status) ms-2">@Label(m.Status)</span></h6>
+        <div class="text-soft small">Claim amount @Money(m.Amount)</div>
+      </div>
+      @if (m.Status == "Returned") { <div class="alert alert-warning py-2"><strong>Returned by Finance:</strong> @m.ReturnNote</div> }
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="text-soft small text-uppercase">Evidence at preparation</div>
+          <div>@m.BatchCount batches | @m.EnrolledCount.ToString("N0", inr) enrolled | @m.AssessedBatchCount assessed</div>
+          @if (!string.IsNullOrWhiteSpace(m.EvidenceNotes)) { <div class="mt-2" style="white-space:pre-wrap; overflow-wrap:anywhere;">@m.EvidenceNotes</div> }
+          @if (m.ClientSubmittedOn.HasValue) { <div class="mt-2 small text-soft">Submitted to client on @m.ClientSubmittedOn.Value.ToString("dd/MM/yyyy"), reference <strong>@m.ClientReference</strong></div> }
+          @if (!string.IsNullOrWhiteSpace(m.ReconcileNote)) { <div class="mt-2 small">Reconciliation note: @m.ReconcileNote</div> }
+        </div>
+        <div class="col-md-4">
+          <div class="text-soft small text-uppercase mb-1">Funds received</div>
+          @if (!m.Releases.Any()) { <div class="text-soft">Nothing received yet.</div> }
+          else
+          {
+            <table class="table table-sm mb-0"><tbody>
+            @foreach (var r in m.Releases)
+            { <tr><td>@r.ReceivedOn.ToString("dd/MM/yyyy")</td><td class="text-end">@Money(r.Amount)</td><td class="small text-soft">@r.Reference</td></tr> }
+            </tbody></table>
+          }
+        </div>
+        <div class="col-md-4">
+          <div class="text-soft small text-uppercase mb-1">History</div>
+          @foreach (var l in m.Logs)
+          { <div class="small"><strong>@l.Action</strong> <span class="text-soft">| @l.By | @l.On.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>@if (!string.IsNullOrWhiteSpace(l.Note)) { <div class="text-soft">@l.Note</div> }</div> }
+        </div>
+      </div>
+    </div></div>
+  }
+
+  <!-- closure -->
+  <div class="card card-bordered mb-4"><div class="card-inner">
+    <h6 class="sec-title mb-3">Project closure</h6>
+    @if (Model.Closed)
+    {
+      <div class="alert alert-success"><em class="icon ni ni-check-circle"></em> Closed on @Model.ClosedOn?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") by @Model.ClosedBy.</div>
+      <div style="white-space:pre-wrap; overflow-wrap:anywhere;">@Model.ClosureRemarks</div>
+      <div class="mt-3 d-flex gap-2 flex-wrap mb-2">
+        @if (!string.IsNullOrEmpty(Model.UcPath)) { <a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="@Url.Content("~" + Model.UcPath)"><em class="icon ni ni-file-pdf"></em> Utilisation certificate</a> }
+        @if (!string.IsNullOrEmpty(Model.AuditPath)) { <a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="@Url.Content("~" + Model.AuditPath)"><em class="icon ni ni-file-pdf"></em> Audit report</a> }
+        @if (!string.IsNullOrEmpty(Model.CompletionPath)) { <a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="@Url.Content("~" + Model.CompletionPath)"><em class="icon ni ni-file-pdf"></em> Completion report</a> }
+      </div>
+    }
+    else
+    {
+      @if (Model.CloseBlockers.Any())
+      {
+        <div class="alert alert-warning mb-0"><strong>The project cannot be closed yet.</strong>
+          <ul class="mb-0 mt-1">@foreach (var b in Model.CloseBlockers) { <li>@b</li> }</ul></div>
+      }
+      else if (Model.CanClose)
+      {
+        <form method="post" action="/HRMS/GovClaims/Close" enctype="multipart/form-data">
+          @Html.AntiForgeryToken()
+          <input type="hidden" name="projectId" value="@Model.ProjectId" />
+          <div class="row g-3">
+            <div class="col-12"><label class="form-label">Closure remarks <span class="text-danger">*</span></label><textarea name="remarks" rows="3" maxlength="1000" class="form-control" required></textarea></div>
+            <div class="col-md-4"><label class="form-label">Utilisation certificate (PDF, optional)</label><input type="file" name="ucFile" accept=".pdf" class="form-control" /></div>
+            <div class="col-md-4"><label class="form-label">Audit report (PDF, optional)</label><input type="file" name="auditFile" accept=".pdf" class="form-control" /></div>
+            <div class="col-md-4"><label class="form-label">Completion report (PDF, optional)</label><input type="file" name="completionFile" accept=".pdf" class="form-control" /></div>
+            <div class="col-12"><div class="custom-control custom-checkbox"><input type="checkbox" class="custom-control-input" id="confirmClose" name="confirm" value="true" /><label class="custom-control-label" for="confirmClose">All claims are reconciled and I confirm this project can be closed.</label></div></div>
+            <div class="col-12"><button type="submit" id="closeBtn" class="btn btn-success" disabled><em class="icon ni ni-check-circle"></em> Close project</button></div>
+          </div>
+        </form>
+      }
+      else { <p class="text-soft mb-0">All claims are reconciled. The PIA Head closes the project from here.</p> }
+    }
+  </div></div>
+</div></div></div></div>
+
+<!-- generic note modal -->
+<div class="modal fade" id="gcModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="post" id="gcForm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" id="gcId" />
+    <div class="modal-header"><h5 class="modal-title" id="gcTitle"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <label class="form-label" id="gcLabel"></label>
+      <textarea id="gcText" rows="4" maxlength="1000" class="form-control"></textarea>
+      <div class="small text-soft mt-2" id="gcHelp"></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary" id="gcBtn">Save</button></div>
+  </form></div></div></div>
+
+<!-- submitted to client -->
+<div class="modal fade" id="clientModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="post" action="/HRMS/GovClaims/SubmitToClient">
+    @Html.AntiForgeryToken()<input type="hidden" name="claimId" id="clientId" />
+    <div class="modal-header"><h5 class="modal-title" id="clientTitle"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-3"><label class="form-label">Date submitted <span class="text-danger">*</span></label><input type="date" name="submittedOn" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+      <div><label class="form-label">Claim / invoice reference <span class="text-danger">*</span></label><input type="text" name="reference" class="form-control" maxlength="100" required /></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+  </form></div></div></div>
+
+<!-- record funds -->
+<div class="modal fade" id="releaseModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="post" action="/HRMS/GovClaims/AddRelease">
+    @Html.AntiForgeryToken()<input type="hidden" name="claimId" id="relId" />
+    <div class="modal-header"><h5 class="modal-title" id="relTitle"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-3"><label class="form-label">Amount received (₹) <span class="text-danger">*</span></label><input type="number" step="0.01" min="0.01" name="amount" id="relAmount" class="form-control" required /><div class="small text-soft mt-1" id="relHelp"></div></div>
+      <div class="mb-3"><label class="form-label">Date received <span class="text-danger">*</span></label><input type="date" name="receivedOn" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+      <div class="mb-3"><label class="form-label">Transaction / UTR reference <span class="text-danger">*</span></label><input type="text" name="reference" class="form-control" maxlength="100" required /></div>
+      <div><label class="form-label">Remarks</label><input type="text" name="remarks" class="form-control" maxlength="300" /></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Record funds</button></div>
+  </form></div></div></div>
+
+@section Scripts {
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var gc = new bootstrap.Modal(document.getElementById('gcModal'));
+    var cm = new bootstrap.Modal(document.getElementById('clientModal'));
+    var rm = new bootstrap.Modal(document.getElementById('releaseModal'));
+    var inr = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    document.querySelectorAll('.gc-act').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var form = document.getElementById('gcForm'), idEl = document.getElementById('gcId'), txt = document.getElementById('gcText');
+            form.action = b.dataset.action; idEl.name = b.dataset.idname; idEl.value = b.dataset.id; txt.name = b.dataset.field;
+            txt.value = b.dataset.prefill || ''; txt.required = b.dataset.required === '1';
+            document.getElementById('gcTitle').textContent = b.dataset.title;
+            document.getElementById('gcLabel').textContent = b.dataset.label;
+            document.getElementById('gcHelp').textContent = b.dataset.help || '';
+            document.getElementById('gcBtn').textContent = b.dataset.btn || 'Save';
+            gc.show();
+        });
+    });
+    document.querySelectorAll('.gc-client').forEach(function (b) {
+        b.addEventListener('click', function () { document.getElementById('clientId').value = b.dataset.id; document.getElementById('clientTitle').textContent = 'Submitted to client: ' + b.dataset.title; cm.show(); });
+    });
+    document.querySelectorAll('.gc-release').forEach(function (b) {
+        b.addEventListener('click', function () {
+            document.getElementById('relId').value = b.dataset.id; document.getElementById('relTitle').textContent = 'Record funds: ' + b.dataset.title;
+            var o = parseFloat(b.dataset.outstanding) || 0;
+            document.getElementById('relAmount').max = o; document.getElementById('relAmount').value = '';
+            document.getElementById('relHelp').textContent = 'Outstanding: ₹ ' + inr.format(o); rm.show();
+        });
+    });
+    var chk = document.getElementById('confirmClose'), btn = document.getElementById('closeBtn');
+    if (chk && btn) chk.addEventListener('change', function () { btn.disabled = !chk.checked; });
+});
+</script>
+}

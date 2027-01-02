@@ -1,0 +1,60 @@
+@using TSSC.Unified.ViewModel
+@model GovClaimsIndexVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Government Claims and Closure";
+    var inr = new System.Globalization.CultureInfo("en-IN");
+    string Money(decimal? v) => v.HasValue ? "₹ " + v.Value.ToString("N2", inr) : "-";
+}
+<style>
+    .gc-stat { display:flex; align-items:center; gap:14px; padding:14px 16px; background:#fff; border:1px solid #e9ecf3; border-left-width:4px; border-radius:6px; height:100%; }
+    .gc-ico { width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:18px; flex:0 0 38px; }
+    .gc-lbl { font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:#8091a7; line-height:1.2; }
+    .gc-val { font-size:20px; font-weight:700; color:#28285a; line-height:1.25; }
+    .gc-orange { border-left-color:#e8731a; } .gc-orange .gc-ico { background:#fdeee0; color:#e8731a; }
+    .gc-crimson { border-left-color:#a3304c; } .gc-crimson .gc-ico { background:#f6e3e8; color:#a3304c; }
+    .gc-navy { border-left-color:#28285a; } .gc-navy .gc-ico { background:#e6e6f0; color:#28285a; }
+</style>
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string er) { <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-cross-circle"></em> @er<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+
+  <div class="nk-block-head nk-block-head-sm">
+    <h3 class="nk-block-title page-title">Government Claims and Closure</h3>
+    <div class="nk-block-des text-soft"><p>Milestone claims, funds received, reconciliation and project closure for Government projects whose setup is ready.</p></div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6 col-lg-3"><div class="gc-stat gc-navy"><div class="gc-ico"><em class="icon ni ni-briefcase"></em></div><div><div class="gc-lbl">Open projects</div><div class="gc-val">@Model.OpenProjects</div></div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="gc-stat gc-navy"><div class="gc-ico"><em class="icon ni ni-check-circle"></em></div><div><div class="gc-lbl">Closed projects</div><div class="gc-val">@Model.ClosedProjects</div></div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="gc-stat gc-orange"><div class="gc-ico"><em class="icon ni ni-file-text"></em></div><div><div class="gc-lbl">Claimed</div><div class="gc-val" style="font-size:17px;">@Money(Model.TotalClaimed)</div></div></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="gc-stat gc-crimson"><div class="gc-ico"><em class="icon ni ni-wallet"></em></div><div><div class="gc-lbl">Funds received</div><div class="gc-val" style="font-size:17px;">@Money(Model.TotalReleased)</div></div></div></div>
+  </div>
+
+  <div class="card card-bordered"><div class="card-inner p-0">
+  @if (!Model.Rows.Any())
+  { <div class="text-center py-5"><em class="icon ni ni-folder-open" style="font-size:36px;"></em><h6 class="mt-2">No Government project is ready for claims</h6><p class="text-soft">A project appears here once its setup is marked ready.</p></div> }
+  else
+  {
+    <div class="table-responsive">
+    <table class="datatable-init-export table table-tranx table_custom table-bordered">
+      <thead><tr><th>#</th><th>Project</th><th>Type</th><th class="text-end">Approved cost</th><th>Claims</th><th>Reconciled</th><th class="text-end">Claimed</th><th class="text-end">Received</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+      @{ var n = 1; }
+      @foreach (var r in Model.Rows)
+      {
+        <tr>
+          <td>@(n++)</td><td class="fw-bold">@r.ProjectName</td><td>@r.TypeName</td><td class="text-end">@Money(r.Cost)</td>
+          <td>@r.Claims of @r.Milestones</td><td>@r.Reconciled of @r.Milestones</td>
+          <td class="text-end">@Money(r.ClaimedAmount)</td><td class="text-end">@Money(r.ReleasedAmount)</td>
+          <td>@if (r.Closed) { <span class="badge bg-success">Closed</span> } else if (r.Claims == 0) { <span class="badge bg-light text-dark">No claims yet</span> } else { <span class="badge bg-warning text-dark">In progress</span> }</td>
+          <td class="text-end"><a href="/HRMS/GovClaims/Project?projectId=@r.ProjectId" class="btn btn-sm btn-primary">Open</a></td>
+        </tr>
+      }
+      </tbody>
+    </table>
+    </div>
+  }
+  </div></div>
+</div></div></div></div>

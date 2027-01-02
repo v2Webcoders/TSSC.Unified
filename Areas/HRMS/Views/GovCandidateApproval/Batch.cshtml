@@ -1,0 +1,67 @@
+@using TSSC.Unified.ViewModel
+@model PiaBatchPageVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Review candidates";
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string er) { <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-cross-circle"></em> @er<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content"><h3 class="nk-block-title page-title">Batch @Model.Batch.BatchId</h3><div class="nk-block-des text-soft"><p>Training Partner: @(Model.Batch.TpName ?? "Not assigned")</p></div></div>
+    <div class="nk-block-head-content"><a href="/HRMS/GovCandidateApproval/Index" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em> Back to Batches</a></div>
+  </div></div>
+  <div class="card card-bordered mb-3"><div class="card-inner"><div class="row g-3">
+    <div class="col-md-3"><div class="small text-soft">Project</div><div class="fw-bold">@Model.Batch.ProjectName</div></div>
+    <div class="col-md-3"><div class="small text-soft">Job role</div><div class="fw-bold">@Model.Batch.JobRole</div></div>
+    <div class="col-md-2"><div class="small text-soft">Training centre</div><div class="fw-bold">@Model.Batch.TC</div></div>
+    <div class="col-md-2"><div class="small text-soft">Dates</div><div class="fw-bold">@Model.Batch.StartDate?.ToString("dd/MM/yyyy") - @Model.Batch.EndDate?.ToString("dd/MM/yyyy")</div></div>
+    <div class="col-md-2"><div class="small text-soft">Enrolled</div><div class="fw-bold">@Model.Batch.Enrolled</div></div>
+  </div></div></div>
+  <div class="card card-bordered"><div class="card-inner">
+    @if (!Model.Candidates.Any()) { <p class="text-soft mb-0">The Training Partner has not uploaded candidates yet.</p> }
+    else
+    {
+      <form method="post" action="/HRMS/GovCandidateApproval/Decide/@Model.Batch.Id">
+        @Html.AntiForgeryToken()
+        <div class="table-responsive">
+        <table class="table table-tranx table_custom table-bordered" data-auto-responsive="false">
+          <thead><tr>
+            <th><input type="checkbox" class="form-check-input" aria-label="Select all pending" onclick="document.querySelectorAll('.pia-chk').forEach(x => x.checked = this.checked)" /></th>
+            <th>#</th><th>Candidate</th><th>Gender / DOB</th><th>Contact</th><th>Education / Location</th><th>Status</th><th class="text-end">Action</th>
+          </tr></thead>
+          <tbody>
+          @{ var n = 1; }
+          @foreach (var c in Model.Candidates)
+          {
+            <tr>
+              <td>@if (c.Status == "Pending") { <input type="checkbox" class="form-check-input pia-chk" name="linkIds" value="@c.LinkId" /> }</td>
+              <td>@(n++)</td>
+              <td><div class="fw-bold">@c.Name</div><div class="small text-soft">@c.CandidateId</div></td>
+              <td><div>@c.Gender</div><div class="small text-soft">@c.DOB?.ToString("dd/MM/yyyy")</div></td>
+              <td><div>@c.Mobile</div><div class="small text-soft text-break">@c.Email</div></td>
+              <td><div>@c.Education</div><div class="small text-soft">@c.District, @c.State</div></td>
+              <td>@if (c.Status == "Pending") { <span class="badge bg-warning text-dark">Pending approval</span> }
+                  else if (c.Status == "Returned") { <span class="badge bg-danger">Returned</span> <div class="small text-danger">@c.Note</div> }
+                  else { <span class="badge bg-success">Approved</span> }</td>
+              <td class="text-end"><partial name="~/Areas/HRMS/Views/GovCandidateApproval/_PiaDetails.cshtml" model="c" /></td>
+            </tr>
+          }
+          </tbody>
+        </table>
+        </div>
+        @if (Model.Candidates.Any(c => c.Status == "Pending"))
+        {
+          <div class="row g-3 align-items-center mt-1">
+            <div class="col-md-6"><input type="text" name="reason" class="form-control" maxlength="500" placeholder="Reason (needed only when returning)" /></div>
+            <div class="col-md-6">
+              <button type="submit" name="decision" value="approve" class="btn btn-success me-3"><em class="icon ni ni-check"></em> Approve Selected</button>
+              <button type="submit" name="decision" value="return" class="btn btn-outline-danger"><em class="icon ni ni-reply"></em> Return Selected to TP</button>
+            </div>
+          </div>
+        }
+      </form>
+    }
+  </div></div>
+</div></div></div></div>

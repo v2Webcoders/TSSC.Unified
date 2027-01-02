@@ -1,0 +1,58 @@
+@using TSSC.Unified.ViewModel
+@model AgencyReviewVM
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Review results";
+    string Badge(string s) => s switch { "Approved" or "Completed" => "bg-success", "Submitted" => "bg-info", "Returned" => "bg-danger", _ => "bg-warning text-dark" };
+}
+<div class="nk-content"><div class="container-fluid"><div class="nk-content-inner"><div class="nk-content-body">
+  @if (TempData["SuccessMessage"] is string ok) { <div class="alert alert-success alert-dismissible fade show"><em class="icon ni ni-check-circle"></em> @ok<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  @if (TempData["ErrorMessage"] is string err) { <div class="alert alert-danger alert-dismissible fade show"><em class="icon ni ni-alert-circle"></em> @err<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div> }
+  <div class="nk-block-head nk-block-head-sm"><div class="nk-block-between">
+    <div class="nk-block-head-content"><h3 class="nk-block-title page-title">Review results - @Model.Head.BatchCode <span class="badge @Badge(Model.Head.Status) ms-2">@Model.Head.Status</span></h3><div class="nk-block-des text-soft">@Model.Head.ProjectName | @Model.Head.AgencyName | Attempt @Model.Head.AttemptNo</div></div>
+    <div class="nk-block-head-content"><a href="/HRMS/AgencyResults/Index" class="btn btn-outline-light"><em class="icon ni ni-arrow-left"></em> Back</a></div>
+  </div></div>
+  @if (Model.Head.Status == "Returned") { <div class="alert alert-warning"><strong>Returned:</strong> @Model.ReturnRemarks</div> }
+  @if (Model.Errors.Any())
+  {
+    <div class="alert alert-danger"><strong>Problems found</strong></div>
+    <div class="card card-bordered mb-3"><div class="card-inner p-0"><div class="table-responsive" style="max-height:320px;">
+      <table class="table table-sm table-bordered mb-0"><thead><tr><th>Row</th><th>Column</th><th>Problem</th></tr></thead>
+      <tbody>@foreach (var e in Model.Errors) { <tr><td>@(e.Row > 0 ? e.Row.ToString() : "-")</td><td>@e.Column</td><td>@e.Message</td></tr> }</tbody></table>
+    </div></div></div>
+  }
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="/HRMS/AgencyResults/DownloadFile?id=@Model.Head.Id&kind=result" class="btn btn-outline-primary"><em class="icon ni ni-download"></em> Results file</a>
+    <a href="/HRMS/AgencyResults/DownloadFile?id=@Model.Head.Id&kind=attendance" class="btn btn-outline-primary"><em class="icon ni ni-download"></em> Attendance sheet</a>
+    <a href="/HRMS/AgencyResults/DownloadFile?id=@Model.Head.Id&kind=marks" class="btn btn-outline-primary"><em class="icon ni ni-download"></em> Marks sheet</a>
+  </div>
+  <div class="card card-bordered mb-3"><div class="card-inner"><div class="table-responsive">
+    <table class="datatable-init-export table table-tranx table_custom table-bordered">
+      <thead><tr><th>#</th><th>Candidate ID</th><th>Name</th><th>Assessment date</th><th class="text-end">Theory</th><th class="text-end">Practical</th><th class="text-end">Total</th><th>Result</th><th>Remarks</th></tr></thead>
+      <tbody>
+      @{ var n = 1; }
+      @foreach (var r in Model.Rows)
+      {
+        <tr><td>@(n++)</td><td>@r.Id</td><td>@r.Name</td><td>@r.Mark.AssessmentDate.ToString("dd/MM/yyyy")</td>
+          <td class="text-end">@r.Mark.Theory</td><td class="text-end">@r.Mark.Practical</td><td class="text-end">@r.Mark.Total</td><td>@r.Mark.Result</td><td>@r.Mark.Remarks</td></tr>
+      }
+      </tbody>
+    </table>
+  </div></div></div>
+  @if (Model.Head.Status == "Submitted")
+  {
+    <div class="card card-bordered mb-4"><div class="card-inner">
+      <form method="post" action="/HRMS/AgencyResults/Approve" class="mb-3">
+        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Head.Id" />
+        <button type="submit" class="btn btn-success" onclick="return confirm('Approve these results?');"><em class="icon ni ni-check-circle"></em> Approve results</button>
+      </form>
+      <form method="post" action="/HRMS/AgencyResults/Return">
+        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.Head.Id" />
+        <label class="form-label">Reason for returning</label>
+        <textarea name="reason" class="form-control mb-2" maxlength="1000" required></textarea>
+        <button type="submit" class="btn btn-danger"><em class="icon ni ni-reply"></em> Return to agency</button>
+      </form>
+    </div></div>
+  }
+</div></div></div></div>

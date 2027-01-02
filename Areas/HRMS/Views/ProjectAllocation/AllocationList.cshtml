@@ -5,7 +5,17 @@
     Layout = "_Layout";
     ViewData["Title"] = "Project Allocations";
 }
-
+@functions {
+    string TypeName(int? id) => id switch
+    {
+        1 => "CSR",
+        2 => "Paid",
+        3 => "Government",
+        4 => "State",
+        5 => "Central",
+        _ => "-"
+    };
+}
 <div class="nk-block-head">
     <div class="nk-block-between">
         <div class="nk-block-head-content">
@@ -42,6 +52,7 @@
                     <tr>
                         <th>#</th>
                         <th>Project</th>
+                        <th>Project Type</th>
                         <th>Training Partner</th>
                         <th>Target</th>
                         <th>Start</th>
@@ -57,6 +68,7 @@
                         <tr>
                             <td>@(i + 1)</td>
                             <td><strong>@a.ProjectName</strong></td>
+                            <td>@TypeName(a.ProjectTypeId)</td>
                             <td>@a.TpName</td>
                             <td>@a.Target</td>
                             <td>@a.StartDate.ToString("dd-MMM-yyyy")</td>
